@@ -18,7 +18,8 @@ Feature: Understand the gate without running the application
     ordering. Both handlers use the same status formatter. Inspecting the
     withdrawal should surface the migration obligation, the receipt handler
     that would lose ancestry, and the ordering behavior, formatter, and module
-    startup to keep.
+    startup to keep. If the receipt binding is removed while its scenario remains
+    required, the missing connection prevents a withdrawal analysis.
     When I invoke "impact" with {"commitment": "legacy-pickup"}
     Then response "commitment.obligation" equals "Keep pickup receipts available until legacy clients migrate"
     And response "withdrawnActions" equals ["pickup-receipt"]
@@ -26,8 +27,6 @@ Feature: Understand the gate without running the application
     And response "components.withoutAncestry" equals ["orders.py#pickup_receipt"]
     And response "components.shared" equals ["orders.py#<module>", "orders.py#place_order", "orders.py#status"]
 
-    The maintainer removes the receipt binding while its scenario remains required.
-    Until it is bound again, the missing connection prevents a withdrawal analysis.
     When I invoke "impact" with {"commitment": "legacy-pickup", "unbound": true}
     Then response "exitCode" equals 2
 

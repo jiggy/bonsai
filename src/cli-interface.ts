@@ -36,7 +36,7 @@ export const flags = {
   },
   serial: {
     type: 'boolean',
-    description: 'run scenarios in order with shared application state',
+    description: 'use the ordered shared-state verification profile',
     scope: ['check', 'impact'],
   },
   report: {

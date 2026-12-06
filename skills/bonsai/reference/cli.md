@@ -70,7 +70,7 @@ OPTIONS
       --intent-base string  Git revision supplying reviewed rules and the historical intent plan
       --policy string       explicit policy file, or - for piped JSON
       --engine string       TypeScript compatibility option: rust
-      --serial              run scenarios in order with shared application state
+      --serial              use the ordered shared-state verification profile
       --report string       offline HTML path relative to --root (default .bonsai/report.html)
       --no-report           skip writing the offline HTML report
       --timeout string      command deadline in seconds (default none)
@@ -180,7 +180,7 @@ OPTIONS
       --intent-base string  Git revision supplying reviewed rules and the historical intent plan
       --policy string       explicit policy file, or - for piped JSON
       --engine string       TypeScript compatibility option: rust
-      --serial              run scenarios in order with shared application state
+      --serial              use the ordered shared-state verification profile
       --timeout string      command deadline in seconds (default none)
       --limit string        maximum human results (default 20, 0 shows all)
   -j, --json                write JSON data and JSON errors

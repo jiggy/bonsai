@@ -82,12 +82,12 @@ test('--serial is documented for checking and impact, and retained in check reco
   assert.equal(metadata.status, 0, metadata.stderr)
   assert.deepEqual(JSON.parse(metadata.stdout).flags.serial, {
     type: 'boolean',
-    description: 'run scenarios in order with shared application state',
+    description: 'use the ordered shared-state verification profile',
     scope: ['check', 'impact'],
   })
   const help = runCli(['check', '--help'])
   assert.equal(help.status, 0, help.stderr)
-  assert.match(help.stdout, /--serial\s+run scenarios in order with shared application state/)
+  assert.match(help.stdout, /--serial\s+use the ordered shared-state verification profile/)
   assert.match(help.stdout, /available CPU capacity/)
   assert.match(help.stdout, /\$ bonsai check --root examples\/checkout --serial/)
   for (const args of [
