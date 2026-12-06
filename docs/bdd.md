@@ -212,6 +212,7 @@ Technical tests preserve the detailed proofs beside the relevant implementation.
 | Native Python and Rust adoption | `features/adoption-python.feature`, `features/adoption-rust.feature` |
 | Surface deduplication, budget boundaries, and full retained cost | `features/accounting.feature` |
 | Production/test ancestry and effective policy scope | `features/ancestry.feature` |
+| Approved product scope, ongoing obligations, and temporary trials | `features/authorize-scope.feature` |
 | Domain requirements and selected named-route ancestry | `features/integrations.feature` |
 | Required execution, freshness, deadlines, and cancellation | `features/evidence.feature` |
 | Safe initialization and project/configuration handling | `features/project.feature` |

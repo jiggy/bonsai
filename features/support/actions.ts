@@ -12,7 +12,11 @@ export async function checkProject(input: Record<string, unknown>) {
     const label = [fixture, variant]
       .filter((part) => typeof part === 'string' && /^[a-zA-Z0-9,-]{1,60}$/.test(part))
       .join('/')
-    appendFileSync(trace, JSON.stringify({ pid: process.pid, started: Date.now(), label }) + '\n')
+    try {
+      appendFileSync(trace, JSON.stringify({ pid: process.pid, started: Date.now(), label }) + '\n')
+    } catch {
+      // The optional timing label cannot affect a fixture's outcome.
+    }
   }
   switch (input.fixture) {
     case 'integrations': {

@@ -23,8 +23,8 @@
     {
       "source": "docs/bdd.md",
       "destination": "bdd.md",
-      "sourceSha256": "59a1c9aa1ccbc6145dd612f44e20968d20d7761e629b00ecb2dc26cf02f26b80",
-      "outputSha256": "b30dee445955557f05ed1ccfdaa064252bd96a4f3cb1bc4c41ea529a00bf0ba2"
+      "sourceSha256": "25fbdfcf1404ee839c7b1f58170a3a0e4474b7f1be187e8562a0ceabb56d01fd",
+      "outputSha256": "beb1e845a73e2ff2ddc4bcb5fcfb46f62f85d123314ffa5ad15eb3406f85aa0e"
     },
     {
       "source": "docs/cli.md",
