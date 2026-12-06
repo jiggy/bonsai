@@ -17,7 +17,6 @@ type RustNode = {
   istart?: unknown
 }
 type Point = { line: number; character: number }
-type RustText = { utf8: Buffer; lines: string[] }
 type Location = {
   targetUri?: string
   uri?: string
@@ -32,13 +31,14 @@ function walk(node: RustNode, visit: (node: RustNode) => void) {
   if (node.kind.endsWith('STRING') || node.istart !== undefined) return
   for (const child of node.children ?? []) walk(child, visit)
 }
-const bytes = (text: RustText, node: RustNode) =>
-  text.utf8.subarray(node.start[0], node.end[0]).toString('utf8')
-function position(text: RustText, offset: number): Point {
-  const lines = text.utf8.subarray(0, offset).toString('utf8').split('\n')
+const bytes = (text: string, node: RustNode) =>
+  Buffer.from(text).subarray(node.start[0], node.end[0]).toString('utf8')
+function position(text: string, offset: number): Point {
+  const lines = Buffer.from(text).subarray(0, offset).toString('utf8').split('\n')
   return { line: lines.length - 1, character: lines.at(-1)!.length }
 }
-function offset({ lines }: RustText, at: Point) {
+function offset(text: string, at: Point) {
+  const lines = text.split('\n')
   return Buffer.byteLength(
     lines.slice(0, at.line).join('\n') +
       (at.line ? '\n' : '') +
@@ -196,7 +196,7 @@ class RustLsp {
   }
 }
 
-function syntax(value: unknown, text: RustText): RustNode {
+function syntax(value: unknown, text: string): RustNode {
   if (typeof value !== 'string') throw new Error('Rust backend did not return a syntax tree')
   const tree: RustNode = JSON.parse(value)
   let count = 0
@@ -214,7 +214,7 @@ function syntax(value: unknown, text: RustText): RustNode {
       node.end.length !== 3 ||
       ![...node.start, ...node.end].every((part) => Number.isSafeInteger(part) && part >= 0) ||
       node.start[0] > node.end[0] ||
-      node.end[0] > text.utf8.length
+      node.end[0] > Buffer.byteLength(text)
     )
       throw new Error('Invalid or unbounded Rust syntax tree')
     if (node.kind.endsWith('STRING') || node.istart !== undefined) return
@@ -227,18 +227,12 @@ function syntax(value: unknown, text: RustText): RustNode {
     }
   }
   check(tree, 0)
-  if (
-    tree.type !== 'Node' ||
-    tree.kind !== 'SOURCE_FILE' ||
-    tree.istart !== undefined ||
-    tree.start[0] !== 0 ||
-    tree.end[0] !== text.utf8.length
-  )
+  if (tree.kind !== 'SOURCE_FILE' || tree.start[0] !== 0 || tree.end[0] !== Buffer.byteLength(text))
     throw new Error('Rust syntax tree does not cover its measured file')
   return tree
 }
 
-function tokens(node: RustNode, text: RustText) {
+function tokens(node: RustNode, text: string) {
   const result: { value: string; node: RustNode }[] = []
   walk(node, (child) => {
     if (child.type === 'Token' && !['WHITESPACE', 'COMMENT'].includes(child.kind))
@@ -248,13 +242,14 @@ function tokens(node: RustNode, text: RustText) {
 }
 
 /** Rust lexical-v1: syntax tokens plus retained literal bytes, using the real backend tree. */
-function lexicalCost(node: RustNode, text: RustText) {
+function lexicalCost(node: RustNode, text: string) {
   let cost = 0
   walk(node, (child) => {
     if (child.type !== 'Token' || child.kind === 'WHITESPACE') return
-    if (child.kind === 'COMMENT') cost += countTokens(bytes(text, child))
+    const value = bytes(text, child)
+    if (child.kind === 'COMMENT') cost += countTokens(value)
     else if (child.kind.endsWith('STRING') || child.kind === 'CHAR' || child.kind === 'BYTE')
-      cost += Math.max(1, Math.ceil(Buffer.byteLength(bytes(text, child)) / 4))
+      cost += Math.max(1, Math.ceil(Buffer.byteLength(value) / 4))
     else cost++
   })
   return cost
@@ -369,8 +364,8 @@ async function collectRust(
   const identity = analysisIdentity(tools.compiler)
   timer?.start('rust-analyzer')
   const lsp = new RustLsp(tools, remaining(), signal)
-  const entries: { node: RustNode; component: Component; text: RustText; uri: string }[] = []
-  const modules: { node: RustNode; text: RustText; uri: string; file: string }[] = []
+  const entries: { node: RustNode; component: Component; text: string; uri: string }[] = []
+  const modules: { node: RustNode; text: string; uri: string; file: string }[] = []
   const included = new Set(rustFiles.map((file) => realpathSync(resolve(root, file))))
   const problems = new Set(source.problems)
   const problem = (message: string, file: string, node?: RustNode) =>
@@ -392,13 +387,13 @@ async function collectRust(
     const uri = location.targetUri ?? location.uri
     const at = (location.targetSelectionRange ?? location.range)?.start
     if (!uri || !at) throw new Error('Malformed Rust semantic definition')
-    return entries.find((entry) => {
-      if (entry.uri !== uri) return false
-      const start =
-        entry.node.children?.find((child) => child.kind === 'NAME')?.start[0] ?? entry.node.start[0]
-      const target = offset(entry.text, at)
-      return start <= target && target < entry.node.end[0]
-    })
+    return entries.find(
+      (entry) =>
+        entry.uri === uri &&
+        (entry.node.children?.find((child) => child.kind === 'NAME')?.start[0] ??
+          entry.node.start[0]) <= offset(entry.text, at) &&
+        offset(entry.text, at) < entry.node.end[0],
+    )
   }
   try {
     await lsp.request('initialize', {
@@ -446,18 +441,13 @@ async function collectRust(
     timer?.start('semantic-graph')
     for (const file of rustFiles) {
       remaining()
-      const sourceText = readFileSync(resolve(root, file), 'utf8')
-      const text: RustText = { utf8: Buffer.from(sourceText), lines: sourceText.split('\n') }
+      const text = readFileSync(resolve(root, file), 'utf8')
       const uri = pathToFileURL(resolve(root, file)).href
       const tree = syntax(
         await lsp.request('rust-analyzer/viewSyntaxTree', { textDocument: { uri } }),
         text,
       )
-      const items = (tree.children ?? []).map((node) => ({ node, cost: lexicalCost(node, text) }))
-      source.files.find((entry) => entry.file === file)!.tokens = items.reduce(
-        (total, { cost }) => total + cost,
-        0,
-      )
+      source.files.find((entry) => entry.file === file)!.tokens = lexicalCost(tree, text)
       const forbidden = new Set([
         'ATTR',
         'MACRO_CALL',
@@ -478,7 +468,7 @@ async function collectRust(
         if (forbidden.has(node.kind))
           problem('Unsupported standalone Rust syntax ' + node.kind, file, node)
       })
-      for (const { node, cost } of items) {
+      for (const node of tree.children ?? []) {
         if (node.type !== 'Node') continue
         if (node.kind === 'USE') continue
         if (node.kind === 'MODULE') {
@@ -503,7 +493,7 @@ async function collectRust(
           file,
           line: node.start[1] + 1,
           kind: kind(file),
-          tokens: cost,
+          tokens: lexicalCost(node, text),
         }
         if (entries.some((entry) => entry.component.id === component.id))
           problem('Duplicate Rust declaration ' + name, file, node)
@@ -518,7 +508,7 @@ async function collectRust(
       }
     }
     let references = 0
-    const resolveAt = async (uri: string, text: RustText, node: RustNode) => {
+    const resolveAt = async (uri: string, text: string, node: RustNode) => {
       remaining()
       if (++references > 4096) throw new Error('Standalone Rust semantic reference limit exceeded')
       const definitions = locations(

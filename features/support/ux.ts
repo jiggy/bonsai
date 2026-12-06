@@ -173,7 +173,7 @@ printf '%s\\n' "\${COMPREPLY[*]}"
       }
     }
     if (input.case === 'machine') {
-      const machine = runCli(['check', '--root', root, '--json', '--no-report'], {
+      const machine = runCli(['check', '--root', root, '--json'], {
         NO_COLOR: '',
         BONSAI_NO_COLOR: process.env.BONSAI_NO_COLOR === undefined ? undefined : '',
         FORCE_COLOR: '1',
@@ -187,7 +187,7 @@ printf '%s\\n' "\${COMPREPLY[*]}"
       }
     }
     if (input.case === 'quiet') {
-      const quiet = runCli(['check', '--root', root, '--quiet', '--output', 'human', '--no-report'])
+      const quiet = runCli(['check', '--root', root, '--quiet', '--output', 'human'])
       return {
         exitCode: quiet.status,
         stdout: quiet.stdout,
