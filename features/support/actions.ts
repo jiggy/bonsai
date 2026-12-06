@@ -87,6 +87,11 @@ export async function explainComponent(input: Record<string, unknown>) {
   return explainComponent(input)
 }
 
+export async function inspectImpact(input: { commitment: string }) {
+  const { inspectImpact } = await import('./intent.ts')
+  return inspectImpact(input)
+}
+
 export async function initializeProject(input: Record<string, unknown>) {
   if (input.fixture === 'project') {
     const { projectBehavior } = await import('./project-behavior.ts')

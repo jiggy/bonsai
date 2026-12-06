@@ -1,9 +1,16 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { stripVTControlCharacters } from 'node:util'
 import { compileContracts } from '../src/contracts.ts'
 import { assessIntent, authorizedChecks, type IntentConfig } from '../src/intent.ts'
 import { invoke } from '../features/support/cli.ts'
 import { project, write } from '../features/support/project.ts'
+import { history } from '../features/support/ancestry.ts'
+import { pickupProject } from '../features/support/intent.ts'
+import { cliEnvironment, runCli } from './cli.ts'
+import { characters } from './terminal.ts'
 
 const ordering = '@intent:checkout\nFeature: Ordering\n'
 const accept = `Scenario: Accept a positive quantity
@@ -29,7 +36,7 @@ function contracts(content: string, file = 'orders.feature') {
   return compiled
 }
 
-test('footprints protect concrete outcomes and order, independent of feature location and prose', () => {
+test('footprints protect concrete outcomes and serial order independently of file location or prose', () => {
   const original = contracts(accept + reject)
   const approved = assessIntent(review, original).cases.map((entry) => entry.fingerprint)
   const policy = { ...review, mode: 'enforce', approved } satisfies IntentConfig
@@ -46,7 +53,10 @@ test('footprints protect concrete outcomes and order, independent of feature loc
   assert.equal(result.pairs.length, 1)
   assert.equal(result.violations.length, 2)
 
-  const reordered = assessIntent(policy, contracts(reject + accept))
+  const independent = contracts(reject + accept)
+  assert.deepEqual(assessIntent(policy, independent, independent).violations, [])
+  assert.deepEqual(assessIntent(policy, independent, independent).problems, [])
+  const reordered = assessIntent(policy, independent, original, undefined, 'in-process-v1')
   assert.equal(authorizedChecks(reordered).size, 2)
   assert.match(reordered.violations[0]!, /execution order differs/)
   const repeated = assessIntent(policy, contracts(accept + reject + accept))
@@ -176,6 +186,145 @@ test('graduation preserves the authorized surface while obligations retain capac
     const enduring = measure(commitment)
     assert.deepEqual(enduring.pairs, result.pairs)
     assert.deepEqual(enduring.enduringPairs, result.pairs)
+  }
+})
+
+test('a checkout trial graduates, replaces its implementation, and retires only exclusive code', () => {
+  const project = pickupProject()
+  const { root, intent } = project
+  const configure = (next: IntentConfig) =>
+    write(root, 'bonsai.json', JSON.stringify({ ...project.config, intent: next }))
+  const check = (...args: string[]) => invoke(['check', '--root', root, ...args])
+  const legacy = intent.commitments['legacy-pickup']
+  const bet = {
+    hypothesis: 'Receipts reduce repeat submissions',
+    review: 'Compare repeat submissions after the pickup trial',
+  }
+  const trial = {
+    ...intent.commitments,
+    'legacy-pickup': {
+      title: legacy.title,
+      jobs: legacy.jobs,
+      state: 'experimental' as const,
+      bet,
+    },
+  }
+  try {
+    const reviewed = check()
+    assert.equal(reviewed.exitCode, 0)
+    const approved: string[] = reviewed.snapshot.intent.cases.map(
+      (scenario: { fingerprint: string }) => scenario.fingerprint,
+    )
+    configure({ ...intent, mode: 'enforce', approved, commitments: trial })
+    const experimental = check()
+    assert.equal(experimental.exitCode, 0)
+    assert.equal(experimental.decision.capacity.temporaryAllowance, 100)
+
+    configure({
+      ...intent,
+      mode: 'enforce',
+      approved,
+      commitments: {
+        ...trial,
+        'legacy-pickup': {
+          ...trial['legacy-pickup'],
+          state: 'established',
+          bet: { ...bet, evidence: { status: 'supported', source: 'Reviewed pickup pilot' } },
+        },
+      },
+    })
+    const source = readFileSync(join(root, 'orders.py'), 'utf8')
+    write(
+      root,
+      'orders.py',
+      source.replace('return {"status": value}', 'reply = {"status": value}\n    return reply'),
+    )
+    const stabilized = check()
+    assert.equal(stabilized.exitCode, 0)
+    assert.equal(stabilized.decision.capacity.temporaryAllowance, 0)
+    assert.equal(stabilized.decision.ceiling, experimental.decision.ceiling)
+    assert.equal(stabilized.snapshot.evidence.checks.length, 2)
+
+    configure({ ...intent, mode: 'enforce', approved })
+    const impact = invoke(['impact', 'legacy-pickup', '--root', root])
+    assert.equal(impact.exitCode, 0)
+    assert.equal(impact.remainingCeiling, 1000)
+    assert.deepEqual(impact.components.withoutAncestry, ['orders.py#pickup_receipt'])
+    assert.ok(impact.components.shared.includes('orders.py#status'))
+
+    configure({
+      ...intent,
+      mode: 'enforce',
+      approved,
+      transition: [approved[1]!],
+      commitments: {
+        ...intent.commitments,
+        'legacy-pickup': { ...legacy, state: 'retired', obligation: undefined },
+      },
+    })
+    history(root)
+    const feature = readFileSync(join(root, 'orders.feature'), 'utf8')
+    const receipt = feature.indexOf('  Scenario: Print')
+    const ordering = feature.indexOf('  @intent:ordering')
+    write(root, 'orders.feature', feature.slice(0, receipt) + feature.slice(ordering))
+    const unsupported = check('--intent-base', 'HEAD')
+    assert.equal(unsupported.decision.status, 'reject')
+    assert.deepEqual(unsupported.snapshot.unrooted, impact.components.withoutAncestry)
+    assert.equal(unsupported.snapshot.evidence.checks[0].status, 'passed')
+
+    const current = readFileSync(join(root, 'orders.py'), 'utf8')
+    const start = current.indexOf('def pickup_receipt')
+    const end = current.indexOf('def place_order')
+    write(root, 'orders.py', current.slice(0, start) + current.slice(end))
+    write(
+      root,
+      'bindings.py',
+      'from orders import place_order\nactions = {"place-order": place_order}\n',
+    )
+    const withdrawn = check('--intent-base', 'HEAD')
+    assert.equal(withdrawn.exitCode, 0)
+    assert.equal(withdrawn.decision.ceiling, impact.remainingCeiling)
+    assert.deepEqual(withdrawn.snapshot.unrooted, [])
+    assert.equal(withdrawn.snapshot.evidence.checks.length, 1)
+  } finally {
+    project.dispose()
+  }
+})
+
+test('withdrawal shows a wrapped amber obligation and a clean missing-target error', () => {
+  const project = pickupProject()
+  try {
+    const args = ['impact', 'legacy-pickup', '--root', project.root]
+    const human = runCli([...args, '--output', 'human'], {
+      env: cliEnvironment({
+        COLUMNS: '40',
+        TERM: 'xterm-256color',
+        NO_COLOR: '',
+        BONSAI_NO_COLOR: '',
+        FORCE_COLOR: '1',
+      }),
+    })
+    assert.equal(human.status, 0, human.stderr)
+    const plain = stripVTControlCharacters(human.stdout)
+    const start = plain.indexOf('Active obligation:')
+    const end = plain.indexOf('Global allowance')
+    assert.ok(start >= 0 && end > start, plain)
+    const alert = plain.slice(start, end).trimEnd()
+    assert.ok(alert.includes('\n'), alert)
+    assert.ok(
+      characters(human.stdout)
+        .slice(start, start + alert.length)
+        .filter(({ value }) => /[a-z]/i.test(value))
+        .every(({ color }) => color === 33),
+      alert,
+    )
+
+    const missing = runCli(['impact', 'missing', '--root', project.root, '--json'])
+    assert.equal(missing.status, 4)
+    assert.equal(missing.stdout, '')
+    assert.equal(JSON.parse(missing.stderr).code, 'NOT_FOUND')
+  } finally {
+    project.dispose()
   }
 })
 

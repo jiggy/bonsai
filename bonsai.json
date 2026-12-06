@@ -59,6 +59,25 @@
         "title": "Explain blocked checks for people and automation",
         "jobs": ["investigate-check"],
         "state": "established"
+      },
+      "withdrawal-impact": {
+        "title": "Preview withdrawal while preserving shared obligations",
+        "jobs": ["review-change"],
+        "state": "established"
+      },
+      "intent-navigation": {
+        "title": "Try tracing review decisions to product commitments",
+        "jobs": ["review-change"],
+        "state": "experimental",
+        "bet": {
+          "hypothesis": "Intent links help maintainers find consequential obligations during ordinary Git review",
+          "review": "Compare the scope decisions, evidence lookup, and upkeep in a real maintainer review",
+          "evidence": {
+            "status": "inconclusive",
+            "source": "docs/product.md#agent-rehearsal",
+            "limitations": "Two coding agents reviewed prepared excerpts without repository navigation"
+          }
+        }
       }
     }
   },

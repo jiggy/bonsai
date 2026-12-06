@@ -140,6 +140,26 @@ replacement plan alone cannot withdraw the last scenario covering it. The review
 report identifies unresolved dependencies and experiments with supporting evidence
 that still await a graduation decision.
 
+For a pickup app, start with an experimental commitment to show a receipt and
+agree to review whether it reduces repeat submissions. Record the observed result
+and limitations in `bet.evidence`. If the owner decides to keep the promise,
+change its state to `established`. Keep the reviewed fingerprint and the original
+code if both still serve that promise. Replacing the receipt renderer later
+requires fresh verification of the same observations.
+
+If clients migrate away from receipt pickup, record who still depends on it and
+the migration condition under `retiring`. Use `bonsai impact legacy-pickup --json`
+to inspect which observations and production components would lose their last
+contract connection and which remain shared. Its allowance projection uses the
+same curve and shows current retained cost. Resolve the obligation and review the
+withdrawal before removing those contracts and their exclusive code. Keep the
+ordinary order contract and shared formatter whenever another live commitment
+still uses them.
+
+One scenario can establish structural coverage for an active obligation. Review
+each promised outcome independently and give independently withdrawable
+obligations distinct commitment links.
+
 ### Authorize product scope
 
 Begin with a reviewed baseline of the existing executable promises. Use a
@@ -159,14 +179,20 @@ plan and at least one linked commitment that is still live. Every tag must
 resolve to a defined commitment whose jobs exist. Use `bonsai explain` on a
 component to trace its authored paths and review the reported authority findings.
 
-Set `intent.mode` to `enforce` and store the reviewed ordered fingerprints in
+Set `intent.mode` to `enforce` and store the reviewed scenario fingerprints in
 `intent.approved`. Extract the list with
 `jq '.snapshot.intent.cases | map(.fingerprint)' "$review_report"`.
 Keep identical entries for repeated scenarios so each occurrence remains
-required. Moving or renaming a feature keeps its fingerprint when the executable
-plan and order are preserved. Changes to inputs, expected results, or commitment
-links change the fingerprint. Review equivalent rewrites as engineering changes
-and record any changed fingerprints.
+required. Under default isolated verification, a file move or rename can reorder
+independent scenarios without changing approval. Choose `--serial` in the
+protected invocation for scenarios that share ordered state. In that profile,
+the reviewed scenario order also applies to the historical and replacement plans.
+Every scenario keeps its own step order in both profiles.
+
+Changes to inputs, expected results, or commitment links change the fingerprint.
+Review stronger examples and equivalent rewrites within an existing promise as
+engineering changes, then use the protected plan transition to record any new
+fingerprints. A new or withdrawn promise needs a material scope decision.
 
 Use `bonsai check --intent-base REVISION` to select the historical scenario
 plan for scope authorization. `bonsai check --base REVISION` also analyzes the
@@ -178,7 +204,7 @@ command at the Git repository root. In protected automation, select
 the policy and revision outside the candidate and require fresh trusted reviews
 of changes to `bonsai.json`. [Protect policy changes](github-action.md#protect-the-reviewed-policy)
 
-For a material scope change, review the replacement plan and add its ordered
+For any change to the approved plan, review the replacement and add its
 list to `intent.transition` in the protected policy while the current plan is
 still live. When the selected Git base matches `approved`, a candidate can
 keep that plan or supply the exact reviewed transition. Once the selected base

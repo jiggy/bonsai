@@ -168,7 +168,8 @@ provisional. A malformed report or disagreement between report and CLI exit code
 fails with `status: error`; it cannot produce a passing verdict. Outputs and
 reports remain available after an ordinary rejected or incomplete check.
 When the base enforces product intent, a pass also requires a successful
-enforce-mode assessment in the report.
+enforce-mode assessment and evidence for the action's selected execution profile.
+The summary shows advisory lifecycle findings separately from blockers.
 Dependency installation failures fail the action before a CLI report exists.
 
 ## Policy and execution boundaries
@@ -188,6 +189,9 @@ into the trusted base.
 If the base sets `intent.mode` to `enforce`, the action also supplies its exact
 SHA as `--intent-base`. This compiles the historical scenario plan under the
 explicit `--policy` and uses it to select the applicable ordered approval.
+The default isolated workflow matches the scenario fingerprints and their
+multiplicity regardless of file order. Set the protected `serial` input for
+workflows that rely on reviewed across-scenario order.
 Use the CLI's `--base` when you also need historical retained-cost and allowance
 comparisons. Review mode and configurations without intent keep the
 candidate-only check.

@@ -6,7 +6,7 @@ import {
   type LifecycleFinding,
   type LifecycleProblem,
 } from './intent-lifecycle.ts'
-import type { ContractCase, Contracts } from './model.ts'
+import type { ContractCase, Contracts, Snapshot, Verification } from './model.ts'
 import { pairKey } from './surface.ts'
 
 const states = ['experimental', 'established', 'retiring', 'retired'] as const
@@ -142,8 +142,13 @@ function footprints(contracts: Contracts): IntentCase[] {
   })
 }
 
-const matches = (cases: IntentCase[], plan: string[]) =>
-  cases.length === plan.length && cases.every((entry, index) => entry.fingerprint === plan[index])
+function matches(cases: IntentCase[], plan: string[], ordered: boolean) {
+  if (cases.length !== plan.length) return false
+  const actual = cases.map(({ fingerprint }) => fingerprint)
+  const expected = ordered ? plan : [...plan].sort()
+  if (!ordered) actual.sort()
+  return actual.every((fingerprint, index) => fingerprint === expected[index])
+}
 
 function commitmentFor(config: IntentConfig, tag: string) {
   return Object.hasOwn(config.commitments, tag) ? config.commitments[tag] : undefined
@@ -163,6 +168,7 @@ export function assessIntent(
   contracts: Contracts,
   base?: Contracts,
   asOf = new Date().toISOString().slice(0, 10),
+  profile: Verification['profile'] = 'isolated-scenarios-v1',
 ): IntentAssessment {
   const cases = footprints(contracts)
   const lifecycle = reviewLifecycle(config.commitments, asOf)
@@ -181,12 +187,15 @@ export function assessIntent(
   if (config.mode === 'review') return result
 
   const historical = base ? footprints(base) : undefined
+  const ordered = profile === 'in-process-v1'
   let plan = config.approved
   if (historical) {
-    if (config.transition && matches(historical, config.transition)) plan = config.transition
-    else if (!matches(historical, config.approved)) {
+    if (config.transition && matches(historical, config.transition, ordered))
+      plan = config.transition
+    else if (!matches(historical, config.approved, ordered)) {
       result.problems.push('The selected base matches neither reviewed intent plan')
-    } else if (config.transition && matches(cases, config.transition)) plan = config.transition
+    } else if (config.transition && matches(cases, config.transition, ordered))
+      plan = config.transition
   }
 
   const remaining = new Map<string, number>()
@@ -208,7 +217,7 @@ export function assessIntent(
     result.violations.push(
       `${missing} approved scenario${missing === 1 ? ' is' : 's are'} missing or changed`,
     )
-  else if (cases.length === plan.length && !matches(cases, plan))
+  else if (ordered && cases.length === plan.length && !matches(cases, plan, ordered))
     result.violations.push('Scenario execution order differs from the reviewed intent plan')
 
   const covered = new Set<string>()
@@ -247,6 +256,61 @@ export function assessIntent(
 
 export function authorizedChecks(intent: IntentAssessment) {
   return new Set(intent.cases.flatMap((entry) => (entry.authorized ? entry.checks : [])))
+}
+
+export function withdrawalImpact(config: IntentConfig, snapshot: Snapshot, id: string) {
+  const commitment = commitmentFor(config, id)
+  if (!commitment) return
+  const approved =
+    snapshot.intent?.mode === 'enforce' ? authorizedChecks(snapshot.intent) : undefined
+  const checks = snapshot.contracts.checks.filter((check) => !approved || approved.has(check.id))
+  const affected = new Set<string>()
+  const withdrawn = new Set<string>()
+  const unresolved = new Set(
+    commitment.jobs.some((job) => !Object.hasOwn(config.jobs, job)) ? [id] : [],
+  )
+  for (const scenario of snapshot.contracts.cases) {
+    if (!scenario.intent?.includes(id)) continue
+    let shared = false
+    for (const tag of scenario.intent) {
+      const linked = commitmentFor(config, tag)
+      if (!linked || linked.jobs.some((job) => !Object.hasOwn(config.jobs, job)))
+        unresolved.add(tag)
+      else if (tag !== id && linked.state !== 'retired') shared = true
+    }
+    for (const step of scenario.steps) {
+      if (step.kind !== 'observation') continue
+      const { id: check } = step.check
+      affected.add(check)
+      if (!shared) withdrawn.add(check)
+    }
+  }
+  const remaining = checks.filter((check) => !withdrawn.has(check.id))
+  const remainingActions = new Set(remaining.map((check) => check.action))
+  const affectedActions = new Set(
+    checks.filter((check) => affected.has(check.id)).map((check) => check.action),
+  )
+  const withoutAncestry: string[] = []
+  const shared: string[] = []
+  for (const component of snapshot.source.components) {
+    if (component.kind !== 'production') continue
+    const origins = (snapshot.ancestry[component.id] ?? []).filter(
+      (check) => !approved || approved.has(check),
+    )
+    if (!origins.some((check) => affected.has(check))) continue
+    const components = origins.every((check) => withdrawn.has(check)) ? withoutAncestry : shared
+    components.push(component.id)
+  }
+  return {
+    commitment: { id, ...commitment },
+    withdrawnActions: [...affectedActions].filter((action) => !remainingActions.has(action)).sort(),
+    sharedActions: [...affectedActions].filter((action) => remainingActions.has(action)).sort(),
+    withdrawnObservations: checks.filter((check) => withdrawn.has(check.id)),
+    components: { withoutAncestry: withoutAncestry.sort(), shared: shared.sort() },
+    surface: new Set(checks.map((check) => pairKey(check.action, check.selector))).size,
+    remainingSurface: new Set(remaining.map((check) => pairKey(check.action, check.selector))).size,
+    unresolved: [...unresolved].sort(),
+  }
 }
 
 function lifecycleProblem(problem: LifecycleProblem) {

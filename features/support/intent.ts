@@ -1,4 +1,5 @@
 import { join } from 'node:path'
+import type { IntentConfig } from '../../src/intent.ts'
 import { history } from './ancestry.ts'
 import { invoke } from './cli.ts'
 import { project, write } from './project.ts'
@@ -26,8 +27,65 @@ const approvedOrders = [
   '0782dbe6bf267a183756a2f8985c1a1e46156afcffbb26913b7b3bf471a53207',
 ]
 
-export function checkIntent(input: { change?: 'weakened' | 'obligation' | 'replay' | 'trial' }) {
+export function pickupProject() {
+  const fixture = project(
+    {
+      'bindings.py':
+        'from orders import pickup_receipt, place_order\nactions = {"pickup-receipt": pickup_receipt, "place-order": place_order}\n',
+      'orders.py':
+        'def status(value):\n    return {"status": value}\n\ndef pickup_receipt(request):\n    return status("printed")\n\ndef place_order(request):\n    return status("accepted")\n',
+      'orders.feature': `@intent:legacy-pickup
+Feature: Customer orders
+  Scenario: Print a receipt for the legacy pickup client
+    When I invoke "pickup-receipt" with {}
+    Then response "status" equals "printed"
+
+  @intent:ordering
+  Scenario: Place an order for either client
+    When I invoke "place-order" with {}
+    Then response "status" equals "accepted"
+`,
+    },
+    { bootstrap: 1000, perDoubling: 100, hardLimit: 2000 },
+    { bindings: 'bindings.py' },
+  )
+  const intent = {
+    mode: 'review',
+    purpose: 'Let customers place accurate orders',
+    jobs: { order: 'Place an order without contacting support' },
+    commitments: {
+      'legacy-pickup': {
+        title: 'Print receipts for the legacy pickup client',
+        jobs: ['order'],
+        state: 'retiring',
+        obligation: 'Keep pickup receipts available until legacy clients migrate',
+        retirement: 'Confirm the last pickup client has moved',
+      },
+      ordering: {
+        title: 'Accept orders from both clients',
+        jobs: ['order'],
+        state: 'established',
+      },
+    },
+  } satisfies IntentConfig
+  write(fixture.root, 'bonsai.json', JSON.stringify({ ...fixture.config, intent }))
+  return { ...fixture, intent }
+}
+
+export function inspectImpact({ commitment }: { commitment: string }) {
+  const fixture = pickupProject()
+  try {
+    return invoke(['impact', commitment, '--root', fixture.root])
+  } finally {
+    fixture.dispose()
+  }
+}
+
+export function checkIntent(input: {
+  change?: 'weakened' | 'move' | 'obligation' | 'replay' | 'trial'
+}) {
   const protectedOrder = input.change !== undefined
+  const moved = input.change === 'move'
   const ongoing = input.change === 'obligation'
   const trial = input.change === 'trial'
   const feature =
@@ -41,6 +99,7 @@ export function checkIntent(input: { change?: 'weakened' | 'obligation' | 'repla
         'def place_order(request):\n    return {"status": "accepted" if request["quantity"] > 0 else "rejected", "processing": "queued"}\n',
       'orders.feature':
         feature + acceptedOrder + (trial ? pilotOrder : protectedOrder ? '' : rejectedOrder),
+      ...(moved && { 'second.feature': feature + rejectedOrder }),
     },
     trial ? { bootstrap: 1000, perDoubling: 400, hardLimit: 1100 } : {},
     { bindings: 'bindings.py' },
@@ -94,24 +153,29 @@ export function checkIntent(input: { change?: 'weakened' | 'obligation' | 'repla
       approved,
       ...(replay && { transition: approved.slice(0, 1) }),
     }
-    if (replay) {
+    if (replay || moved) {
       write(fixture.root, 'bonsai.json', JSON.stringify({ ...fixture.config, intent: enforce }))
       history(fixture.root)
-      write(fixture.root, 'orders.feature', feature + acceptedOrder + rejectedOrder)
+      write(
+        fixture.root,
+        'orders.feature',
+        feature + (moved ? rejectedOrder : acceptedOrder + rejectedOrder),
+      )
+      if (moved) write(fixture.root, 'second.feature', feature + acceptedOrder)
     }
     write(
       fixture.root,
       'bonsai.json',
       JSON.stringify({ ...fixture.config, intent: { ...intent, mode: 'review' } }),
     )
-    if (!replay)
+    if (!replay && !moved)
       write(fixture.root, reviewed, JSON.stringify({ ...fixture.config, intent: enforce }))
     return invoke([
       'check',
-      '--serial',
+      ...(moved ? [] : ['--serial']),
       '--root',
       fixture.root,
-      ...(replay ? ['--intent-base', 'HEAD'] : ['--policy', join(fixture.root, reviewed)]),
+      ...(replay || moved ? ['--intent-base', 'HEAD'] : ['--policy', join(fixture.root, reviewed)]),
     ])
   } finally {
     fixture.dispose()

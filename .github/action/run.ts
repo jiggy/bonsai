@@ -1,5 +1,6 @@
 import { readConfig } from '../../src/project.ts'
 import { validSnapshot } from '../../src/snapshot-schema.ts'
+import { lifecycleMessage } from '../../src/check-report.ts'
 import { spawnSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -178,8 +179,11 @@ try {
   }
   if (decision.status === 'pass' && enforceIntent) {
     const intent = snapshot.intent
+    const profile = serial === 'true' ? 'in-process-v1' : 'isolated-scenarios-v1'
     if (
       intent?.mode !== 'enforce' ||
+      snapshot.verification?.profile !== profile ||
+      snapshot.evidence?.profile !== profile ||
       intent.problems.length ||
       intent.violations.length ||
       intent.cases.length !== snapshot.contracts.cases.length ||
@@ -234,6 +238,21 @@ try {
     )
     if (decision.violations.length > 20)
       lines.push('The saved JSON report contains every finding.', '')
+  }
+  const findings = Object.entries(snapshot.intent?.review ?? {}).flatMap(([commitment, items]) =>
+    items.map((item) => `${commitment} · ${lifecycleMessage(item)}`),
+  )
+  if (findings.length) {
+    lines.push(
+      '### Product intent review',
+      '',
+      '<ul>',
+      ...findings.slice(0, 20).map((text) => `<li>${html(text.slice(0, 512))}</li>`),
+      '</ul>',
+      '',
+      'See the saved JSON report for the full review findings.',
+      '',
+    )
   }
   if (decision.requiredReduction)
     lines.push(

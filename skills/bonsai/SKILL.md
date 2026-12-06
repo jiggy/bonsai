@@ -17,6 +17,7 @@ Read the linked guide or section for the current task; load other references whe
 - **Implement, refactor, or change product scope** with the [development workflow](./reference/workflow.md). It covers delivery slices, experiments and commitments, parallel work, meaningful red/green evidence, pruning, and acceptance.
 - **Adopt Bonsai:** read [project setup](./reference/adoption.md). Establish the supported scope, real bindings, a passing baseline, and rejection/recovery probes.
 - **Write or review behavior contracts:** read [BDD](./reference/bdd.md). Distinguish stakeholder rules from technical regressions, preserve moved assertions, and review what earns allowance.
+- **Review a bet or plan a withdrawal:** read [experiments and retirement](./reference/adoption.md#review-experiments-and-retire-commitments). Preview shared behavior and lost ancestry before changing promises.
 - **Authorize scope** using [adoption and approval](./reference/adoption.md#authorize-product-scope). Read the effective policy before changing an approved contract or running a migration.
 - **Review a bet, graduate it, or retire a promise** using [commitment review](./reference/adoption.md#review-experiments-and-retire-commitments). Keep the evidence and fulfill active obligations through their reviewed withdrawal.
 - **Resolve a failed check:** read [verdict recovery](./reference/workflow.md#5-resolve-the-verdict) and [report interpretation](./reference/README.md#read-a-check-result). Fix incomplete analysis before treating provisional findings as a verified reduction target.

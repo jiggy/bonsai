@@ -560,7 +560,7 @@ async function main(): Promise<void> {
     )
   if (
     ((command === 'check' || command === 'init') && operands.length) ||
-    (command === 'explain' && (operands.length !== 1 || !operands[0])) ||
+    ((command === 'explain' || command === 'impact') && (operands.length !== 1 || !operands[0])) ||
     (command === 'config' && (operands.length !== 1 || operands[0] !== 'show'))
   )
     throw new CliError(`Invalid arguments for ${command}`, 'USAGE', `bonsai help ${command}`)
@@ -691,7 +691,7 @@ async function main(): Promise<void> {
         ? [words[0], `./${words[1]}`, ...words.slice(2)]
         : words
     const selection =
-      text('engine') !== undefined && (words[0] === 'check' || words[0] === 'explain')
+      text('engine') !== undefined && ['check', 'explain', 'impact'].includes(words[0])
         ? ['--engine', engine]
         : []
     const execution = words[0] === 'check' && enabled('serial') ? ['--serial'] : []
@@ -897,7 +897,7 @@ async function main(): Promise<void> {
       )
     }
   }
-  const { evaluate } = await import('./policy.ts')
+  const { ceiling, evaluate, retained } = await import('./policy.ts')
   const { explain } = await import('./retention.ts')
   let base: Snapshot | undefined
   let historicalIntent: Contracts | undefined
@@ -969,6 +969,87 @@ async function main(): Promise<void> {
   candidateTiming = candidate.timing
   if (stopping) return
   checkDeadline()
+  if (command === 'impact') {
+    const id = operands[0]!
+    const { withdrawalImpact } = await import('./intent.ts')
+    const result = config.intent && withdrawalImpact(config.intent, candidate, id)
+    if (!result)
+      throw new CliError(
+        `Product commitment not found: ${id}`,
+        'NOT_FOUND',
+        invocation(['config', 'show']),
+        4,
+      )
+    const { unresolved, ...projection } = result
+    const problems = [
+      ...candidate.source.problems,
+      ...candidate.contracts.problems,
+      ...(candidate.intent?.problems ?? []),
+      ...(candidate.intent?.violations ?? []),
+      ...unresolved.map((tag) => `Unresolved commitment link ${tag}`),
+    ]
+    if (problems.length)
+      throw new CliError(
+        `Can't project withdrawal\n${problems.join('\n')}`,
+        'IMPACT_INCOMPLETE',
+        invocation(['check']),
+      )
+    const impact = {
+      ...projection,
+      retained: retained(candidate),
+      ceiling: ceiling(projection.surface, config.policy),
+      remainingCeiling: ceiling(projection.remainingSurface, config.policy),
+    }
+    const groups: [string, string, string[]][] = [
+      ['withdrawn-action', 'Actions losing their last contract', impact.withdrawnActions],
+      ['shared-action', 'Actions with remaining contracts', impact.sharedActions],
+      [
+        'without-ancestry',
+        'Production components losing ancestry',
+        impact.components.withoutAncestry,
+      ],
+      [
+        'shared-component',
+        'Production components with remaining ancestry',
+        impact.components.shared,
+      ],
+    ]
+    const lines: HumanLine[] = [
+      { text: `${impact.commitment.title} (${id})`, role: 'text' },
+      ...(impact.commitment.obligation
+        ? [{ text: `Active obligation: ${impact.commitment.obligation}`, role: 'warning' as const }]
+        : []),
+      {
+        text: `Global allowance after withdrawal: ${impact.remainingCeiling} tokens (currently ${impact.ceiling})`,
+        role: 'text',
+      },
+      {
+        text: `${impact.retained} tokens currently retained. Review and verify any actual change.`,
+        role: 'detail',
+      },
+    ]
+    for (const [, heading, entries] of groups) {
+      if (!entries.length) continue
+      const shown = limit ? entries.slice(0, limit) : entries
+      lines.push({ text: heading, role: 'text' })
+      for (const entry of shown) lines.push({ text: `  ${entry}`, role: 'detail' })
+      if (shown.length < entries.length)
+        lines.push({
+          text: `  Showing ${shown.length} of ${entries.length}. Use --limit 0 to show all`,
+          role: 'detail',
+        })
+    }
+    await emit(
+      { fingerprint: candidate.fingerprint, ...impact },
+      [
+        `commitment\t${id}`,
+        `allowance\t${impact.ceiling}\t${impact.remainingCeiling}`,
+        ...groups.flatMap(([kind, , entries]) => entries.map((entry) => `${kind}\t${entry}`)),
+      ],
+      lines,
+    )
+    return
+  }
   if (command === 'explain') {
     const normalize = (query: string) => {
       if (

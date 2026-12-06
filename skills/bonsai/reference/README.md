@@ -135,7 +135,8 @@ transport boundary does not sandbox Python's OS or filesystem privileges.
 
 Keep the product's purpose, audience, and principles in the repository. Link
 executable scenarios to named commitments and user jobs with `@intent:<id>`
-tags. `bonsai explain` traces those links from code. Start in review mode. When
+tags. `bonsai explain` traces those links from code. `bonsai impact` previews a
+commitment's withdrawal before changing the contracts. Start in review mode. When
 the team is ready to require approval for changes to supported behavior, use
 enforce mode with a reviewed plan and a protected Git base. The same check
 verifies every authored observation and charges the full maintained inventory.
@@ -169,6 +170,7 @@ company-purchase coverage.
 | `bonsai init` | Create local configuration and any missing contract starters |
 | `bonsai check` | Check required behavior, ancestry, and retained size |
 | `bonsai explain <target>` | Show ancestry and relationships without running handlers |
+| `bonsai impact <commitment>` | Preview withdrawal, including shared behavior and the global allowance |
 | `bonsai config show` | Inspect effective configuration and its origin |
 | `bonsai completion <shell>` | Generate bash, zsh, fish, or PowerShell completions |
 | `bonsai help [command]` | Show help, or capabilities with `--json` |

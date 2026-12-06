@@ -322,7 +322,11 @@ Scenario: Read whether the service is ready
           title: 'Try a readiness indicator',
           jobs: ['inspect'],
           state: 'experimental',
-          bet: { hypothesis: 'Readiness helps users diagnose setup', review: 'Review feedback' },
+          bet: {
+            hypothesis: 'Readiness helps users diagnose setup',
+            review: 'Review <client feedback>',
+            reviewBy: '2020-06-30',
+          },
         },
       },
     }
@@ -357,6 +361,9 @@ Scenario: Read whether the service is ready
     assert.match(adoption.text, /\| Enduring allowance \| 1,000 \|/)
     assert.match(adoption.text, /\| Temporary allowance \| 250 \|/)
     assert.match(adoption.text, new RegExp(currentBase))
+    assert.match(adoption.text, /### Product intent review/)
+    assert.match(adoption.text, /Experiment review due 2020-06-30/)
+    assert.match(adoption.text, /Review &lt;client feedback&gt;/)
 
     writeFileSync(spec, feature + current)
     writeFileSync(configPath, review)

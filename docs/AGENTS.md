@@ -8,9 +8,9 @@ GitHub Action adoption (`github-action.md`), design baseline, BDD workflow (`bdd
 
 README's optional structural-policy section owns `control-depth-v1` counting and limit semantics. Keep configured enforcement distinct from additive source diagnostics and retained-token accounting; no default depth limit is implied.
 
-`product.md` owns Bonsai's purpose, audience, use cases, links to executable contracts, and the product-intent review pilot.
+`product.md` owns Bonsai's purpose, audience, use cases, links to executable contracts, and product-intent pilot evidence. Distinguish the agent rehearsal from the maintainer comparison.
 `agent-workflow.md` owns the consuming agent's intent review, delivery, evolution, measurement, pruning, and acceptance workflow.
-`adoption.md` owns first-time project setup, intent review and enforcement, lifecycle fields, protected transitions, and rejection/recovery checks.
+`adoption.md` owns first-time project setup, intent review and enforcement, the lifecycle walkthrough, withdrawal preview, protected transitions, and rejection/recovery checks.
 The agent workflow, adoption guide, and other selected public references are canonical inputs to the installed Bonsai skill. Update them before synchronizing references.
 
 `rust-adapter.md` owns the development-only Cargo/semantic-backend probe. Distinguish its experimental results from the bounded standalone binding adapter documented in `standalone-rust.md`.

@@ -189,9 +189,16 @@ export async function snapshot(
       source.stepDefinitions,
     )
     timer.start('retention')
+    const verification = verificationPlan(contracts, options.serial)
     const intent =
       config.intent &&
-      assessIntent(config.intent, contracts, options.historical ? contracts : options.intentBase)
+      assessIntent(
+        config.intent,
+        contracts,
+        options.historical ? contracts : options.intentBase,
+        undefined,
+        verification.profile,
+      )
     const result = buildSnapshot(
       hash,
       contracts,
@@ -201,7 +208,7 @@ export async function snapshot(
     if (intent) result.intent = intent
     result.identity = identity
     if (config.runners?.length) result.runners = config.runners
-    if (execute) result.verification = verificationPlan(contracts, options.serial)
+    if (execute) result.verification = verification
     result.analysis = collected.analysis
     let feedbackElapsed = execute ? performance.now() - started : undefined
     if (execute && !contracts.problems.length && !source.problems.length) {

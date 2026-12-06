@@ -26,6 +26,19 @@ Feature: Retain production code only through declared product behavior
     And response "snapshot.intent.missingApproved" equals 1
     And response "snapshot.evidence.checks[0].status" equals "passed"
 
+  @intent:reviewed-admission
+  Scenario: Moving independent checkout examples preserves their approval
+    The maintainer approved separate examples that accept a positive quantity
+    and reject zero. A contributor exchanges their feature files while keeping
+    both examples intact. Each scenario exercises the handler in isolation.
+    The revised arrangement should retain the same allowance and run both examples
+    under the already reviewed plan.
+    When I invoke "check" with {"fixture": "intent", "change": "move"}
+    Then response "decision.status" equals "pass"
+    And response "decision.surface" equals 1
+    And response "snapshot.evidence.checks[0].status" equals "passed"
+    And response "snapshot.evidence.checks[1].status" equals "passed"
+
   Scenario: An exact reviewed plan must still cover an ongoing obligation
     The team is retiring validation for an old pickup client. Its users are
     still owed the rejection of zero quantities until they switch. The reviewed

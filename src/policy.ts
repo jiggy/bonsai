@@ -111,14 +111,21 @@ export function evaluate(
     intentConfig?.mode === 'enforce' && validIntentAssessment(candidate.intent)
       ? candidate.intent.asOf
       : undefined
+  const profile = candidate.verification?.profile
   const intent =
     intentConfig?.mode === 'enforce'
-      ? assessIntent(intentConfig, candidate.contracts, historicalIntent ?? base?.contracts, asOf)
+      ? assessIntent(
+          intentConfig,
+          candidate.contracts,
+          historicalIntent ?? base?.contracts,
+          asOf,
+          profile,
+        )
       : undefined
   const baseSurface =
     base &&
     (intentConfig?.mode === 'enforce'
-      ? assessIntent(intentConfig, base.contracts, base.contracts, asOf).pairs.length
+      ? assessIntent(intentConfig, base.contracts, base.contracts, asOf, profile).pairs.length
       : base.contracts.pairs.length)
   const surface = intent?.pairs.length ?? candidate.contracts.pairs.length
   const size = retained(candidate)

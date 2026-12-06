@@ -18,6 +18,12 @@ Start with what people already do to get the outcome. State the workaround you o
 
 At review, use evidence from that scope to decide whether to revise the experiment, stop it, or deliberately make a promise with agreed boundaries. Keep the findings and their limitations after the experiment ends. Keep stable commitments while they serve the job and meet obligations. Revisit them when use, obligations, or support costs warrant it. A review condition prompts a decision. Promised behavior stays owed until an authorized change takes effect.
 
+Before a retirement decision, use `bonsai impact <commitment> --json` to locate
+observations and production components whose ancestry would disappear. Check
+the active obligation and the shared behavior that will survive. After approval,
+apply the scoped change and measure actual retained savings with a fresh check.
+[Lifecycle example](adoption.md#review-experiments-and-retire-commitments)
+
 A decision to keep a promise can leave its implementation intact. Leave mature components in place while they reliably fulfill their obligations and remain understandable and replaceable. Harden or replace them when a concrete need or maintenance burden warrants it.
 
 When a component's expected lifetime affects how it should change, use its existing design note to record the responsibility, the relevant contracts, and the conditions for hardening or removal. A sketch needs a narrow question and a way to remove it. An evolving component needs a boundary its callers can keep while its internals change. A stable component needs a credible reason to disturb it. Use these as review prompts at component boundaries. The same source cost applies at every stage.

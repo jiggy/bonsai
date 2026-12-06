@@ -11,6 +11,21 @@ Feature: Understand the gate without running the application
     And response "applicationLoaded" equals false
     And response "handlerExecuted" equals false
 
+  @intent:withdrawal-impact
+  Scenario: Inspect what retiring a pickup commitment would leave unsupported
+    A maintainer is planning to withdraw legacy pickup receipts after clients
+    migrate. The old client still needs receipts, and both clients need regular
+    ordering. Both handlers use the same status formatter. Inspecting the
+    withdrawal should surface the migration obligation, the receipt handler
+    that would lose ancestry, and the ordering behavior, formatter, and module
+    startup to keep.
+    When I invoke "impact" with {"commitment": "legacy-pickup"}
+    Then response "commitment.obligation" equals "Keep pickup receipts available until legacy clients migrate"
+    And response "withdrawnActions" equals ["pickup-receipt"]
+    And response "sharedActions" equals ["place-order"]
+    And response "components.withoutAncestry" equals ["orders.py#pickup_receipt"]
+    And response "components.shared" equals ["orders.py#<module>", "orders.py#place_order", "orders.py#status"]
+
   Scenario: Read-only explanations trace current checkout obligations, review, and broken links
     The placeOrder handler has saved requirements for quantity 1 to be accepted and quantity 0 rejected.
     Loading its application module and placing an order each record a separate side effect.
