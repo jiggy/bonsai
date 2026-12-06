@@ -57,21 +57,10 @@ to the reported cause. Then check the candidate again.
 ## Review pilot
 
 Would short links from a proposed change to its product intent and executable
-contracts improve a Bonsai maintainer's scope decision compared with the current
-review material? The pilot has yet to run. The pull request template already asks
-for the stakeholder rule, examples, and verification results. A reviewer could
-reconstruct why a promise exists from those materials and Git history. Whether
-maintainers use that approach or find it costly is open.
+contracts help a Bonsai maintainer find an obligation or make a better scope
+decision? The pull request template already asks for the stakeholder rule,
+examples, and verification results.
 [Pull request template](../.github/pull_request_template.md)
-
-Use the existing Git review process. A Bonsai maintainer who normally reviews
-changes owns the scope decision and the pilot outcome. For each case, give two
-independent reviewers the same PR description, diff, contracts, and available
-check results. Give one reviewer the relevant intent and scenario links. Vary
-the order and which reviewer gets the links. Ask each reviewer for their scope
-decision, which obligations and evidence it depends on, and review time, before
-sharing the expected outcomes or the other review. Record prior familiarity and
-the time needed to prepare the links alongside the results.
 
 - **New promise.** Review the new opt-in maintained-production coverage rule.
   Decide what the maintainer needs the configured check to do when coverage
@@ -85,12 +74,44 @@ the time needed to prepare the links alongside the results.
   whether the resulting change can proceed as a test migration.
   [Accounting change](https://github.com/jiggy/bonsai/commit/d52a0aa14d6f0f82b1dad8fa18d0951a4a100282)
 
-Before reviewing any case, the maintainer records what would count as a
-meaningful improvement, such as catching a missed obligation that affects scope,
-and how much authoring, review, and upkeep time it can justify. Look for an
-improvement in a material decision alongside correct handling of the ordinary
-replacement. Adopt the links in PR review if the results meet that rule, extend
-the pilot to resolve a specific question, or stop if the benefit falls short or
-the cost is too high. Record the result as inconclusive if the comparison cannot
-establish whether the rule was met. Checker enforcement would need a separate
-review decision.
+### Agent rehearsal
+
+Two agents independently reviewed the three cases using the same source
+excerpts. For each case, one packet added a brief intent note with links. Both
+agents classified all three changes the same way. Both found that deleting the
+second price assertion would stop verifying that sample input `1` returns
+`20` at `items[1].price`, even though the normalized allowance surface stays
+the same. The intent note named the commitment behind that requirement.
+The agents worked from prepared excerpts. The comparison leaves ordinary
+repository navigation, maintainer review time, and link upkeep unmeasured.
+
+### Enforcement rehearsal
+
+In two disposable Python Git repositories, Bonsai's prototype accepted a
+rename that preserved scenario order. The gate rejected an independent file
+move for changing order. Both observations passed and the allowance stayed the
+same. Reversing two serial scenarios that shared state caused an observation to
+fail.
+
+Adding another passing example within an existing promise kept one normalized
+pair and the same ceiling. The prototype required a new approved plan.
+Preauthorizing it, landing the example, and reconciling the policy took three
+commits, including two policy changes, and four successful local checks.
+The trial measured workflow steps. Maintainer review effort remains open.
+[Evaluated prototype](https://github.com/jiggy/bonsai/pull/37/commits/7abc49a56d86f02ca564bde88d1a5b8ed4d8956b)
+
+### Maintainer comparison
+
+Use the existing Git review process on a real pull request with ordinary
+repository access. Give two independent reviewers the same PR material and one
+of them the relevant intent and scenario links. Vary who gets the links across
+cases. Record where each reviewer found the obligation, the scope decision they
+made, their prior familiarity, and the time spent finding evidence, reviewing,
+and preparing or updating the links.
+
+Before the comparison, agree on what would justify the upkeep. A link should
+help catch a material obligation or make the same obligation meaningfully quicker
+to find, while ordinary replacements still receive ordinary engineering review.
+Use those results to decide whether to adopt the links or try a read-only trace.
+Review enforcement separately with a consuming team that needs a machine gate
+and can judge the cost of reviewing routine example changes.
