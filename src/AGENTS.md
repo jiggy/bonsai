@@ -123,6 +123,9 @@ latency without increasing the number of isolated application scenario lanes,
 which remain CPU-bounded. Share these fixed options between LSP initialization
 and the fresh toolchain digest. Preserve every semantic query, diagnostic,
 source check, and final integrity capture when tuning resource use.
+Within collection, reuse one UTF-8 buffer and line index per freshly read file.
+Reuse the exact lexical cost of each top-level syntax item for both its component
+and the full file total, including standalone top-level trivia.
 
 Python builtin and standard-library type names may appear inside supported nested annotation expressions, including subscriptions, tuples, qualified names, and unions. Builtin exception classes may be referenced directly or in tuples in an except clause, or directly as a raise exception/cause; calls, lists, and non-exception builtin values remain subject to callable-escape checks. Selected mappings admit only exact dict, Counter, and defaultdict types, check membership before indexing, and recursively validate selected keys and integers without visiting unrelated fields. Annotation context stops at calls and other executable expressions; reflection restrictions and ordinary callable-escape checks still apply.
 
