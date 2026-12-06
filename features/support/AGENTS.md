@@ -29,6 +29,9 @@ The blocked consuming project's expiry example uses a 1.5-second fixture policy;
 the live barrier must still observe all available lanes running before expiry.
 The root's saved 15-second policy is unchanged. Diagnostic command traces cover
 asynchronous interruption checks as well as synchronous CLI calls.
+Optional `BONSAI_SPEC_CASES` records bounded check fixture and case labels at
+dispatch. Correlate their worker PID and timestamp with the command trace. Keep
+these records outside maintained fixture inputs and out of verdicts and reports.
 
 `ux.ts` returns each check's own canonical report; output mode and copied retries do not create new namespaces for the same facts. Exact wrapping and timing headings remain technical observations. Product checks inherit the normal CLI environment; terminal and locale overrides are supplied by technical tests. Copied retries receive their bootstrap paths as quoted shell arguments. `basic.ts` observes application loading separately from handler calls and projects actual requirement content in canonical order without removing duplicates. `verification.ts` identifies waiting work from observed start events at a live interruption barrier; input IDs do not identify queue position. `accounting.ts` checks the base and pruned revisions separately under the same reviewed policy. Basic admission, accounting, stateless ancestry, and supporting-runner fixtures explicitly use `--serial` for their stateless application examples, preserving every required invocation and execution-log observation without paying for incidental module isolation. The outer root gate, the dedicated fresh-state examples, and the interruption fixtures keep automatic isolated verification.
 

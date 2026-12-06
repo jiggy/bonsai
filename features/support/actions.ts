@@ -1,8 +1,19 @@
+import { appendFileSync } from 'node:fs'
+
 /**
  * Literal local imports keep every supported route visible to source analysis
  * while avoiding unrelated fixture initialization in each isolated worker.
  */
 export async function checkProject(input: Record<string, unknown>) {
+  const trace = process.env.BONSAI_SPEC_CASES
+  if (trace) {
+    const { fixture = 'basic', case: name, change, ...rest } = input
+    const variant = name ?? change ?? (Object.keys(rest).sort().join(',') || 'default')
+    const label = [fixture, variant]
+      .filter((part) => typeof part === 'string' && /^[a-zA-Z0-9,-]{1,60}$/.test(part))
+      .join('/')
+    appendFileSync(trace, JSON.stringify({ pid: process.pid, started: Date.now(), label }) + '\n')
+  }
   switch (input.fixture) {
     case 'integrations': {
       const { checkIntegrations } = await import('./integrations.ts')
