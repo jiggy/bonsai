@@ -252,16 +252,18 @@ test('a checkout trial graduates, replaces its implementation, and retires only 
     assert.deepEqual(impact.components.withoutAncestry, ['orders.py#pickup_receipt'])
     assert.ok(impact.components.shared.includes('orders.py#status'))
 
-    configure({
+    const staging = {
       ...intent,
-      mode: 'enforce',
+      mode: 'enforce' as const,
       approved,
       transition: [approved[1]!],
       commitments: {
         ...intent.commitments,
-        'legacy-pickup': { ...legacy, state: 'retired', obligation: undefined },
+        'legacy-pickup': { ...legacy, obligation: undefined },
       },
-    })
+    }
+    configure(staging)
+    assert.equal(check().exitCode, 0)
     history(root)
     const feature = readFileSync(join(root, 'orders.feature'), 'utf8')
     const receipt = feature.indexOf('  Scenario: Print')
@@ -286,6 +288,18 @@ test('a checkout trial graduates, replaces its implementation, and retires only 
     assert.equal(withdrawn.decision.ceiling, impact.remainingCeiling)
     assert.deepEqual(withdrawn.snapshot.unrooted, [])
     assert.equal(withdrawn.snapshot.evidence.checks.length, 1)
+
+    history(root)
+    configure({
+      ...staging,
+      approved: staging.transition,
+      transition: undefined,
+      commitments: {
+        ...staging.commitments,
+        'legacy-pickup': { ...staging.commitments['legacy-pickup'], state: 'retired' },
+      },
+    })
+    assert.equal(check('--intent-base', 'HEAD', '--policy', join(root, 'bonsai.json')).exitCode, 0)
   } finally {
     project.dispose()
   }
@@ -318,11 +332,71 @@ test('withdrawal shows a wrapped amber obligation and a clean missing-target err
         .every(({ color }) => color === 33),
       alert,
     )
+    assert.match(
+      plain.replace(/\s+/g, ' '),
+      /orders\.feature:5 · pickup-receipt \/ status · expected "printed"/,
+    )
+    const tabular = runCli([...args, '--plain'])
+    assert.equal(tabular.status, 0, tabular.stderr)
+    assert.match(
+      tabular.stdout,
+      /observation\torders\.feature:5 · pickup-receipt \/ status · expected "printed"/,
+    )
 
     const missing = runCli(['impact', 'missing', '--root', project.root, '--json'])
     assert.equal(missing.status, 4)
     assert.equal(missing.stdout, '')
     assert.equal(JSON.parse(missing.stderr).code, 'NOT_FOUND')
+
+    write(
+      project.root,
+      'bindings.py',
+      'from orders import place_order\nactions = {"place-order": place_order}\n',
+    )
+    const unbound = runCli([...args, '--json'])
+    assert.equal(unbound.status, 2)
+    assert.equal(unbound.stdout, '')
+    assert.equal(JSON.parse(unbound.stderr).code, 'IMPACT_INCOMPLETE')
+    assert.match(JSON.parse(unbound.stderr).error, /Unbound action: pickup-receipt/)
+  } finally {
+    project.dispose()
+  }
+})
+
+test('withdrawal can use the same protected ordered plan as a serial check', () => {
+  const project = pickupProject()
+  const { root } = project
+  try {
+    const reviewed = invoke(['check', '--root', root])
+    assert.equal(reviewed.exitCode, 0)
+    const approved: string[] = reviewed.snapshot.intent.cases.map(
+      (scenario: { fingerprint: string }) => scenario.fingerprint,
+    )
+    write(
+      root,
+      'bonsai.json',
+      JSON.stringify({
+        ...project.config,
+        intent: { ...project.intent, mode: 'enforce', approved },
+      }),
+    )
+    history(root)
+    const feature = readFileSync(join(root, 'orders.feature'), 'utf8')
+    const receipt = feature.indexOf('  Scenario: Print')
+    const ordering = feature.indexOf('  @intent:ordering')
+    write(
+      root,
+      'orders.feature',
+      feature.slice(0, receipt) + feature.slice(ordering) + feature.slice(receipt, ordering),
+    )
+    const args = ['impact', 'legacy-pickup', '--root', root, '--intent-base', 'HEAD', '--json']
+    const independent = runCli(args)
+    assert.equal(independent.status, 0, independent.stderr)
+    assert.equal(JSON.parse(independent.stdout).verificationProfile, 'isolated-scenarios-v1')
+    const ordered = runCli([...args, '--serial'])
+    assert.equal(ordered.status, 2, ordered.stderr)
+    assert.equal(ordered.stdout, '')
+    assert.match(JSON.parse(ordered.stderr).error, /execution order differs/)
   } finally {
     project.dispose()
   }

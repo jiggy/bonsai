@@ -358,8 +358,8 @@ async function main(): Promise<void> {
     command === 'help' ||
     (command === 'config' && !operands.length)
   if (enabled('version') && !helpRequest) command = 'version'
-  if (helpRequest && enabled('serial') && helpTarget !== 'check')
-    throw new CliError('--serial only applies to check', 'USAGE', 'bonsai help check')
+  if (helpRequest && enabled('serial') && !flags.serial.scope.includes(helpTarget ?? ''))
+    throw new CliError('--serial applies to check and impact', 'USAGE', 'bonsai help check')
   if (!helpRequest && !Object.hasOwn(commands, command))
     throw new CliError(
       `Unknown command '${command}'`,
@@ -694,7 +694,8 @@ async function main(): Promise<void> {
       text('engine') !== undefined && ['check', 'explain', 'impact'].includes(words[0])
         ? ['--engine', engine]
         : []
-    const execution = words[0] === 'check' && enabled('serial') ? ['--serial'] : []
+    const execution =
+      flags.serial.scope.includes(words[0] ?? '') && enabled('serial') ? ['--serial'] : []
     return ['bonsai', ...positional, ...context, ...selection, ...execution]
       .map(shellWord)
       .join(' ')
@@ -897,7 +898,7 @@ async function main(): Promise<void> {
       )
     }
   }
-  const { ceiling, evaluate, retained } = await import('./policy.ts')
+  const { ceiling, evaluate, retained, unboundActionProblems } = await import('./policy.ts')
   const { explain } = await import('./retention.ts')
   let base: Snapshot | undefined
   let historicalIntent: Contracts | undefined
@@ -984,6 +985,7 @@ async function main(): Promise<void> {
     const problems = [
       ...candidate.source.problems,
       ...candidate.contracts.problems,
+      ...new Set(unboundActionProblems(candidate)),
       ...(candidate.intent?.problems ?? []),
       ...(candidate.intent?.violations ?? []),
       ...unresolved.map((tag) => `Unresolved commitment link ${tag}`),
@@ -996,6 +998,7 @@ async function main(): Promise<void> {
       )
     const impact = {
       ...projection,
+      verificationProfile: enabled('serial') ? 'in-process-v1' : 'isolated-scenarios-v1',
       retained: retained(candidate),
       ceiling: ceiling(projection.surface, config.policy),
       remainingCeiling: ceiling(projection.remainingSurface, config.policy),
@@ -1003,6 +1006,14 @@ async function main(): Promise<void> {
     const groups: [string, string, string[]][] = [
       ['withdrawn-action', 'Actions losing their last contract', impact.withdrawnActions],
       ['shared-action', 'Actions with remaining contracts', impact.sharedActions],
+      [
+        'observation',
+        'Withdrawn observations',
+        impact.withdrawnObservations.map(
+          (check) =>
+            `${check.file}:${check.line} · ${check.action} / ${check.selector} · expected ${JSON.stringify(check.expected)}`,
+        ),
+      ],
       [
         'without-ancestry',
         'Production components losing ancestry',
@@ -1043,6 +1054,7 @@ async function main(): Promise<void> {
       { fingerprint: candidate.fingerprint, ...impact },
       [
         `commitment\t${id}`,
+        `profile\t${impact.verificationProfile}`,
         `allowance\t${impact.ceiling}\t${impact.remainingCeiling}`,
         ...groups.flatMap(([kind, , entries]) => entries.map((entry) => `${kind}\t${entry}`)),
       ],

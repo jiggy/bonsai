@@ -26,6 +26,11 @@ Feature: Understand the gate without running the application
     And response "components.withoutAncestry" equals ["orders.py#pickup_receipt"]
     And response "components.shared" equals ["orders.py#<module>", "orders.py#place_order", "orders.py#status"]
 
+    The maintainer removes the receipt binding while its scenario remains required.
+    Until it is bound again, the missing connection prevents a withdrawal analysis.
+    When I invoke "impact" with {"commitment": "legacy-pickup", "unbound": true}
+    Then response "exitCode" equals 2
+
   Scenario: Read-only explanations trace current checkout obligations, review, and broken links
     The placeOrder handler has saved requirements for quantity 1 to be accepted and quantity 0 rejected.
     Loading its application module and placing an order each record a separate side effect.

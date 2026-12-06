@@ -87,7 +87,7 @@ export async function explainComponent(input: Record<string, unknown>) {
   return explainComponent(input)
 }
 
-export async function inspectImpact(input: { commitment: string }) {
+export async function inspectImpact(input: { commitment: string; unbound?: boolean }) {
   const { inspectImpact } = await import('./intent.ts')
   return inspectImpact(input)
 }

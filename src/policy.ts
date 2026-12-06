@@ -98,6 +98,12 @@ export function ceiling(surface: number, policy: Policy): number {
 export const retained = (snapshot: Snapshot) =>
   snapshot.source.files.reduce((total, file) => total + file.tokens, 0)
 
+export function unboundActionProblems({ contracts, source }: Snapshot): string[] {
+  return contracts.checks
+    .filter(({ action }) => !Object.hasOwn(source.actions, action))
+    .map(({ action }) => `Unbound action: ${action}`)
+}
+
 /** Pure acceptance decision. Missing facts and measured violations both block. */
 export function evaluate(
   base: Snapshot | undefined,
@@ -155,10 +161,7 @@ export function evaluate(
   }
   for (const problem of [...candidate.contracts.problems, ...candidate.source.problems])
     missing(problem)
-  for (const check of candidate.contracts.checks) {
-    if (!Object.hasOwn(candidate.source.actions, check.action))
-      missing(`Unbound action: ${check.action}`)
-  }
+  for (const problem of unboundActionProblems(candidate)) missing(problem)
   try {
     validateVerification(candidate.verification)
   } catch {

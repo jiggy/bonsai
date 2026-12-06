@@ -72,9 +72,15 @@ Feature: Customer orders
   return { ...fixture, intent }
 }
 
-export function inspectImpact({ commitment }: { commitment: string }) {
+export function inspectImpact({ commitment, unbound }: { commitment: string; unbound?: boolean }) {
   const fixture = pickupProject()
   try {
+    if (unbound)
+      write(
+        fixture.root,
+        'bindings.py',
+        'from orders import place_order\nactions = {"place-order": place_order}\n',
+      )
     return invoke(['impact', commitment, '--root', fixture.root])
   } finally {
     fixture.dispose()

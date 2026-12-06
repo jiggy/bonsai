@@ -156,6 +156,15 @@ withdrawal before removing those contracts and their exclusive code. Keep the
 ordinary order contract and shared formatter whenever another live commitment
 still uses them.
 
+Stage the replacement while the commitment remains `retiring` and the old
+plan still passes. Once the migration resolves the obligation, record its
+release under policy review. Verify the replacement against the staged base,
+then reconcile the approved fingerprints and mark the commitment `retired`.
+
+For a protected check using `--serial`, pass `--serial` to `impact` to preview
+against the same ordered approval. Read-only `explain` uses the isolated plan
+when labeling approvals.
+
 One scenario can establish structural coverage for an active obligation. Review
 each promised outcome independently and give independently withdrawable
 obligations distinct commitment links.

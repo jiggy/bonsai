@@ -17,8 +17,8 @@
     {
       "source": "docs/adoption.md",
       "destination": "adoption.md",
-      "sourceSha256": "bc616a2499ef7efab1f8d9449f01532b37e35bf025f47f91df672a6a6f204091",
-      "outputSha256": "fb9f58085766be35b8dd16bc14f40834ffb3eebc3f22c944d631e097043f566b"
+      "sourceSha256": "a4fee3c5cf2efca4fbe3adf6888fec96214ab60fbb6993feca1d82a10a54a9ba",
+      "outputSha256": "b7447aaf8f887ad9fd51d80be4c308a75fa630eb44a676174c853aedb55a86b3"
     },
     {
       "source": "docs/bdd.md",
@@ -29,8 +29,8 @@
     {
       "source": "docs/cli.md",
       "destination": "cli.md",
-      "sourceSha256": "1f26578eb1de67fd535ef0d41b5b66ff6f070be75f9103cbf9908c57dc198672",
-      "outputSha256": "1f26578eb1de67fd535ef0d41b5b66ff6f070be75f9103cbf9908c57dc198672"
+      "sourceSha256": "f5f9789cc8a358813cb9c7a0a12d87b4a4bdafeec558ae92410b83ef4c6f7673",
+      "outputSha256": "f5f9789cc8a358813cb9c7a0a12d87b4a4bdafeec558ae92410b83ef4c6f7673"
     },
     {
       "source": "docs/verification.md",

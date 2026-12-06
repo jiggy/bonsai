@@ -37,7 +37,7 @@ export const flags = {
   serial: {
     type: 'boolean',
     description: 'run scenarios in order with shared application state',
-    scope: ['check'],
+    scope: ['check', 'impact'],
   },
   report: {
     type: 'string',
@@ -137,7 +137,7 @@ export const commands = {
     summary: 'Preview the impact of withdrawing a product commitment',
     usage: 'bonsai impact <commitment> [flags]',
     description:
-      'Shows which observations and production ancestry would be lost and what other commitments still support. Reports the projected global allowance while keeping all retained costs. Reads the current graph without running handlers or approving withdrawal.',
+      'Shows which observations and production ancestry would be lost and what other commitments still support. Reports the projected global allowance while keeping all retained costs. Use --serial to match an ordered approval plan. Reads the current graph without running handlers or approving withdrawal.',
     examples: [
       'bonsai impact legacy-pickup',
       'bonsai impact legacy-pickup --intent-base origin/main --json',

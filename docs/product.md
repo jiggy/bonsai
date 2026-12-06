@@ -164,6 +164,6 @@ and preparing or updating the links.
 Before the comparison, agree on what would justify the upkeep. A link should
 help catch a material obligation or make the same obligation meaningfully quicker
 to find, while ordinary replacements still receive ordinary engineering review.
-Use those results to decide whether to adopt the links or try a read-only trace.
+Use those results to decide whether to adopt the links and read-only trace in regular review.
 Review enforcement separately with a consuming team that needs a machine gate
 and can judge the cost of reviewing routine example changes.

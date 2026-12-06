@@ -168,7 +168,7 @@ Preview the impact of withdrawing a product commitment
 USAGE
   bonsai impact <commitment> [flags]
 
-Shows which observations and production ancestry would be lost and what other commitments still support. Reports the projected global allowance while keeping all retained costs. Reads the current graph without running handlers or approving withdrawal.
+Shows which observations and production ancestry would be lost and what other commitments still support. Reports the projected global allowance while keeping all retained costs. Use --serial to match an ordered approval plan. Reads the current graph without running handlers or approving withdrawal.
 
 EXAMPLES
   $ bonsai impact legacy-pickup
@@ -180,6 +180,7 @@ OPTIONS
       --intent-base string  Git revision supplying reviewed rules and the historical intent plan
       --policy string       explicit policy file, or - for piped JSON
       --engine string       TypeScript compatibility option: rust
+      --serial              run scenarios in order with shared application state
       --timeout string      command deadline in seconds (default none)
       --limit string        maximum human results (default 20, 0 shows all)
   -j, --json                write JSON data and JSON errors
