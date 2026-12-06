@@ -190,7 +190,7 @@ cannot establish a completed-check improvement. See [performance evidence](perfo
 ## Scope
 
 Both root and copied-archive regressions analyze the complete maintained inventory
-and run every current feature observation under the saved 15-second policy. They
+and run every current feature observation under the saved feedback policy. They
 still reject genuine budget and ancestry violations. The TypeScript oracle is
 retained development material, not a public engine or a narrower root inventory.
 

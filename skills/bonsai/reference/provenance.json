@@ -5,8 +5,8 @@
     {
       "source": "README.md",
       "destination": "README.md",
-      "sourceSha256": "ff4479c781377f38204bbf2da745ca59d7eaa6c31ee2627a73c5bb57cc17d2de",
-      "outputSha256": "65061ae432fc4dda00e36d471dde3493d72690a915137b63e63139e54126c9ff"
+      "sourceSha256": "36ddf746270a46b2a9debd70aa2de56905d26270eb7af1707dbda88d276166ca",
+      "outputSha256": "8d177eaf74bd2e06cee0250ca7eb19077f78e308aba92d7dc91a53db60e1949b"
     },
     {
       "source": "docs/agent-workflow.md",
@@ -47,8 +47,8 @@
     {
       "source": "docs/native-prototype.md",
       "destination": "native-prototype.md",
-      "sourceSha256": "8974d76857ebc7af9831020cbc27807b6f46a050b7dfa6c6f7c9cb3e4482c443",
-      "outputSha256": "6a7b4001b649481310da2f4f1fdcf497d20af3ee5c04ac9004f775553ea37d0a"
+      "sourceSha256": "44afe8b15b4972fde4ba2e2c4dca6a5e62fce9307306746036ab5e30bcd0687d",
+      "outputSha256": "3aea506f6b5d708103fee643b12ae554eca54b1da653e23e19645c0b1bca9f14"
     },
     {
       "source": "LICENSE.md",

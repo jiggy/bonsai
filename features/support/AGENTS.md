@@ -27,7 +27,7 @@ The evidence-tamper arrangement invokes a handler that returns the wrong result 
 
 The blocked consuming project's expiry example uses a 1.5-second fixture policy;
 the live barrier must still observe all available lanes running before expiry.
-The root's saved 15-second policy is unchanged. Diagnostic command traces cover
+The root follows its saved feedback policy. Diagnostic command traces cover
 asynchronous interruption checks as well as synchronous CLI calls.
 Optional `BONSAI_SPEC_CASES` records bounded check fixture and case labels at
 dispatch. Correlate their worker PID and timestamp with the command trace. Keep

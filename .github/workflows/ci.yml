@@ -288,7 +288,7 @@ jobs:
           RAYON_NUM_THREADS: '1'
         run: |
           # Every ordinary test file is assigned exactly once. The complete
-          # root runs below in a fresh process, preserving its 15s deadline.
+          # root runs below in a fresh process with its saved deadline.
           set -euo pipefail
           read -r -a secondary <<< "$BONSAI_ARM_SECONDARY_TESTS"
           declare -A excluded=()

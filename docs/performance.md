@@ -432,7 +432,7 @@ bun run native:bench --runs 5 --root examples/checkout --output work/checkout-be
 
 Those historical complete-root comparisons used disposable copies with identical
 maintained files and an explicit 60-second comparison window. Current root
-measurements preserve the saved 15-second policy; compare equivalent completion
+measurements preserve the saved feedback policy. Compare equivalent completion
 states and workloads rather than reproducing the removed runtime engine. These small samples establish improvement on the measured
 workloads, not a guarantee for other projects or machines. Complete feature
 evidence does not erase ancestry or retained-size violations.

@@ -577,7 +577,7 @@ bun run test:features
 
 `bun run test` includes the same feature suite. The native root regression checks
 the complete committed inventory through the actual CLI and verifies every
-observation under the saved 15-second feedback policy. A copied archive fixture
+observation under the saved 20-second feedback policy. A copied archive fixture
 runs the same complete inventory through the native CLI under that same deadline,
 preserving budget and archive-loader coverage. Development source comparisons
 use the separate TypeScript oracle; it is never a production engine choice.
@@ -595,7 +595,7 @@ and inherit ancestry through their actual contracted production subjects.
 policy. Owned source, tests, contracts, documentation, and configuration remain
 measured; installed third-party CLI skills and the separate checkout example stay
 outside that scope. The root policy keeps its 20,000-token bootstrap, 30,000-token
-hard limit, and 15-second feedback ceiling. Fixed entry-point relationships now
+hard limit, and 20-second feedback ceiling. Fixed entry-point relationships now
 connect its CLI and both workers. The current inventory still exceeds the allowance,
 while all retained components have contract ancestry. Complete feature evidence
 therefore still produces a genuine rejection for the deferred size overage.

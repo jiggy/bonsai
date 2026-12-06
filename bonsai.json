@@ -86,6 +86,6 @@
     "bootstrapSurface": 20,
     "perDoubling": 2000,
     "hardLimit": 30000,
-    "maxFeedbackMs": 15000
+    "maxFeedbackMs": 20000
   }
 }

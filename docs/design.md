@@ -178,7 +178,7 @@ execution as consuming projects; its actions own separate temporary projects.
 The native root check measures the complete
 committed inventory and requires every observation under the saved feedback
 policy. Nested check/explain commands use the same sole native engine. A copied
-archive fixture checks the same full inventory under the saved 15-second window.
+archive fixture checks the same full inventory under the saved feedback window.
 Both preserve the budget and must reject genuine retained-size violations. The retired prototype was deleted, without exclusions or a claim of
 Rust source ancestry support.
 
@@ -215,7 +215,7 @@ and instance initializers do not. Runtime imports and re-exports now add separat
 The full-root regressions require exact observation IDs, candidate fingerprints,
 binding receipts, and all three executable boundaries. CI archives the native
 regression report for evidence and timing comparisons without running another check.
-The root's saved 15-second feedback ceiling and retained-code limits remain in
+The root's saved feedback ceiling and retained-code limits remain in
 force; passing the regression does not assert full root acceptance.
 
 Literal text resource reads use resolved named `node:fs` `readFileSync` imports,
