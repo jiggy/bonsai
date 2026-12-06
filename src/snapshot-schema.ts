@@ -5,6 +5,7 @@ import { validEvidence, validateVerification } from './policy.ts'
 import { validRunnerEvidence, validateRunnerRequirements } from './runners.ts'
 import { validDomainStepDefinitions } from './domain-steps.ts'
 import { validJigRouteFacts } from './jig-evidence.ts'
+import { validIntentAssessment } from './intent.ts'
 
 export const SNAPSHOT_SCHEMA = 'bonsai-snapshot-v1'
 export type SerializedSnapshot = Snapshot & {
@@ -49,6 +50,7 @@ function contracts(value: unknown): boolean {
         object(scenario) &&
         text(scenario.id) &&
         typeof scenario.name === 'string' &&
+        (scenario.intent === undefined || strings(scenario.intent)) &&
         array(
           scenario.steps,
           (step) =>
@@ -148,6 +150,7 @@ export function validSnapshot(value: unknown): value is SerializedSnapshot {
     value.schema !== SNAPSHOT_SCHEMA ||
     !text(value.fingerprint) ||
     !contracts(value.contracts) ||
+    (value.intent !== undefined && !validIntentAssessment(value.intent)) ||
     !source(value.source) ||
     !object(value.ancestry) ||
     !Object.values(value.ancestry).every(strings) ||

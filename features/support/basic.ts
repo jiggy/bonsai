@@ -13,6 +13,8 @@ type ProjectInput = {
   ignoredCode?: boolean
   computedImport?: boolean
   observeApplicationLoad?: boolean
+  intentTag?: string
+  bet?: { hypothesis: string; review: string; reviewBy: string }
   engine?: 'rust'
   missingNative?: boolean
   subprocess?: 'live' | 'unused' | 'uncontracted' | 'missing'
@@ -86,6 +88,7 @@ function project(input: ProjectInput = {}) {
     input.missingContracts
       ? '# No executable contract has been authored.\n'
       : [
+          ...(input.intentTag ? [`@intent:${input.intentTag}`] : []),
           'Feature: Ordering',
           '  Scenario Outline: Submit an order',
           '    When I invoke "place-order" with {"quantity": <quantity>}',
@@ -111,6 +114,21 @@ function project(input: ProjectInput = {}) {
       ],
       exclude: input.ignoredCode ? ['ignored.ts'] : [],
       bindings: 'bindings.ts',
+      ...(input.intentTag && {
+        intent: {
+          mode: 'review',
+          purpose: 'Help neighborhood grocers accept accurate customer orders for pickup',
+          jobs: { order: 'Place an order for the items and quantities I want' },
+          commitments: {
+            checkout: {
+              title: 'Accept orders only for positive quantities',
+              jobs: ['order'],
+              state: input.bet ? 'experimental' : 'established',
+              ...(input.bet && { bet: input.bet }),
+            },
+          },
+        },
+      }),
       policy: {
         bootstrap: input.overBudget ? 1 : 1000,
         bootstrapSurface: 1,
@@ -178,8 +196,14 @@ export function observedRequirements(checks: Requirement[]) {
     })
 }
 
-export function explainComponent(input: { target?: string }) {
-  const { root, marker, applicationMarker } = project({ observeApplicationLoad: true })
+export function explainComponent(
+  input: { target?: string } & Pick<ProjectInput, 'intentTag' | 'bet'>,
+) {
+  const { root, marker, applicationMarker } = project({
+    observeApplicationLoad: true,
+    intentTag: input.intentTag,
+    bet: input.bet,
+  })
   try {
     const report = invoke(['explain', input.target ?? 'orders.ts#placeOrder', '--root', root])
     return {

@@ -78,13 +78,13 @@ Lower-level tests add confidence and can inherit established production ancestry
 they cannot justify otherwise unsupported production code. All maintained files,
 including technical tests, specification support, and documentation, stay charged.
 
-The current engine counts literal action names paired with normalized response
-selectors. It does not recognize stakeholder significance, equivalent meanings,
-or technical proof artifacts. Eligibility is a human review obligation, not an
-implemented semantic counter. Review every added pair against its product rule.
-Use canonical public actions and established domain observations; do not create
-headroom through helper aliases, backend metadata, or renamed copies of reports.
-There is no second capability ledger or per-feature grant.
+The engine counts literal action names paired with normalized response
+selectors. In enforce mode the counted set comes from scenarios that match the
+reviewed intent plan and reach a live commitment. Reviewers establish that the
+scenario matters to the stakeholder and that rewritten examples preserve the
+promise. Review every added pair against its product rule. Use canonical public
+actions and established domain observations. The same global ceiling applies
+when multiple commitments need the same action and observation. [Scope approval](adoption.md#authorize-product-scope)
 
 Moving implementation assertions out of features may reduce the measured surface
 and allowance even when every regression is preserved. Report that effect

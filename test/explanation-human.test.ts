@@ -1,6 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { stripVTControlCharacters } from 'node:util'
 import { displayWidth } from '../src/cli-interface.ts'
 import { cliEnvironment, executable, runCli } from './cli.ts'
@@ -122,6 +124,45 @@ test('terminal path values stay primary through narrow wrapping and structure st
     }
     assert.ok(plain.includes('\n     subject.ts#middle'), plain)
     assert.ok(visible.some((character) => character.value === '├' && character.color === 90))
+    for (const line of plain.trimEnd().split('\n')) assert.ok(displayWidth(line) <= 40, line)
+  } finally {
+    project.dispose()
+  }
+})
+
+test('a wrapped unknown commitment keeps its warning role in an intent explanation', {
+  skip: !hasPty,
+}, () => {
+  const project = fixture()
+  try {
+    const config = join(project.root, 'bonsai.json')
+    writeFileSync(
+      config,
+      JSON.stringify({
+        ...JSON.parse(readFileSync(config, 'utf8')),
+        intent: {
+          mode: 'review',
+          purpose: 'Let customers order the items they need for pickup',
+          jobs: { order: 'Submit an accurate order' },
+          commitments: {},
+        },
+      }),
+    )
+    const feature = join(project.root, 'orders.feature')
+    writeFileSync(feature, '@intent:legacy-checkout\n' + readFileSync(feature, 'utf8'))
+    const output = run(project.root, 'subject.ts#subject', ['--limit', '1'], true).stdout
+    const plain = stripVTControlCharacters(output)
+    const warning = /Unknown product commitment\n\s+"legacy-checkout"/.exec(plain)
+    assert.ok(warning, plain)
+    const visible = characters(output)
+    for (const phrase of ['Unknown product commitment', '"legacy-checkout"']) {
+      const start = plain.indexOf(phrase, warning.index)
+      assert.ok(start >= 0, plain)
+      for (const character of visible.slice(start, start + phrase.length)) {
+        assert.equal(character.color, 33, phrase)
+        assert.equal(character.dim, false, phrase)
+      }
+    }
     for (const line of plain.trimEnd().split('\n')) assert.ok(displayWidth(line) <= 40, line)
   } finally {
     project.dispose()

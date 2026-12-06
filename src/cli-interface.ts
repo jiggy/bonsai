@@ -121,7 +121,7 @@ export const commands = {
     summary: 'Show why a file or component is retained',
     usage: 'bonsai explain <file-or-component> [flags]',
     description:
-      'Inspects ancestry and relationships without running handlers, using the adapter selected by the binding file. Use - to read one target per line from stdin.',
+      'Inspects ancestry and relationships without running handlers. Shows paths to product commitments and jobs when intent is configured. Use - to read one target per line from stdin.',
     examples: [
       'bonsai explain src/checkout.ts --root examples/checkout',
       "bonsai explain 'src/checkout.ts#placeOrder' --root examples/checkout --json",

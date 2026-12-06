@@ -36,6 +36,32 @@
     ".agents/skills"
   ],
   "bindings": "bonsai.bindings.ts",
+  "intent": {
+    "mode": "review",
+    "purpose": "Keep the behavior a team promises within the code it can maintain",
+    "jobs": {
+      "review-change": "Decide which promises a proposed change must preserve",
+      "deliver-behavior": "Deliver agreed behavior within the reviewed allowance",
+      "investigate-check": "Find and repair the cause of a blocked check"
+    },
+    "commitments": {
+      "reviewed-admission": {
+        "title": "Evaluate pull requests under reviewed admission rules",
+        "jobs": ["review-change"],
+        "state": "established"
+      },
+      "global-allowance": {
+        "title": "Charge the full retained inventory and verify every required example",
+        "jobs": ["deliver-behavior"],
+        "state": "established"
+      },
+      "actionable-verdict": {
+        "title": "Explain blocked checks for people and automation",
+        "jobs": ["investigate-check"],
+        "state": "established"
+      }
+    }
+  },
   "policy": {
     "bootstrap": 20000,
     "bootstrapSurface": 20,

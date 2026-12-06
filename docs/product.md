@@ -41,6 +41,14 @@ intact. Report changes in allowance separately from actual retained-code savings
 [Pruning obsolete source makes the unchanged allowance sufficient](../features/accounting.feature) ·
 [Agent workflow](agent-workflow.md)
 
+The checkout's review-mode intent connects this use case to Bonsai's accounting
+contracts. From a Bonsai checkout, trace the support component from its executable
+observations through the commitment, user job, and product purpose.
+
+```sh
+bun run bonsai explain 'features/support/accounting.ts#checkAccounting'
+```
+
 ## Investigate a blocked check
 
 When a check rejects a change or ends incomplete, a developer needs to know what
@@ -92,5 +100,5 @@ improvement in a material decision alongside correct handling of the ordinary
 replacement. Adopt the links in PR review if the results meet that rule, extend
 the pilot to resolve a specific question, or stop if the benefit falls short or
 the cost is too high. Record the result as inconclusive if the comparison cannot
-establish whether the rule was met. Checker enforcement would need a separate
-review decision.
+establish whether the rule was met. Decide separately whether to opt into
+checker enforcement for Bonsai's own contracts.

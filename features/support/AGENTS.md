@@ -12,6 +12,8 @@ Arrange isolated projects and observe Bonsai's public CLI and reusable GitHub Ac
 
 `integrations.ts` arranges publisher vocabulary mapped to separate sample/materials observations and a literal Jig binding route with an explicit project directory. It returns actual check/explain reports and independently reads invocation/context or loading markers. Type-only Jig stand-ins establish static ancestry cases; installed-framework qualification belongs in the explicit network smoke check.
 
+`intent.ts` checks real Python consumers under a separately supplied reviewed policy. For a required rejection, capture the complete original plan from a read-only explanation before removing any example. Return the real check report for the modified application.
+
 - Use the real CLI and production native checker. Helpers must not calculate expected policy decisions or mark observations passed.
 - Keep fixtures independent and remove them in `finally`. Runtime logs and markers stay outside their explicit maintained input lists.
 - Keep action names aligned with public operations. Fixture names, extra cases, and helper result aliases must not manufacture product allowance.

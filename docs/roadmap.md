@@ -99,21 +99,16 @@ Choose the next framework adapter from a real consuming project: HTTP route regi
 
 ## Connect product intent to contract review
 
-Start with Bonsai's [review pilot](product.md#review-pilot). Use the existing
-review process to see whether links from jobs and commitments to contracts help
-maintainers make better scope decisions at a reasonable cost. If the links prove
-useful and worth maintaining, try a read-only trace in `bonsai explain` that
-reports available links and missing targets. The current gate derives its
-allowance from compiled action–selector pairs.
+Use the read-only intent trace in `bonsai explain` to follow a component's
+existing obligations to their commitments, jobs, and purpose. Bonsai's
+[review pilot](product.md#review-pilot) tests whether the links help maintainers
+make better scope decisions at a reasonable cost. In review mode the gate
+derives its allowance from compiled action–selector pairs.
 
-Before enforcing authorization, establish a reviewed baseline of existing
-promises and a protected review path for material scope changes. Exercise removal
-of a required observation with an unchanged pair, retirement where another
-commitment still needs the shared behavior, an ordinary behavior-preserving
-move, and a combined merge that exceeds the ceiling. Apply the existing ceiling
-formula once to the union of authorized pairs from continuing commitments and
-bounded experiments or migrations. Preserve verification of every required
-obligation. A missing link or overdue review calls for a decision while live
-obligations stay in force. Measure all retained implementation at full cost
-through graduation, replacement, and withdrawal. Let the pilot inform whether a
-machine check is worth adding and what review evidence it needs.
+The opt-in [enforce-mode workflow](adoption.md#authorize-product-scope) protects
+an exact reviewed plan and its optional transition. Adopt it after reviewing a
+baseline and establishing a protected path for scope decisions. Measure the
+review effort on real consuming projects, including a same-pair weakening, a
+shared retirement, an equivalent move, and a combined candidate that exhausts
+headroom. Use the results to refine the review workflow and calibrate policy
+deliberately.

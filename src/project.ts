@@ -7,7 +7,7 @@ import { buildSnapshot } from './retention.ts'
 import { runEvidence, verificationPlan } from './evidence.ts'
 import { validatePolicy } from './policy.ts'
 import { Timer } from './timing.ts'
-import type { Config, Snapshot } from './model.ts'
+import type { Config, Contracts, Snapshot } from './model.ts'
 import { collectRustSource, CollectorError } from './collector.ts'
 import { NativeInstallError } from './native-install.ts'
 import {
@@ -21,6 +21,7 @@ import {
 import { runSupportingVerification, validateRunnerRequirements } from './runners.ts'
 import { parseSnapshot } from './snapshot-schema.ts'
 import { verifyJigRoutes } from './jig-evidence.ts'
+import { assessIntent, authorizedChecks, validateIntent } from './intent.ts'
 
 export { CollectorError } from './collector.ts'
 
@@ -77,6 +78,7 @@ export function readConfig(
     throw new Error('Configuration exclude must be an array of non-empty ignore patterns')
   validatePolicy(config.policy)
   validateRunnerRequirements(config.runners)
+  validateIntent(config.intent)
   if (Object.hasOwn(config, 'verification'))
     throw new Error(
       'Remove verification from bonsai.json; checks now run concurrently by default. Use --serial for sequential verification',
@@ -90,7 +92,7 @@ export async function snapshot(
   execute = true,
   signal?: AbortSignal,
   timer = new Timer(),
-  options: { serial?: boolean } = {},
+  options: { serial?: boolean; intentBase?: Contracts; historical?: boolean } = {},
 ): Promise<Snapshot> {
   const started = performance.now()
   try {
@@ -187,7 +189,16 @@ export async function snapshot(
       source.stepDefinitions,
     )
     timer.start('retention')
-    const result = buildSnapshot(hash, contracts, source)
+    const intent =
+      config.intent &&
+      assessIntent(config.intent, contracts, options.historical ? contracts : options.intentBase)
+    const result = buildSnapshot(
+      hash,
+      contracts,
+      source,
+      execute && intent?.mode === 'enforce' ? authorizedChecks(intent) : undefined,
+    )
+    if (intent) result.intent = intent
     result.identity = identity
     if (config.runners?.length) result.runners = config.runners
     if (execute) result.verification = verificationPlan(contracts, options.serial)

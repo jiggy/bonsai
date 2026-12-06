@@ -5,6 +5,12 @@ import { validateRunnerRequirements, validRunnerEvidence, runnerViolations } fro
 import { validJigRouteReceipts, jigEvidenceProblems } from './jig-evidence.ts'
 import { runtimeJigRoutes } from './retention.ts'
 import { isDeepStrictEqual } from 'node:util'
+import {
+  assessIntent,
+  authorizedChecks,
+  validIntentAssessment,
+  type IntentConfig,
+} from './intent.ts'
 
 export function validateVerification(verification: Verification | undefined): void {
   if (verification === undefined) return
@@ -97,9 +103,20 @@ export function evaluate(
   base: Snapshot | undefined,
   candidate: Snapshot,
   policy: Policy,
+  intentConfig?: IntentConfig,
 ): Decision {
   validatePolicy(policy)
-  const surface = candidate.contracts.pairs.length
+  const asOf = validIntentAssessment(candidate.intent) ? candidate.intent.asOf : undefined
+  const intent =
+    intentConfig?.mode === 'enforce'
+      ? assessIntent(intentConfig, candidate.contracts, base?.contracts, asOf)
+      : undefined
+  const baseSurface =
+    base &&
+    (intentConfig?.mode === 'enforce'
+      ? assessIntent(intentConfig, base.contracts, base.contracts, asOf).pairs.length
+      : base.contracts.pairs.length)
+  const surface = intent?.pairs.length ?? candidate.contracts.pairs.length
   const size = retained(candidate)
   const budget = ceiling(surface, policy)
   const violations: string[] = []
@@ -107,6 +124,20 @@ export function evaluate(
   const missing = (message: string) => {
     incomplete = true
     violations.push(message)
+  }
+  if (intent) {
+    const approved = authorizedChecks(intent)
+    if (
+      !isDeepStrictEqual(intent, candidate.intent) ||
+      Object.values(candidate.ancestry).some((checks) =>
+        checks.some((check) => !approved.has(check)),
+      )
+    )
+      missing('Product intent assessment does not match the reviewed contracts and ancestry')
+    for (const problem of intent.problems) missing(problem)
+    violations.push(...intent.violations)
+  } else if (candidate.intent?.mode === 'enforce') {
+    missing('The effective enforce-mode intent configuration is required to evaluate this snapshot')
   }
   for (const problem of [...candidate.contracts.problems, ...candidate.source.problems])
     missing(problem)
@@ -225,13 +256,14 @@ export function evaluate(
     requiredReduction: Math.max(0, size - budget),
     surface,
     violations,
-    ...(base && {
-      base: {
-        retained: retained(base),
-        surface: base.contracts.pairs.length,
-        additionalCapacity: budget - ceiling(base.contracts.pairs.length, policy),
-        retainedChange: size - retained(base),
-      },
-    }),
+    ...(base &&
+      baseSurface !== undefined && {
+        base: {
+          retained: retained(base),
+          surface: baseSurface,
+          additionalCapacity: budget - ceiling(baseSurface, policy),
+          retainedChange: size - retained(base),
+        },
+      }),
   }
 }

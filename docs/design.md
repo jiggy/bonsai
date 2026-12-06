@@ -12,7 +12,7 @@ Code is a maintained liability. Product behavior, implementation ancestry, and v
 4. Establish production ancestry from contracts first. Lower-level tests inherit that ancestry; they cannot grant product scope to otherwise unused code.
 5. Measure retained material independently of ancestry, counting shared material once at its full cost. A popular wrapper can still be removed.
 6. Compaction only creates capacity after an actual candidate change demonstrates lower retained cost while preserving required behavior.
-7. Keep authored inputs to executable `.feature` files, ordinary bindings and registrations, and one project policy. Generate the inventory, graph, evidence associations, ancestry, and decisions.
+7. Keep authored inputs to executable `.feature` files, ordinary bindings and registrations, and one project policy with optional product intent. Generate the inventory, graph, evidence associations, ancestry, and decisions.
 8. Missing analysis or verification blocks acceptance. Spare size allowance never overrides failed quality requirements.
 9. Trust acceptance rules independently of the candidate, and evaluate the combined merge candidate before merging.
 10. Product judgment still decides whether a new external promise is warranted. No deterministic counter can settle that question.
@@ -29,6 +29,13 @@ Reviewed product observations supply one global allowance; the current engine
 still counts literal normalized action–selector pairs. Human review must reject
 incidental implementation metadata and aliases as product scope. No semantic
 counter or additional allowance ledger is implied. Use stable public actions.
+
+Intent review traces existing code ancestry through scenario commitments and
+jobs. Enforcement compares concrete, ordered scenario fingerprints to the
+effective reviewed plan before rooting production or counting pairs. It keeps
+verification of all authored checks separate from that authorization projection.
+A protected replacement plan can take effect only at the reviewed transition,
+identified by the actual Git base's plan. [Adoption workflow](adoption.md#authorize-product-scope)
 
 Use meaningful red/green/refactor for new behavior and green controls with
 controlled violations for specifications added retrospectively. Keep technical

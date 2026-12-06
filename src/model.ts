@@ -3,6 +3,7 @@ import type { ExecutionIdentity } from './identity.ts'
 import type { RunnerRequirement, RunnerEvidence } from './runners.ts'
 import type { DomainStepDefinition } from './domain-steps.ts'
 import type { JigRouteFact, JigRouteReceipt } from './jig-evidence.ts'
+import type { IntentAssessment, IntentConfig } from './intent.ts'
 
 export type Reference = { file: string; line: number }
 export type Component = Reference & {
@@ -26,7 +27,7 @@ export type Check = Reference & {
   expected: unknown
   definitionRefs?: Reference[]
 }
-export type ContractCase = { id: string; name: string; steps: Step[] }
+export type ContractCase = { id: string; name: string; steps: Step[]; intent?: string[] }
 export type Step =
   | { kind: 'action'; action: string; input: unknown; definitionRefs?: Reference[] }
   | { kind: 'observation'; check: Check }
@@ -68,6 +69,7 @@ export type Config = {
   bindings: string
   policy: Policy
   runners?: RunnerRequirement[]
+  intent?: IntentConfig
 }
 export type Evidence = {
   schema: 'bonsai-evidence-v2'
@@ -98,6 +100,7 @@ export type Snapshot = {
   fingerprint: string
   identity?: ExecutionIdentity
   contracts: Contracts
+  intent?: IntentAssessment
   source: Source
   ancestry: Record<string, string[]>
   unrooted: string[]

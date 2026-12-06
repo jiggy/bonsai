@@ -1,4 +1,5 @@
 import type { Contracts, Source, Snapshot } from './model.ts'
+import { traceIntent, type IntentConfig } from './intent.ts'
 
 /** Required external selections follow runtime production paths, independently of saved ancestry. */
 export function runtimeJigRoutes(
@@ -45,7 +46,15 @@ export function runtimeJigRoutes(
 }
 
 /** Production ancestry is established before tests are admitted. Tests cannot root production. */
-export function buildSnapshot(fingerprint: string, contracts: Contracts, source: Source): Snapshot {
+export function buildSnapshot(
+  fingerprint: string,
+  contracts: Contracts,
+  source: Source,
+  authorized?: ReadonlySet<string>,
+): Snapshot {
+  const roots = authorized
+    ? contracts.checks.filter((check) => authorized.has(check.id))
+    : contracts.checks
   const ancestry: Record<string, string[]> = Object.create(null)
   const traversed = new Map<string, Map<string, number>>()
   const components = new Map(source.components.map((c) => [c.id, c]))
@@ -88,7 +97,7 @@ export function buildSnapshot(fingerprint: string, contracts: Contracts, source:
       }
     }
   }
-  for (const check of contracts.checks) {
+  for (const check of roots) {
     const handler = source.actions[check.action]
     if (handler) attach(handler, check.id, true)
     if (source.registry) attach(source.registry, check.id, false)
@@ -101,7 +110,7 @@ export function buildSnapshot(fingerprint: string, contracts: Contracts, source:
     const queue = [component.id]
     const attached = new Set<string>()
     const visited = new Set<string>()
-    while (queue.length && attached.size < contracts.checks.length) {
+    while (queue.length && attached.size < roots.length) {
       const subject = queue.pop()!
       if (visited.has(subject)) continue
       visited.add(subject)
@@ -129,7 +138,7 @@ export function buildSnapshot(fingerprint: string, contracts: Contracts, source:
   }
 }
 
-export function explain(snapshot: Snapshot, query: string) {
+export function explain(snapshot: Snapshot, query: string, intent?: IntentConfig) {
   const matches = snapshot.source.components.filter((c) => c.id === query || c.file === query)
   const components = new Map(
     snapshot.source.components.map((component) => [component.id, component]),
@@ -283,6 +292,9 @@ export function explain(snapshot: Snapshot, query: string) {
       checks,
       contractPaths,
       verificationSubjects,
+      ...(intent && {
+        intent: traceIntent(intent, snapshot.contracts, contracts, snapshot.intent),
+      }),
     }
   })
 }

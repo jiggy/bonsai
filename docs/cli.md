@@ -112,7 +112,7 @@ Show why a file or component is retained
 USAGE
   bonsai explain <file-or-component> [flags]
 
-Inspects ancestry and relationships without running handlers, using the adapter selected by the binding file. Use - to read one target per line from stdin.
+Inspects ancestry and relationships without running handlers. Shows paths to product commitments and jobs when intent is configured. Use - to read one target per line from stdin.
 
 EXAMPLES
   $ bonsai explain src/checkout.ts --root examples/checkout

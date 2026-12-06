@@ -129,7 +129,7 @@ read-only job.
 | Input | Default | Purpose |
 | --- | --- | --- |
 | `working-directory` | `.` | Git repository root containing `bonsai.json`; relative to the workspace or absolute |
-| `base` | PR base SHA or merge-group base SHA | Exact reviewed revision supplying policy and maintained inventory |
+| `base` | PR base SHA or merge-group base SHA | Exact reviewed revision supplying policy, maintained inventory, and the historical contract plan for enforced intent |
 | `serial` | `false` | Set to `true` for ordered scenarios sharing application state |
 
 For push or manual workflows, pass `base` explicitly. A missing or unavailable
@@ -150,6 +150,8 @@ reduction, reviewed base commit, and blocking findings. Incomplete measurements 
 provisional. A malformed report or disagreement between report and CLI exit code
 fails with `status: error`; it cannot produce a passing verdict. Outputs and
 reports remain available after an ordinary rejected or incomplete check.
+When the base enforces product intent, a pass also requires a successful
+enforce-mode assessment in the report.
 Dependency installation failures fail the action before a CLI report exists.
 
 ## Policy and execution boundaries
@@ -162,9 +164,19 @@ and acceptance. No base handlers execute and no base dependencies are installed.
 
 The exact base supplies policy and inventory. Candidate edits to limits,
 maintained paths, or saved exclusions cannot relax that run. The wrapper clears
-ambient `BONSAI_POLICY`, `BONSAI_BASE`, and `BONSAI_ROOT` overrides and supplies
-the selected root and base explicitly. Intentional policy or inventory changes
-need their own review and take effect when adopted into the trusted base.
+ambient `BONSAI_POLICY`, `BONSAI_BASE`, and `BONSAI_ROOT` overrides. Intentional
+policy or inventory changes need their own review and take effect when adopted
+into the trusted base.
+
+If the base sets `intent.mode` to `enforce`, the action also supplies its exact
+SHA as `--base`. Bonsai compiles the historical contracts and uses that plan to
+apply the base's ordered `intent.approved` fingerprints or its reviewed
+`intent.transition`. To replace a plan, first review and land the transition
+fingerprints on the protected base while keeping its current contracts. After
+the replacement contracts land, the next check uses that replacement as its
+base plan and blocks attempts to restore the earlier plan. A candidate's edits
+to approval or mode only take effect once adopted into the reviewed base.
+Review mode and configurations without intent keep the candidate-only check.
 
 Pin Bonsai to a reviewed full commit SHA containing `action.yml`, identified
 by an official release covered by your applicable permission. Publishing source

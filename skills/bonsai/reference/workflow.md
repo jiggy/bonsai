@@ -14,6 +14,8 @@ Product evidence comes from observed use or outcomes in the relevant context. A 
 
 For an experiment, state the assumption and agree on who may use it, what it may affect, and when or on what result you will review it. When one bet depends on another, state which result it needs and sequence the decisions accordingly. Let the team choose how many independent bets to run.
 
+Start with what people already do to get the outcome. State the workaround you observed, or mark it as an assumption. Before running the experiment, record what result would support the proposed change, what would count against it, and which alternatives the comparison needs to distinguish. Use the smallest trial that can inform the decision. [Nikita Bier on latent demand and conditional validation](https://www.lennysnewsletter.com/p/how-to-consistently-go-viral-nikita-bier)
+
 At review, use evidence from that scope to decide whether to revise the experiment, stop it, or deliberately make a promise with agreed boundaries. Keep the findings and their limitations after the experiment ends. Keep stable commitments while they serve the job and meet obligations. Revisit them when use, obligations, or support costs warrant it. A review condition prompts a decision. Promised behavior stays owed until an authorized change takes effect.
 
 A decision to keep a promise can leave its implementation intact. Leave mature components in place while they reliably fulfill their obligations and remain understandable and replaceable. Harden or replace them when a concrete need or maintenance burden warrants it.
@@ -72,11 +74,13 @@ Choose a consistent level of abstraction for the application. Within that level,
 
 Keep independent concerns independently replaceable. Give components explicit inputs, results, and dependencies; keep orchestration separate from the domain decisions it coordinates. Put a responsibility where it can be understood and changed with the fewest unrelated assumptions. Judge a split by the total burden on its users, including glue, configuration, tests, and documentation.
 
+When reviewing a replacement, ask a maintainer to explain the component's responsibility, which public obligations depend on it, and which callers or data would need to move. Use existing contract paths and exercise the same user journey after the change. Review those concrete findings alongside retained size and any configured structural policy. [Dan North on replaceability and comprehension](https://dannorth.net/talks/#microservices-software-that-fits-in-your-head)
+
 **Example:** In an order application, `price-order` can communicate more than `price`. Pricing and fulfillment may deserve separate components when each is useful and changes independently. A private formatting helper may remain inside either component. These are domain judgments, not required component names or a prescribed decomposition.
 
 Retain code through contract ancestry. Before adding an abstraction, inspect the existing dependency path for a smaller extension. For an unnecessary layer, rewire its callers, preserve meaningful assertions, and remove the obsolete code and exclusive support together.
 
-The checker counts literal action names paired with normalized selectors. Review each added pair for its stakeholder rule and authorized scope. The proposed eligibility rule counts each authorized action–observation pair once in the same global surface. The current gate leaves authorization to human review. See [BDD](bdd.md#review-what-earns-allowance) and the [roadmap for possible enforcement](https://github.com/jiggy/bonsai/blob/main/docs/roadmap.md#connect-product-intent-to-contract-review).
+Review each added action–observation pair for its stakeholder rule and authorized scope. Projects in intent review mode can trace stories and see plan fingerprints without changing capacity. In enforce mode, reviewed executable scenarios supply a single deduplicated action–selector surface. For protected changes and transitions, use the [scope approval workflow](adoption.md#authorize-product-scope). Reviewers still decide which promises serve a user job. [BDD](bdd.md#review-what-earns-allowance)
 
 Every required observation still needs fresh verification, including when its pair is shared. Technical tests grant no product scope and cannot justify otherwise unrooted production code. Inspect ancestry as a structural connection and use verification to establish observed behavior.
 
@@ -108,7 +112,7 @@ If the remaining blocker requires a new adapter, a product decision, or a policy
 
 ### Verify parallel work together
 
-When work runs in parallel, one steward coordinates intent and resolves conflicts across changes. Treat cost estimates as advisory. Everyone works under one global ceiling without agent or feature quotas or reservations. Shared code counts once at its full retained cost. The steward runs the same gate on the exact integrated candidate and uses that result for acceptance.
+When work runs in parallel, one steward coordinates intent and resolves conflicts across changes. Give each worker an outcome, the promises to preserve, and any dependencies on another change. Review potential overlap before integrating work. Treat cost estimates as advisory. Everyone works under one global ceiling without agent or feature quotas or reservations. Shared code counts once at its full retained cost. The steward runs the same gate on the exact integrated candidate and uses that result for acceptance. Recheck after the integrated tree changes before relying on its measurements or evidence.
 
 ## 6. Report the result
 

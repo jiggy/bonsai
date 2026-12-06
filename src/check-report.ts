@@ -1,5 +1,6 @@
 import type { CheckTiming, Decision, Snapshot, TimingStage } from './model.ts'
 import type { HumanLine } from './cli-interface.ts'
+import type { LifecycleFinding } from './intent-lifecycle.ts'
 import { checkDiagnostics, type CheckDiagnostic } from './check-diagnostics.ts'
 
 type Options = {
@@ -24,6 +25,19 @@ const tree = (
 
 export const duration = (milliseconds: number) =>
   milliseconds < 1000 ? `${Math.round(milliseconds)}ms` : `${(milliseconds / 1000).toFixed(1)}s`
+
+export function lifecycleMessage(finding: LifecycleFinding) {
+  switch (finding.status) {
+    case 'due':
+      return `Experiment review due ${finding.reviewBy} · ${finding.review}`
+    case 'pending':
+      return `Experiment review pending · ${finding.review}`
+    case 'contradicted':
+      return `Evidence contradicts the hypothesis · ${finding.source}`
+    case 'dependency-scope':
+      return `Depends on ${finding.dependsOn.join(', ')}`
+  }
+}
 
 /** Presentation only: the caller supplies measured facts, including partial failures. */
 export function timingLines(timing: CheckTiming): HumanLine[] {
@@ -117,6 +131,21 @@ export function checkReport(candidate: Snapshot, decision: Decision, options: Op
     : []
   const accounted = new Set<string>()
   if (!incomplete) {
+    const scope = candidate.intent?.violations ?? []
+    if (scope.length) {
+      const shown = bounded(scope, limit)
+      diagnostics.push({
+        title: 'Executable contracts differ from the reviewed product scope',
+        detail: [
+          ...shown,
+          ...(shown.length < scope.length
+            ? [`${scope.length - shown.length} more scope findings. Use --limit 0 to show all`]
+            : []),
+        ],
+        fix: 'Restore the reviewed scenarios or obtain approval for the exact change in the reviewed policy',
+      })
+      for (const issue of scope) accounted.add(issue)
+    }
     if (decision.requiredReduction) {
       diagnostics.push({
         title: `Retained code exceeds the ceiling by ${decision.requiredReduction} tokens`,
@@ -184,7 +213,10 @@ export function checkReport(candidate: Snapshot, decision: Decision, options: Op
       diagnostics.push({
         title: `${candidate.unrooted.length} components have no contract ancestry`,
         detail: [],
-        fix: 'Remove unsupported code or connect it to required behavior through an executable contract',
+        fix:
+          candidate.intent?.mode === 'enforce'
+            ? 'Remove unsupported code or connect it to an authorized executable contract'
+            : 'Remove unsupported code or connect it to required behavior through an executable contract',
       })
       candidate.unrooted.forEach((id) => accounted.add(`No contract ancestry: ${id}`))
     }
@@ -248,6 +280,28 @@ export function checkReport(candidate: Snapshot, decision: Decision, options: Op
         : []),
     ]),
   )
+  const lifecycle = candidate.intent
+  if (lifecycle) {
+    const findings = Object.entries(lifecycle.review).flatMap(([commitment, items]) =>
+      items
+        .filter((item) => verbose || item.status === 'due' || item.status === 'contradicted')
+        .map((item) => `${commitment} · ${lifecycleMessage(item)}`),
+    )
+    const advisories = [...(lifecycle.mode === 'review' ? lifecycle.problems : []), ...findings]
+    if (advisories.length)
+      lines.push(
+        '',
+        line('Product review', 'heading'),
+        ...tree(bounded(advisories, limit), 'warning'),
+      )
+    if (limit && advisories.length > limit)
+      lines.push(
+        line(
+          `${advisories.length - limit} more review findings. Use --limit 0 to show all`,
+          'detail',
+        ),
+      )
+  }
   if (incomplete && (candidate.unrooted.length || decision.requiredReduction)) {
     lines.push('', line('△ Budget and ancestry findings are provisional', 'warning'))
     if (decision.requiredReduction)

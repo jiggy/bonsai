@@ -83,6 +83,93 @@ Run `bonsai check --json`. Resolve every unrooted component within the declared 
 
 **Done:** the baseline has a complete `pass`, all required observations executed, and the scope identified in step 1 matches the implemented contracts and inventory.
 
+### Link contracts to product intent
+
+Start with one promise that helps a user do a job. Add an `intent` section to
+`bonsai.json` and give the promise and job stable lowercase IDs.
+
+```json
+{
+  "intent": {
+    "mode": "review",
+    "purpose": "Let customers order the items they need for pickup",
+    "jobs": { "order": "Submit an accurate order" },
+    "commitments": {
+      "checkout": {
+        "title": "Accept orders only for positive quantities",
+        "jobs": ["order"],
+        "state": "established"
+      }
+    }
+  }
+}
+```
+
+Add `@intent:checkout` before the `Feature` or the individual `Scenario` that
+specifies the checkout behavior. Run `bonsai explain` on the bound handler to see
+its required examples and their product reasons together. Review mode leaves
+the allowance and every verification obligation in force, including when a link
+is missing or names an unknown commitment.
+
+### Review experiments and retire commitments
+
+Set a commitment's `state` to `experimental` for a bounded bet and record its
+`bet.hypothesis` and `bet.review` condition. Add a UTC `bet.reviewBy` date in
+`YYYY-MM-DD` form if the team has agreed on a deadline. Use `bet.dependsOn` for
+the commitment IDs that the experiment builds on. Record the observed result
+in `bet.evidence`, with a `status` of `supported`, `contradicted`, or
+`inconclusive`, a `source`, and any `limitations`. A link to an actual review,
+study, or decision record gives readers the context for the claim.
+
+A supported result informs the decision to make an `established` commitment.
+Keep the evidence and its limits with the record. Use `obligation` to record a
+continuing responsibility independently of experimental results. Set `state`
+to `retiring` and describe the migration in `retirement` while users are still
+owed the behavior. Mark it `retired` after resolving the active obligation and
+withdrawing its scope through review. A commitment shared with another live
+promise can still be traced through that live promise. A due date calls for
+review, and the approved checks remain in force.
+
+### Authorize product scope
+
+Begin with a reviewed baseline of the existing executable promises. Use a
+review-mode explanation to inspect the effective plan without running handlers.
+The ordered fingerprints are available in the JSON report.
+
+```sh
+bonsai explain src/checkout.ts --json | jq '.intent.cases | map(.fingerprint)'
+```
+
+Review the tags, concrete action inputs, selectors, expected values, and
+execution order. Set `intent.mode` to `enforce` and store the reviewed ordered
+list in `intent.approved`. Keep identical entries for repeated scenarios so
+each occurrence remains required. Moving or renaming a feature keeps its
+fingerprint when the executable plan and order are preserved. A change to an
+input, expected result, or commitment link changes the reviewed scope that the
+machine recognizes. Review equivalent rewrites as engineering changes and
+record any changed fingerprints.
+
+Select the policy from a reviewed Git base with `bonsai check --base REVISION`
+or supply an independently reviewed `--policy` file. In protected automation,
+select these inputs outside the candidate. A local configuration is convenient
+for review. A protected check also requires an independently controlled
+workflow and checker. [GitHub Action boundary](github-action.md#policy-and-execution-boundaries)
+
+For a material scope change, review the replacement plan and add its ordered
+list to `intent.transition` in the protected policy while the current plan is
+still live. When the selected Git base matches `approved`, a candidate can
+keep that plan or supply the exact reviewed transition. Once the selected base
+matches `transition`, the gate requires that plan. Reconcile the policy by
+moving the transitioned list to `approved` and removing `transition` through
+review. A check without a Git base uses the explicit `approved` list.
+
+The gate counts each normalized pair from authorized scenarios once and applies
+the existing ceiling to the full retained inventory. It verifies all authored
+examples, including those outside approved scope, and separately rejects missing
+or changed approved scenarios. Fix an unapproved link or restore the existing
+promise when review finds the change was accidental. Review the exact integrated
+candidate again after merges or migration edits.
+
 ## 5. Demonstrate rejection and recovery
 
 Use an isolated copy or a reversible edit outside existing user changes. Demonstrate both boundaries separately:

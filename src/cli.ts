@@ -23,7 +23,7 @@ import {
   type CommandName,
 } from './cli-interface.ts'
 import { completion } from './cli-completion.ts'
-import { checkReport, duration, timingLines, withTiming } from './check-report.ts'
+import { checkReport, duration, lifecycleMessage, timingLines, withTiming } from './check-report.ts'
 import { Timer } from './timing.ts'
 import type { HumanLine } from './cli-interface.ts'
 
@@ -840,7 +840,9 @@ async function main(): Promise<void> {
   if (temporary) {
     checkTimer?.start('base')
     if (checkTimer) baseTimer = new Timer()
-    base = await snapshot(temporary, config, false, cancellation.signal, baseTimer)
+    base = await snapshot(temporary, config, false, cancellation.signal, baseTimer, {
+      historical: true,
+    })
     if (base.contracts.problems.length)
       throw new CliError(
         `Can't compile base contracts: ${base.contracts.problems.join(', ')}`,
@@ -870,7 +872,7 @@ async function main(): Promise<void> {
     command === 'check',
     cancellation.signal,
     candidateTimer,
-    { serial: enabled('serial') },
+    { serial: enabled('serial'), intentBase: base?.contracts },
   )
   candidateTiming = candidate.timing
   if (stopping) return
@@ -889,7 +891,7 @@ async function main(): Promise<void> {
     const components = [
       ...new Map(
         queries
-          .flatMap((query) => explain(candidate, query))
+          .flatMap((query) => explain(candidate, query, config.intent))
           .map((component) => [component.id, component]),
       ).values(),
     ]
@@ -928,6 +930,54 @@ async function main(): Promise<void> {
       if (paths.length < component.contractPaths.length)
         details.push({
           text: `Showing ${paths.length} of ${component.contractPaths.length} contract paths. Use --limit 0 to show all`,
+          role: 'detail',
+        })
+      const intent = component.intent ?? []
+      const visibleIntent = limit ? intent.slice(0, limit) : intent
+      for (const path of visibleIntent) {
+        if (path.status === 'unlinked') {
+          details.push({ text: 'Some contracts have no product commitment link', role: 'warning' })
+          continue
+        }
+        if (!path.commitment) {
+          details.push({
+            text: `Unknown product commitment ${JSON.stringify(path.tag)}`,
+            role: 'warning',
+          })
+          continue
+        }
+        details.push({
+          text: `Commitment ${path.commitment.id} · ${path.commitment.title} (${path.commitment.state})`,
+          role: 'text',
+        })
+        if (path.authorizedChecks)
+          details.push({
+            text: `${path.authorizedChecks.length} of ${path.checks.length} checks authorized`,
+            role: path.authorizedChecks.length === path.checks.length ? 'detail' : 'warning',
+          })
+        if (path.commitment.obligation)
+          details.push({ text: `Obligation · ${path.commitment.obligation}`, role: 'text' })
+        if (path.commitment.retirement)
+          details.push({ text: `Retirement · ${path.commitment.retirement}`, role: 'text' })
+        for (const job of path.jobs)
+          details.push({ text: `Job ${job.id} · ${job.title}`, role: 'text' })
+        for (const job of path.missingJobs)
+          details.push({
+            text: `Unknown user job ${job} in ${path.commitment.id}`,
+            role: 'warning',
+          })
+        for (const finding of path.review ?? [])
+          details.push({
+            text: lifecycleMessage(finding),
+            role:
+              finding.status === 'due' || finding.status === 'contradicted' ? 'warning' : 'detail',
+          })
+      }
+      const purpose = visibleIntent.find((path) => path.commitment)?.purpose
+      if (purpose) details.push({ text: `Purpose · ${purpose}`, role: 'text' })
+      if (limit && intent.length > limit)
+        details.push({
+          text: `Showing ${limit} of ${intent.length} intent paths. Use --limit 0 to show all`,
           role: 'detail',
         })
       const subjects = limit
@@ -983,6 +1033,7 @@ async function main(): Promise<void> {
         fingerprint: candidate.fingerprint,
         components,
         problems: candidate.source.problems,
+        ...(candidate.intent && { intent: candidate.intent }),
         ...(candidate.analysis ? { analysis: candidate.analysis } : {}),
       },
       rows,
@@ -997,7 +1048,7 @@ async function main(): Promise<void> {
     return
   }
   checkTimer?.start('evaluation')
-  const decision = evaluate(base, candidate, config.policy)
+  const decision = evaluate(base, candidate, config.policy, config.intent)
   const passed = candidate.evidence?.checks.filter((check) => check.status === 'passed').length ?? 0
   const rows = [
     [

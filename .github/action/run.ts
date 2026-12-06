@@ -1,3 +1,4 @@
+import { readConfig } from '../../src/project.ts'
 import { validSnapshot } from '../../src/snapshot-schema.ts'
 import { spawnSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs'
@@ -99,6 +100,13 @@ try {
     )
   const policyPath = join(directory, 'reviewed-config.json')
   writeFileSync(policyPath, configuration.stdout)
+  let reviewedConfig: ReturnType<typeof readConfig> | undefined
+  try {
+    reviewedConfig = readConfig(root, policyPath, configuration.stdout)
+  } catch {
+    // Let the CLI publish its usual diagnostics for invalid configuration.
+  }
+  const enforceIntent = reviewedConfig?.intent?.mode === 'enforce'
   const args = [
     ...prefix,
     'check',
@@ -110,6 +118,7 @@ try {
     '--no-input',
     '--no-color',
   ]
+  if (enforceIntent) args.push('--base', baseSha)
   if (serial === 'true') args.push('--serial')
   const result = spawnSync(process.execPath, args, options)
   writeFileSync(path, result.stdout || result.stderr || '')
@@ -127,10 +136,11 @@ try {
     )
   }
   const decision = report?.decision
+  const snapshot: unknown = report?.snapshot
   const exits: Record<string, number> = { pass: 0, reject: 1, incomplete: 2 }
   if (
     !decision ||
-    !validSnapshot(report.snapshot) ||
+    !validSnapshot(snapshot) ||
     !Object.hasOwn(exits, decision.status) ||
     exits[decision.status] !== result.status ||
     !['retained', 'ceiling', 'requiredReduction', 'surface'].every((key) =>
@@ -139,12 +149,27 @@ try {
     !Array.isArray(decision.violations) ||
     !decision.violations.every((item: unknown) => typeof item === 'string') ||
     (decision.status === 'pass' &&
-      (report.snapshot.evidence?.complete !== true ||
-        report.snapshot.evidence.fingerprint !== report.snapshot.fingerprint))
+      (!reviewedConfig ||
+        snapshot.evidence?.complete !== true ||
+        snapshot.evidence.fingerprint !== snapshot.fingerprint))
   ) {
     throw new Error(
       'Checker report is missing required measurements or disagrees with its exit code. Inspect the saved report.',
     )
+  }
+  if (decision.status === 'pass' && enforceIntent) {
+    const intent = snapshot.intent
+    if (
+      intent?.mode !== 'enforce' ||
+      intent.problems.length ||
+      intent.violations.length ||
+      intent.cases.length !== snapshot.contracts.cases.length ||
+      intent.cases.some((scenario) => !scenario.authorized) ||
+      intent.pairs.length !== decision.surface
+    )
+      throw new Error(
+        'Checker reported a pass without a successful intent assessment. Inspect the saved report.',
+      )
   }
   output('status', decision.status)
   output('retained-tokens', decision.retained)

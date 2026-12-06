@@ -2,6 +2,29 @@ Feature: Retain production code only through declared product behavior
   A maintainer needs code justified by reviewed product promises, rather than
   by unit-test activity or candidate changes to the admission rules.
 
+  Scenario: Unapproved behavior uses no allowance and still executes every required example
+    The maintainer's reviewed policy requires product authorization and approves no
+    order-processing commitments. The candidate sets its local configuration to
+    review mode and adds two executable order examples without authorization.
+    The handler accepts a positive quantity and rejects zero. The maintainer must
+    still see both results, and the change must earn no capacity from either example.
+    When I invoke "check" with {"fixture": "intent"}
+    Then response "decision.status" equals "reject"
+    And response "decision.surface" equals 0
+    And response "snapshot.evidence.checks[0].status" equals "passed"
+    And response "snapshot.evidence.checks[1].status" equals "passed"
+
+  Scenario: Keeping the same budget pair cannot withdraw an approved rejection
+    The maintainer approved two scenarios for the checkout commitment. Both
+    observe the status of placing an order, one for a positive quantity and one
+    for zero. The candidate removes the required rejection for zero. The passing
+    acceptance scenario keeps its contribution, while the missing promise still
+    blocks admission.
+    When I invoke "check" with {"fixture": "intent", "change": "weakened"}
+    Then response "decision.status" equals "reject"
+    And response "decision.surface" equals 1
+    And response "snapshot.evidence.checks[0].status" equals "passed"
+
   Scenario: Testing production code does not create contract ancestry
     The contract exercises app.ts#live successfully. The unit test exercises
     both live and dead, but dead.ts#dead has no product contract.

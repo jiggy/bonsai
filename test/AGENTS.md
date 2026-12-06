@@ -20,6 +20,10 @@ Core gate tests, subprocess CLI tests, and `self-host.test.ts`, which checks the
 
 Assert outputs, streams, exit codes, and candidate behavior. Check presentation regressions use real PTYs and inspect ANSI foreground/dim state on meaningful text, including wrapped continuations and independently redirected streams. Use isolated fixtures and remove them in cleanup. CLI tests must exercise the executable rather than duplicate its parser.
 
+`explanation-human.test.ts` checks static paths, output limits, and amber warning text across both lines of a wrapped unknown product commitment.
+
+`intent.test.ts` checks scope fingerprint semantics, replacement-plan replay, shared retirement, and full retained cost for parallel changes integrated under one ceiling. `intent-lifecycle.test.ts` checks authored lifecycle validation, UTC review boundaries, and dependency findings.
+
 ## Work Guidance
 
 Queued-application drift regression in `evidence-parallel.test.ts` changes a maintained input in one scenario and requires the next fresh loader to reject before importing or calling its handler, independently of final snapshot integrity.

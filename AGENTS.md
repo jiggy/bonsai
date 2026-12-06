@@ -145,6 +145,8 @@ Default section order:
 
 The root owns the reusable `action.yml` manifest, package metadata, runtime dependencies, environment setup, repository-wide contracts, and the legacy `native/README.md` migration note.
 
+The root `bonsai.json` uses review-mode intent for representative self-hosted promises. Keep those commitment IDs aligned with the product use cases and tagged feature contracts.
+
 `bun run test:runners` is an explicit network-dependent release check for pinned supporting-runner compatibility. Ordinary tests stay network-free; no runner install belongs in product checks.
 
 `bun run test:jig` is an explicit network-dependent compatibility check on a qualified Jig host. It installs pinned published Jig/Flow packages in disposable consumers and exercises reviewed route execution, stale approvals, and independent failed observations. Ordinary tests skip this host-dependent smoke; product checks never provision a host or approve Jig changes.

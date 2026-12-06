@@ -25,6 +25,10 @@ const sources = {
   'app.feature':
     'Feature: Read status\nScenario: Read status\n When I invoke "handle" with {}\n Then response "status" equals "ok"\n',
 }
+const pythonSources = {
+  'handler.py': 'def handle(request):\n    return {"status": "ok", "ready": True}\n',
+  'bindings.py': 'from handler import handle\nactions = {"handle": handle}\n',
+}
 function git(root: string, ...args: string[]) {
   return execFileSync(
     'git',
@@ -44,8 +48,8 @@ function git(root: string, ...args: string[]) {
     { encoding: 'utf8' },
   ).trim()
 }
-function fixture() {
-  const project = createProject(sources)
+function fixture(files: Record<string, string> = sources) {
+  const project = createProject(files)
   git(project.root, 'init', '-b', 'main')
   return project
 }
@@ -233,10 +237,86 @@ test('the action supports explicitly ordered scenarios', () => {
   }
 })
 
+test('enforced intent uses the reviewed base plan and retains the replay findings', () => {
+  const feature = '@intent:health\nFeature: Read service status\n'
+  const current = `Scenario: Read the service status
+ When I invoke "handle" with {}
+ Then response "status" equals "ok"
+`
+  const next = `Scenario: Read whether the service is ready
+ When I invoke "handle" with {}
+ Then response "ready" equals true
+`
+  const project = fixture({
+    ...pythonSources,
+    'app.feature': feature + current + next,
+  })
+  try {
+    const configPath = join(project.root, 'bonsai.json')
+    const spec = join(project.root, 'app.feature')
+    const config = { ...JSON.parse(readFileSync(configPath, 'utf8')), bindings: 'bindings.py' }
+    const intent = {
+      purpose: 'Let users confirm service health',
+      jobs: { inspect: 'Tell whether the service is available' },
+      commitments: {
+        health: { title: 'Report service health', jobs: ['inspect'], state: 'established' },
+      },
+    }
+    const review = JSON.stringify({ ...config, intent: { ...intent, mode: 'review' } })
+    writeFileSync(configPath, review)
+    const reviewBase = commit(project.root)
+    const reviewed = invoke(project.root, reviewBase)
+    assert.equal(reviewed.status, 0, reviewed.text)
+    assert.equal(reviewed.report.decision.base, undefined)
+    const { cases } = reviewed.report.snapshot.intent
+    assert.equal(cases.length, 2)
+    const approved = [cases[0].fingerprint]
+    const transition = [cases[1].fingerprint]
+
+    const enforced = { ...intent, mode: 'enforce', approved, transition }
+    writeFileSync(
+      configPath,
+      '// Reviewed approval and transition\n' + JSON.stringify({ ...config, intent: enforced }),
+    )
+    writeFileSync(spec, feature + current)
+    const currentBase = commit(project.root)
+    writeFileSync(spec, feature + next)
+    const nextBase = commit(project.root)
+    const adoption = invoke(project.root, currentBase, {
+      BONSAI_BASE: reviewBase,
+    })
+    assert.equal(adoption.status, 0, adoption.text)
+    assert.equal(adoption.outputs.status, 'pass')
+    assert.equal(adoption.report.snapshot.intent.mode, 'enforce')
+    assert.match(adoption.text, new RegExp(currentBase))
+
+    writeFileSync(spec, feature + current)
+    writeFileSync(configPath, review)
+    commit(project.root)
+    const replay = invoke(project.root, nextBase, { BONSAI_BASE: currentBase })
+    assert.equal(replay.status, 1, replay.text)
+    assert.equal(replay.outputs.status, 'reject')
+    assert.equal(replay.report.snapshot.intent.mode, 'enforce')
+    assert.deepEqual(
+      replay.report.snapshot.evidence.checks.map((check: { status: string }) => check.status),
+      ['passed'],
+    )
+    assert.match(replay.report.decision.violations.join('\n'), /approval|approved|intent/i)
+    assert.match(replay.text, new RegExp(nextBase))
+    assert.match(replay.text, /### Blocking issues/)
+    assert.match(replay.text, /approval|approved|intent/i)
+  } finally {
+    project.dispose()
+  }
+})
+
 test('malformed, missing, and contradictory checker reports cannot pass the action', () => {
-  const project = fixture()
+  const project = fixture({ ...pythonSources, 'app.feature': sources['app.feature'] })
   const copy = mkdtempSync(join(tmpdir(), 'bonsai-action-reports-'))
   try {
+    const configPath = join(project.root, 'bonsai.json')
+    const config = { ...JSON.parse(readFileSync(configPath, 'utf8')), bindings: 'bindings.py' }
+    writeFileSync(configPath, JSON.stringify(config))
     const base = commit(project.root)
     const control = invoke(project.root, base)
     assert.equal(control.status, 0, control.text)
@@ -250,7 +330,24 @@ test('malformed, missing, and contradictory checker reports cannot pass the acti
     mkdirSync(join(copy, '.github/action'), { recursive: true })
     const copiedEntry = join(copy, '.github/action/run.ts')
     writeFileSync(copiedEntry, readFileSync(entry, 'utf8'))
-    for (const [payload, exit] of [
+    writeFileSync(
+      configPath,
+      JSON.stringify({
+        ...config,
+        intent: {
+          mode: 'enforce',
+          purpose: 'Let users confirm service health',
+          jobs: {},
+          commitments: {},
+          approved: ['a'.repeat(64)],
+        },
+      }),
+    )
+    const enforcedBase = commit(project.root)
+    const enforcedRef = 'reviewed-intent'
+    git(project.root, 'tag', enforcedRef, enforcedBase)
+    const invocation = join(copy, 'invocation')
+    for (const [payload, exit, selectedBase = base] of [
       ['not JSON', 0],
       [JSON.stringify({ decision: control.report.decision }), 0],
       [
@@ -277,15 +374,13 @@ test('malformed, missing, and contradictory checker reports cannot pass the acti
         }),
         0,
       ],
+      [JSON.stringify(control.report), 0, enforcedRef],
     ] as const) {
       writeFileSync(
         join(copy, 'src/cli.ts'),
         `
-        import { spawnSync } from 'node:child_process'
-        if (process.argv.includes('config')) {
-          const result = spawnSync(process.execPath, [${JSON.stringify(fileURLToPath(new URL('../src/cli.ts', import.meta.url)))}, ...process.argv.slice(2)], { stdio: 'inherit' })
-          process.exit(result.status ?? 1)
-        }
+        import { writeFileSync } from 'node:fs'
+        writeFileSync(${JSON.stringify(invocation)}, JSON.stringify(process.argv.slice(2)))
         process.stdout.write(${JSON.stringify(payload)})
         process.exit(${exit})
       `,
@@ -300,7 +395,7 @@ test('malformed, missing, and contradictory checker reports cannot pass the acti
         env: {
           ...process.env,
           BONSAI_ACTION_ROOT: project.root,
-          BONSAI_ACTION_BASE: base,
+          BONSAI_ACTION_BASE: selectedBase,
           BONSAI_ACTION_SERIAL: 'false',
           GITHUB_OUTPUT: output,
           GITHUB_STEP_SUMMARY: summary,
@@ -311,9 +406,14 @@ test('malformed, missing, and contradictory checker reports cannot pass the acti
       assert.equal(result.status, 1, result.stderr)
       assert.equal(result.signal, null, result.stderr)
       const outputs = readFileSync(output, 'utf8')
+      const args: string[] = JSON.parse(readFileSync(invocation, 'utf8'))
+      if (selectedBase === enforcedRef) assert.equal(args[args.indexOf('--base') + 1], enforcedBase)
+      else assert.ok(!args.includes('--base'))
       assert.match(outputs, /status=error/, result.stderr)
       assert.doesNotMatch(outputs, /status=pass/)
-      assert.match(readFileSync(summary, 'utf8'), /No passing verdict/)
+      const text = readFileSync(summary, 'utf8')
+      assert.match(text, /No passing verdict/)
+      if (selectedBase === enforcedRef) assert.match(text, /without a successful intent assessment/)
     }
   } finally {
     project.dispose()
