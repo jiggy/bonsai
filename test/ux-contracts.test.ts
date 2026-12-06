@@ -26,7 +26,7 @@ test('machine-readable help retains its command identity and engine flag scope',
   assert.equal(report.command, 'check')
   assert.equal(report.commands.check.usage, 'bonsai check [flags]')
   assert.deepEqual(report.flags.engine.choices, ['rust'])
-  assert.deepEqual(report.flags.engine.scope, ['check', 'explain'])
+  assert.deepEqual(report.flags.engine.scope, ['check', 'explain', 'impact'])
 })
 
 test('the narrow subprocess blocker preserves its exact copy and semantic ANSI state', () => {
@@ -78,7 +78,7 @@ test('blocked JSON keeps every source problem uncolored and quiet output suppres
   assert.equal(quiet.hasMeasurements, false)
 })
 
-test('completion scripts retain all shell grammars and the check-only serial option', () => {
+test('completion scripts retain all shell grammars and scope the serial option', () => {
   for (const shell of ['bash', 'zsh', 'fish', 'powershell']) {
     const result = runCli(['completion', shell, '--json'])
     assert.equal(result.status, 0, result.stderr)
