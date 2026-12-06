@@ -58,7 +58,7 @@ Static identifier and quoted registry keys identify the same action names. Compu
 
 Test subject discovery may follow test-helper references to already rooted production. Discover subjects independently of support ancestry, then attach supporting tests without traversing into production. Shared assertions must not justify unrelated callers. Retained inventory cost is independent of these relationships.
 
-`retention.ts` tracks four independent runtime/production traversal flags per observation and reached component, with ordered ancestry recorded on first membership. These sparse maps belong to one snapshot; no graph facts carry across analyses. Supporting-subject discovery attaches each observation once per test and may stop after all observations are attached. Every individual observation, traversal state, ancestry order, and test/production boundary must survive propagation.
+`retention.ts` tracks four independent runtime/production traversal flags when finding reachable components. Reuse ordered reachability for the same handler or registry within one snapshot, and for the current supporting test while attaching its observations. Record each observation's membership separately and in attachment order. Supporting-subject discovery attaches each observation once per test and may stop after all observations are attached. Preserve every individual observation, traversal state, ancestry order, and test/production boundary. Graph facts never carry across analyses.
 
 Explanation JSON includes shortest static `contractPaths` for each associated
 obligation and `verificationSubjects` separating test-to-subject references from

@@ -32,9 +32,10 @@ incidental implementation metadata and aliases as product scope. No semantic
 counter or additional allowance ledger is implied. Use stable public actions.
 
 Intent review traces existing code ancestry through scenario commitments and
-jobs. Enforcement compares concrete, ordered scenario fingerprints to the
-effective reviewed plan before rooting production or counting pairs. It keeps
-verification of all authored checks separate from that authorization projection.
+jobs. Enforcement matches exact scenario fingerprints, including duplicates,
+against the effective reviewed plan before rooting production or counting pairs.
+It preserves scenario order under serial verification and step order in both
+profiles. Every authored check still runs.
 A protected replacement plan can take effect only at the reviewed transition,
 identified by the actual Git base's plan. [Adoption workflow](adoption.md#authorize-product-scope)
 
