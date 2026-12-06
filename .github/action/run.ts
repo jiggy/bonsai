@@ -99,8 +99,8 @@ try {
   const baseSha = revision.stdout.trim()
   const configuration = spawnSync(
     'git',
-    ['--no-replace-objects', '-C', root, 'show', `${baseSha}:bonsai.json`],
-    { encoding: 'utf8', maxBuffer: options.maxBuffer },
+    ['--no-replace-objects', '-C', root, 'cat-file', 'blob', `${baseSha}:bonsai.json`],
+    { maxBuffer: options.maxBuffer },
   )
   if (configuration.error || configuration.status !== 0)
     throw new Error(
@@ -108,12 +108,14 @@ try {
         'The reviewed base must contain bonsai.json. Commit the reviewed Bonsai configuration to the base branch first.',
     )
   const policyPath = join(directory, 'reviewed-config.json')
-  writeFileSync(policyPath, configuration.stdout)
   let reviewedConfig: ReturnType<typeof readConfig> | undefined
   try {
-    reviewedConfig = readConfig(root, policyPath, configuration.stdout)
+    const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(
+      configuration.stdout,
+    )
+    reviewedConfig = readConfig(root, policyPath, text)
   } catch {
-    // Let the CLI publish its usual diagnostics for invalid configuration.
+    // Let the CLI diagnose invalid policy directly from the pinned Git object.
   }
   const enforceIntent = reviewedConfig?.intent?.mode === 'enforce'
   const args = [
@@ -121,14 +123,16 @@ try {
     'check',
     '--root',
     root,
-    '--policy',
-    policyPath,
     '--json',
     '--no-input',
     '--no-color',
     '--no-report',
   ]
-  if (enforceIntent) args.push('--intent-base', baseSha)
+  if (reviewedConfig) {
+    writeFileSync(policyPath, configuration.stdout)
+    args.push('--policy', policyPath)
+  }
+  if (!reviewedConfig || enforceIntent) args.push('--intent-base', baseSha)
   if (serial === 'true') args.push('--serial')
   const result = spawnSync(process.execPath, args, options)
   writeFileSync(path, result.stdout || result.stderr || '')

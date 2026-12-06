@@ -215,6 +215,59 @@ test('missing base history fails without claiming a passing budget', () => {
   }
 })
 
+test('malformed UTF-8 in the reviewed policy fails before measuring the candidate', () => {
+  const project = fixture({ ...pythonSources, 'app.feature': sources['app.feature'] })
+  try {
+    const configPath = join(project.root, 'bonsai.json')
+    const reviewed = JSON.stringify({
+      ...JSON.parse(readFileSync(configPath, 'utf8')),
+      bindings: 'bindings.py',
+      intent: { mode: 'review', purpose: 'Report café status', jobs: {}, commitments: {} },
+    })
+    writeFileSync(configPath, reviewed)
+    const validBase = commit(project.root)
+    // The Latin-1 é becomes a replacement character under lossy UTF-8 decoding.
+    writeFileSync(configPath, Buffer.from(reviewed, 'latin1'))
+    const invalidBase = commit(project.root)
+    git(project.root, 'tag', 'reviewed', invalidBase)
+    git(project.root, 'replace', invalidBase, validBase)
+    writeFileSync(configPath, reviewed)
+
+    const control = invoke(project.root, validBase)
+    assert.equal(control.status, 0, control.text)
+    assert.equal(control.report.snapshot.evidence.complete, true)
+
+    const cli = runCli([
+      'check',
+      '--root',
+      project.root,
+      '--intent-base',
+      invalidBase,
+      '--json',
+      '--no-report',
+    ])
+    assert.equal(cli.status, 2, cli.stderr)
+    const diagnostic = JSON.parse(cli.stderr)
+    assert.equal(diagnostic.status, 'incomplete')
+    assert.equal(diagnostic.code, 'BASE_INCOMPLETE')
+    assert.match(diagnostic.error, /bonsai\.json/)
+
+    const result = invoke(project.root, 'reviewed', { BONSAI_POLICY: configPath })
+    assert.equal(result.status, 1, result.text)
+    assert.equal(result.outputs.status, 'error')
+    assert.equal(result.outputs['exit-code'], '2')
+    assert.equal(result.outputs['retained-tokens'], undefined)
+    assert.equal(result.outputs.allowance, undefined)
+    assert.equal(result.outputs['required-reduction'], undefined)
+    assert.equal(result.report.status, diagnostic.status)
+    assert.equal(result.report.code, diagnostic.code)
+    assert.equal(result.report.error, diagnostic.error)
+    assert.match(result.text, /No passing verdict/)
+  } finally {
+    project.dispose()
+  }
+})
+
 test('the action requires a base on events that do not provide one', () => {
   const project = fixture()
   try {
@@ -312,6 +365,8 @@ Scenario: Read whether the service is ready
     assert.equal(replay.status, 1, replay.text)
     assert.equal(replay.outputs.status, 'reject')
     assert.equal(replay.report.snapshot.intent.mode, 'enforce')
+    assert.match(replay.text, /\| Enduring allowance \| 1,000 \|/)
+    assert.match(replay.text, /\| Temporary allowance \| 0 \|/)
     assert.deepEqual(
       replay.report.snapshot.evidence.checks.map((check: { status: string }) => check.status),
       ['passed'],
