@@ -169,6 +169,97 @@ test('a wrapped unknown commitment keeps its warning role in an intent explanati
   }
 })
 
+test('verbose intent explanations show recorded evidence through graduation', () => {
+  const project = fixture()
+  try {
+    const config = join(project.root, 'bonsai.json')
+    const baseline = JSON.parse(readFileSync(config, 'utf8'))
+    const target = 'assertions.test.ts#assertValue'
+    const args = ['--output', 'human', '--limit', '1']
+    const hypothesis = 'Pickup customers can review their order before submitting it'
+    const review = 'Discuss the result with order owners'
+    const reviewSource = 'Pickup pilot interviews recorded by order owners'
+    const limitations = 'The pilot included weekday pickup customers at one store'
+    const configure = (state: string, evidence?: object) =>
+      writeFileSync(
+        config,
+        JSON.stringify({
+          ...baseline,
+          intent: {
+            mode: 'review',
+            purpose: 'Let customers order the items they need for pickup',
+            jobs: { order: 'Submit an accurate order' },
+            commitments: {
+              checkout: {
+                title: 'Place an order',
+                jobs: ['order'],
+                state,
+                bet: { hypothesis, review, evidence },
+              },
+            },
+          },
+        }),
+      )
+    const feature = join(project.root, 'orders.feature')
+    writeFileSync(feature, '@intent:checkout\n' + readFileSync(feature, 'utf8'))
+
+    configure('experimental')
+    const pending = run(project.root, target, [...args, '--verbose']).stdout.replace(/\s+/g, ' ')
+    assert.match(pending, /Experiment review pending/)
+    assert.doesNotMatch(pending, /Evidence (?:status|source|limitations):/)
+    assert.ok(pending.includes(`Hypothesis: ${hypothesis}`), pending)
+
+    configure('experimental', { status: 'contradicted', source: reviewSource })
+    const colored = runCli(['explain', target, '--root', project.root, ...args, '--verbose'], {
+      env: cliEnvironment({
+        NO_COLOR: '',
+        BONSAI_NO_COLOR: '',
+        FORCE_COLOR: '1',
+        COLUMNS: '32',
+        TERM: 'xterm-256color',
+      }),
+    })
+    assert.equal(colored.status, 0, colored.stderr)
+    assert.equal(colored.stderr, '')
+    const plain = stripVTControlCharacters(colored.stdout)
+    const warning = /Evidence status:\n\s+contradicted/.exec(plain)
+    assert.ok(warning, plain)
+    assert.doesNotMatch(plain, /Evidence limitations:/)
+    assert.ok(plain.replace(/\s+/g, ' ').includes(`Evidence source: ${reviewSource}`), plain)
+    const visible = characters(colored.stdout)
+    for (const phrase of ['Evidence status:', 'contradicted']) {
+      const start = plain.indexOf(phrase, warning.index)
+      for (const character of visible.slice(start, start + phrase.length)) {
+        assert.equal(character.color, 33, phrase)
+        assert.equal(character.dim, false, phrase)
+      }
+    }
+    for (const line of plain.trimEnd().split('\n')) assert.ok(displayWidth(line) <= 32, line)
+
+    const evidence = { status: 'supported', source: reviewSource, limitations }
+    for (const state of ['experimental', 'established']) {
+      configure(state, evidence)
+      const result = run(project.root, target, [...args, '--verbose'])
+      assert.equal(result.stderr, '')
+      const output = result.stdout.replace(/\s+/g, ' ')
+      assert.ok(output.includes(`Place an order (${state})`), output)
+      assert.ok(output.includes(`Hypothesis: ${hypothesis}`), output)
+      assert.ok(output.includes('Evidence status: supported'), output)
+      assert.ok(output.includes(`Evidence source: ${reviewSource}`), output)
+      assert.ok(output.includes(`Evidence limitations: ${limitations}`), output)
+      assert.equal(output.includes(`Review condition: ${review}`), state === 'experimental')
+      assert.match(output, /Static test subject: subject\.ts#subject/)
+      assert.match(output, /Explain doesn't run handlers or supporting tests/)
+    }
+
+    const ordinary = run(project.root, target, args).stdout.replace(/\s+/g, ' ')
+    assert.match(ordinary, /Place an order \(established\)/)
+    assert.doesNotMatch(ordinary, /Hypothesis:|Evidence (?:status|source|limitations):/)
+  } finally {
+    project.dispose()
+  }
+})
+
 test('enforcing explanations warn about scope while preserving authored paths and exit status', () => {
   const project = fixture()
   try {

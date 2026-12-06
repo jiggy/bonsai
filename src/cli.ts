@@ -1076,6 +1076,20 @@ async function main(): Promise<void> {
           details.push({ text: `Obligation · ${path.commitment.obligation}`, role: 'text' })
         if (path.commitment.retirement)
           details.push({ text: `Retirement · ${path.commitment.retirement}`, role: 'text' })
+        const bet = enabled('verbose') ? path.commitment.bet : undefined
+        const evidence = bet?.evidence
+        if (bet) details.push({ text: `Hypothesis: ${bet.hypothesis}`, role: 'text' })
+        if (evidence) {
+          details.push(
+            {
+              text: `Evidence status: ${evidence.status}`,
+              role: evidence.status === 'supported' ? 'text' : 'warning',
+            },
+            { text: `Evidence source: ${evidence.source}`, role: 'text' },
+          )
+          if (evidence.limitations)
+            details.push({ text: `Evidence limitations: ${evidence.limitations}`, role: 'text' })
+        }
         for (const job of path.jobs)
           details.push({ text: `Job ${job.id} · ${job.title}`, role: 'text' })
         for (const job of path.missingJobs)
@@ -1083,12 +1097,17 @@ async function main(): Promise<void> {
             text: `Unknown user job ${job} in ${path.commitment.id}`,
             role: 'warning',
           })
-        for (const finding of path.review ?? [])
+        for (const finding of path.review ?? []) {
+          if (evidence && finding.status === 'contradicted') continue
           details.push({
-            text: lifecycleMessage(finding),
+            text:
+              evidence && finding.status === 'supported'
+                ? `Review condition: ${finding.review}`
+                : lifecycleMessage(finding),
             role:
               finding.status === 'due' || finding.status === 'contradicted' ? 'warning' : 'detail',
           })
+        }
       }
       const purpose = visibleIntent.find((path) => path.commitment)?.purpose
       if (purpose) details.push({ text: `Purpose · ${purpose}`, role: 'text' })

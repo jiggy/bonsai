@@ -17,8 +17,8 @@
     {
       "source": "docs/adoption.md",
       "destination": "adoption.md",
-      "sourceSha256": "344bce5fdcba59fe4c23ddaf5634985bbe3800a0d72a59bf33c59bedbfa2e52e",
-      "outputSha256": "d0e1f63f21290adac0f30ac6b870211faf90797430fb8780491b4dee9cc9d9d1"
+      "sourceSha256": "34970e995d9ea30ae8515c5fed311feb21ae63b5fee838c537bc91fbe5457dcb",
+      "outputSha256": "747d0ca19bf63cfa6534ac36373926d3ce5ad26e8b003dbda5713fbb19008dbb"
     },
     {
       "source": "docs/bdd.md",

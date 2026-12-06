@@ -122,13 +122,17 @@ in `bet.evidence`, with a `status` of `supported`, `contradicted`, or
 study, or decision record gives readers the context for the claim.
 
 A supported result informs the decision to make an `established` commitment.
-Keep the evidence and its limits with the record. Use `obligation` to record a
-continuing responsibility independently of experimental results. Set `state`
-to `retiring` and describe the migration in `retirement` while users are still
-owed the behavior. Mark it `retired` after resolving the active obligation and
-withdrawing its scope through review. A commitment shared with another live
-promise can still be traced through that live promise. A due date calls for
-review, and the approved checks remain in force.
+Keep the evidence and its limits with the record. Use
+`bonsai explain <target> --verbose` to read the linked commitment’s recorded
+hypothesis, evidence status, source, and any limitations before or after
+graduation. Run `bonsai check` to verify the executable scenarios independently.
+
+Use `obligation` to record a continuing responsibility independently of
+experimental results. Set `state` to `retiring` and describe the migration in
+`retirement` while users are still owed the behavior. Mark it `retired` after
+resolving the active obligation and withdrawing its scope through review.
+A commitment shared with another live promise can still be traced through that
+promise. A due date calls for review, and the approved checks remain in force.
 
 Each explicit obligation needs an authorized scenario tagged to its commitment
 until a reviewed policy change records that the obligation is resolved. An exact
