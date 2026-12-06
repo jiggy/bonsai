@@ -67,6 +67,7 @@ EXAMPLES
 OPTIONS
   -r, --root string         project directory (default current directory)
       --base string         Git base revision supplying trusted rules
+      --intent-base string  Git revision supplying reviewed rules and the historical intent plan
       --policy string       explicit policy file, or - for piped JSON
       --engine string       TypeScript compatibility option: rust
       --serial              run scenarios in order with shared application state
@@ -98,7 +99,8 @@ EXIT CODES
 
 ENVIRONMENT
   Flags override BONSAI_ROOT, BONSAI_BASE, and BONSAI_POLICY
-  --base supplies project policy unless --policy is explicit
+  --base and --intent-base each supply project policy unless --policy is explicit
+  Use one base flag. --intent-base overrides BONSAI_BASE and skips historical code analysis
 
 See also: bonsai help check, bonsai help explain
 Docs: https://github.com/jiggy/bonsai/blob/main/docs/cli.md#check
@@ -122,6 +124,7 @@ EXAMPLES
 OPTIONS
   -r, --root string         project directory (default current directory)
       --base string         Git base revision supplying trusted rules
+      --intent-base string  Git revision supplying reviewed rules and the historical intent plan
       --policy string       explicit policy file, or - for piped JSON
       --engine string       TypeScript compatibility option: rust
       --timeout string      command deadline in seconds (default none)
@@ -150,7 +153,8 @@ EXIT CODES
 
 ENVIRONMENT
   Flags override BONSAI_ROOT, BONSAI_BASE, and BONSAI_POLICY
-  --base supplies project policy unless --policy is explicit
+  --base and --intent-base each supply project policy unless --policy is explicit
+  Use one base flag. --intent-base overrides BONSAI_BASE and skips historical code analysis
 
 See also: bonsai help check, bonsai help explain
 Docs: https://github.com/jiggy/bonsai/blob/main/docs/cli.md#explain
@@ -173,6 +177,7 @@ EXAMPLES
 OPTIONS
   -r, --root string         project directory (default current directory)
       --base string         Git base revision supplying trusted rules
+      --intent-base string  Git revision supplying reviewed rules and the historical intent plan
       --policy string       explicit policy file, or - for piped JSON
       --timeout string      command deadline in seconds (default none)
   -j, --json                write JSON data and JSON errors
@@ -199,7 +204,8 @@ EXIT CODES
 
 ENVIRONMENT
   Flags override BONSAI_ROOT, BONSAI_BASE, and BONSAI_POLICY
-  --base supplies project policy unless --policy is explicit
+  --base and --intent-base each supply project policy unless --policy is explicit
+  Use one base flag. --intent-base overrides BONSAI_BASE and skips historical code analysis
 
 See also: bonsai help check, bonsai help explain
 Docs: https://github.com/jiggy/bonsai/blob/main/docs/cli.md#config

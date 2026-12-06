@@ -17,6 +17,11 @@ export const flags = {
     description: 'Git base revision supplying trusted rules',
     scope: ['check', 'explain', 'config'],
   },
+  'intent-base': {
+    type: 'string',
+    description: 'Git revision supplying reviewed rules and the historical intent plan',
+    scope: ['check', 'explain', 'config'],
+  },
   policy: {
     type: 'string',
     description: 'explicit policy file, or - for piped JSON',
@@ -239,7 +244,8 @@ export function helpText(command?: CommandName, concise = false): string {
         '',
         'ENVIRONMENT',
         '  Flags override BONSAI_ROOT, BONSAI_BASE, and BONSAI_POLICY',
-        '  --base supplies project policy unless --policy is explicit',
+        '  --base and --intent-base each supply project policy unless --policy is explicit',
+        '  Use one base flag. --intent-base overrides BONSAI_BASE and skips historical code analysis',
       )
   }
   lines.push(

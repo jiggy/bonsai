@@ -7,6 +7,7 @@ Derived from the supplied “Define Complexity Budgets” discussion, dated 2026
 Code is a maintained liability. Product behavior, implementation ancestry, and verified outcomes together justify retention; raw activity and additional abstractions do not. The tool should give the existing coding agent a concrete constraint and evidence it can inspect. It should itself stay small.
 
 1. Use one global ceiling derived from the current contract set. Do not introduce feature allocations, accumulated grants, budget reservations, or a negotiation service.
+   In enforce mode, show how much of that ceiling the lasting commitments support. Calculate the temporary contribution as the increase from applying the same capped policy to the union of all authorized pairs. The distinction does not change the retained inventory or introduce another threshold.
 2. Count unique external action–observation pairs across executable specifications. File boundaries, prose, concrete values, and extra examples earn no extra allowance.
 3. Keep every individual behavioral obligation. Deduplicating surface must never deduplicate required verification.
 4. Establish production ancestry from contracts first. Lower-level tests inherit that ancestry; they cannot grant product scope to otherwise unused code.

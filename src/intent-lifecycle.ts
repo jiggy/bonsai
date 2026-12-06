@@ -16,8 +16,9 @@ export type IntentLifecycleFields = {
 
 export type LifecycleFinding =
   | { status: 'due' | 'pending'; review: string; reviewBy?: string }
+  | { status: 'supported'; source: string; review: string }
   | { status: 'contradicted'; source: string }
-  | { status: 'dependency-scope'; dependsOn: string[] }
+  | { status: 'dependency-scope' | 'dependency-open'; dependsOn: string[] }
 
 export type LifecycleProblem =
   | { status: 'invalid-dependency' | 'dangling-dependency'; commitment: string; dependency: string }
@@ -127,8 +128,19 @@ export function reviewLifecycle(
       if (reviewBy && reviewBy <= asOf) review.push({ status: 'due', review: bet.review, reviewBy })
       else if (!evidence || evidence.status === 'inconclusive')
         review.push({ status: 'pending', review: bet.review, ...(reviewBy && { reviewBy }) })
+      if (evidence?.status === 'supported')
+        review.push({ status: 'supported', source: evidence.source, review: bet.review })
       if (evidence?.status === 'contradicted')
         review.push({ status: 'contradicted', source: evidence.source })
+      const open = scope.filter((dependency) => {
+        const upstream = commitments[dependency]!
+        return (
+          upstream.state === 'retiring' ||
+          upstream.state === 'retired' ||
+          (upstream.state === 'experimental' && upstream.bet?.evidence?.status !== 'supported')
+        )
+      })
+      if (open.length) review.push({ status: 'dependency-open', dependsOn: open })
     }
     if (scope.length) review.push({ status: 'dependency-scope', dependsOn: scope })
     findings.set(id, review)

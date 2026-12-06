@@ -140,6 +140,7 @@ export type Decision = {
   requiredReduction: number
   surface: number
   violations: string[]
+  capacity?: { enduringSurface: number; enduringCeiling: number; temporaryAllowance: number }
   base?: { retained: number; surface: number; additionalCapacity: number; retainedChange: number }
 }
 

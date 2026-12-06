@@ -106,3 +106,17 @@ test('reports dependencies against the effective commitments in deterministic or
     { status: 'dependency-cycle', cycle: ['refunds', 'refunds'] },
   ])
 })
+
+test('evidence of success still leaves an experiment for the owner to review', () => {
+  const checkout = {
+    state: 'experimental',
+    bet: {
+      ...bet,
+      reviewBy: undefined,
+      evidence: { status: 'supported', source: 'Pickup order log' },
+    },
+  } satisfies IntentLifecycleFields & { state: string }
+  assert.deepEqual(reviewLifecycle({ checkout }, '2024-02-29').findings.checkout, [
+    { status: 'supported', source: 'Pickup order log', review: bet.review },
+  ])
+})

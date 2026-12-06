@@ -131,6 +131,16 @@ return and read after successful process exit reaches the existing verifier.
 Unselected non-JSON fields do not invalidate serializable observations. This
 transport boundary does not sandbox Python's OS or filesystem privileges.
 
+## Trace product intent
+
+Keep the product's purpose, audience, and principles in the repository. Link
+executable scenarios to named commitments and user jobs with `@intent:<id>`
+tags. `bonsai explain` traces those links from code. Start in review mode. When
+the team is ready to require approval for changes to supported behavior, use
+enforce mode with a reviewed plan and a protected Git base. The same check
+verifies every authored observation and charges the full maintained inventory.
+[Adopt intent and review experiments](docs/adoption.md#link-contracts-to-product-intent) ·
+[Bonsai's product intent](docs/product.md)
 
 ## Verify pull requests with GitHub Actions
 

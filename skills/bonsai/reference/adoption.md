@@ -1,6 +1,6 @@
 # Set up a project
 
-Use this guide when the project has no established Bonsai gate. First choose a useful end-to-end delivery slice with the [development workflow](workflow.md#1-choose-the-complete-delivery-slice). Finish setup with a verified baseline and rejection probe.
+Use this guide when the project has no established Bonsai gate. First choose a useful end-to-end delivery slice. Finish setup with a verified baseline and rejection probe. [Choose the complete delivery slice](workflow.md#choose-the-complete-delivery-slice)
 
 ## 1. Check applicability
 
@@ -130,30 +130,49 @@ withdrawing its scope through review. A commitment shared with another live
 promise can still be traced through that live promise. A due date calls for
 review, and the approved checks remain in force.
 
+Each explicit obligation needs an authorized scenario tagged to its commitment
+until a reviewed policy change records that the obligation is resolved. An exact
+replacement plan alone cannot withdraw the last scenario covering it. The review
+report identifies unresolved dependencies and experiments with supporting evidence
+that still await a graduation decision.
+
 ### Authorize product scope
 
 Begin with a reviewed baseline of the existing executable promises. Use a
-review-mode explanation to inspect the effective plan without running handlers.
-The ordered fingerprints are available in the JSON report.
+review-mode `check` to verify behavior and inspect the complete scenario plan.
+Keep the report outside the maintained inventory.
 
 ```sh
-bonsai explain src/checkout.ts --json | jq '.intent.cases | map(.fingerprint)'
+review_report=$(mktemp)
+bonsai check --json --no-report > "$review_report"
+jq '.snapshot | {contracts: .contracts.cases, intent: .intent.cases}' "$review_report"
 ```
 
-Review the tags, concrete action inputs, selectors, expected values, and
-execution order. Set `intent.mode` to `enforce` and store the reviewed ordered
-list in `intent.approved`. Keep identical entries for repeated scenarios so
-each occurrence remains required. Moving or renaming a feature keeps its
-fingerprint when the executable plan and order are preserved. A change to an
-input, expected result, or commitment link changes the reviewed scope that the
-machine recognizes. Review equivalent rewrites as engineering changes and
-record any changed fingerprints.
+Review every scenario's commitment tags and ordered steps, including concrete
+action inputs, selectors, and expected values. In enforce mode every authored
+scenario, including each expanded outline row, needs approval in the reviewed
+plan and at least one linked commitment that is still live. Every tag must
+resolve to a defined commitment whose jobs exist. Use `bonsai explain` on a
+component to trace its authored paths and review the reported authority findings.
 
-Select the policy from a reviewed Git base with `bonsai check --base REVISION`
-or supply an independently reviewed `--policy` file. In protected automation,
-select these inputs outside the candidate. A local configuration is convenient
-for review. A protected check also requires an independently controlled
-workflow and checker. [GitHub Action boundary](github-action.md#policy-and-execution-boundaries)
+Set `intent.mode` to `enforce` and store the reviewed ordered fingerprints in
+`intent.approved`. Extract the list with
+`jq '.snapshot.intent.cases | map(.fingerprint)' "$review_report"`.
+Keep identical entries for repeated scenarios so each occurrence remains
+required. Moving or renaming a feature keeps its fingerprint when the executable
+plan and order are preserved. Changes to inputs, expected results, or commitment
+links change the fingerprint. Review equivalent rewrites as engineering changes
+and record any changed fingerprints.
+
+Use `bonsai check --intent-base REVISION` to select the historical scenario
+plan for scope authorization. `bonsai check --base REVISION` also analyzes the
+historical inventory and reports retained-cost and allowance comparisons. Both
+use the reviewed revision's `bonsai.json` by default. An explicit `--policy`
+supplies the effective configuration in either invocation, and the historical
+plan is compiled with that configuration. Use one base flag and point the
+command at the Git repository root. In protected automation, select
+the policy and revision outside the candidate and require fresh trusted reviews
+of changes to `bonsai.json`. [Protect policy changes](github-action.md#protect-the-reviewed-policy)
 
 For a material scope change, review the replacement plan and add its ordered
 list to `intent.transition` in the protected policy while the current plan is
@@ -163,12 +182,22 @@ matches `transition`, the gate requires that plan. Reconcile the policy by
 moving the transitioned list to `approved` and removing `transition` through
 review. A check without a Git base uses the explicit `approved` list.
 
-The gate counts each normalized pair from authorized scenarios once and applies
-the existing ceiling to the full retained inventory. It verifies all authored
-examples, including those outside approved scope, and separately rejects missing
-or changed approved scenarios. Fix an unapproved link or restore the existing
-promise when review finds the change was accidental. Review the exact integrated
-candidate again after merges or migration edits.
+Authorized scenarios supply production ancestry and count each normalized pair
+once toward the existing ceiling on the full retained inventory. The gate
+verifies all authored examples, including those outside approved scope, and
+rejects missing or changed approved scenarios. Fix an unapproved link or restore
+the existing promise when review finds the change was accidental. Review the
+exact integrated candidate again after merges or migration edits.
+
+In enforce mode, `decision.capacity` shows the enduring surface and its ceiling,
+plus the difference between that ceiling and the full authorized ceiling.
+Established and retiring commitments and active obligations supply enduring
+capacity. Approved temporary work, such as a trial or separately scoped migration
+check with a review condition, contributes only the additional capacity supported
+by pairs shared with no enduring commitment. An approved trial carrying an active
+obligation still protects the obligation. Graduation, consolidation, and withdrawal
+recompute capacity from the resulting approved plan. Code is charged once at its
+full retained cost throughout.
 
 ## 5. Demonstrate rejection and recovery
 

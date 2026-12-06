@@ -75,6 +75,45 @@ test('a protected transition only accepts the reviewed replacement and cannot re
   assert.equal(assessIntent(policy, replacement, contracts(reject)).problems.length, 1)
 })
 
+test('a protected transition cannot drop the final case for an active obligation', () => {
+  const previous = contracts(accept + '@intent:pickup\n' + reject)
+  const replacement = contracts(accept)
+  const policy = {
+    ...review,
+    mode: 'enforce',
+    approved: assessIntent(review, previous).cases.map((entry) => entry.fingerprint),
+    transition: assessIntent(review, replacement).cases.map((entry) => entry.fingerprint),
+    commitments: {
+      ...review.commitments,
+      pickup: {
+        ...review.commitments.checkout,
+        state: 'retiring',
+        obligation: 'Keep rejecting zero quantities while the old pickup client is supported',
+        retirement: 'Confirm the remaining pickup clients have migrated',
+      },
+    },
+  } satisfies IntentConfig
+  assert.deepEqual(assessIntent(policy, previous, previous).violations, [])
+  const result = assessIntent(policy, replacement, previous)
+  assert.deepEqual(result.uncoveredObligations, ['pickup'])
+  assert.equal(result.violations.length, 1)
+  assert.equal(result.missingApproved, 0)
+  assert.deepEqual(result.pairs, replacement.pairs)
+  const released = {
+    ...policy.commitments.pickup,
+    state: 'retired' as const,
+    obligation: undefined,
+  }
+  assert.deepEqual(
+    assessIntent(
+      { ...policy, commitments: { ...policy.commitments, pickup: released } },
+      replacement,
+      previous,
+    ).violations,
+    [],
+  )
+})
+
 test('a retired link can remain for history when another live commitment owns the behavior', () => {
   const sole = contracts(accept)
   const shared = compileContracts([
@@ -96,6 +135,48 @@ test('a retired link can remain for history when another live commitment owns th
   const remaining = assessIntent({ ...policy, approved }, shared)
   assert.deepEqual(remaining.violations, [])
   assert.deepEqual(remaining.pairs, sole.pairs)
+})
+
+test('graduation preserves the authorized surface while obligations retain capacity during retirement', () => {
+  const trial = compileContracts([
+    {
+      file: 'orders.feature',
+      text:
+        'Feature: Ordering\n@intent:checkout\n' +
+        accept +
+        '@intent:pilot\n' +
+        reject.replace('items[1].price', 'status'),
+    },
+  ])
+  assert.deepEqual(trial.problems, [])
+  const approved = assessIntent(review, trial).cases.map((entry) => entry.fingerprint)
+  const measure = (commitment: IntentConfig['commitments'][string]) =>
+    assessIntent(
+      {
+        ...review,
+        mode: 'enforce',
+        approved,
+        commitments: { ...review.commitments, pilot: commitment },
+      },
+      trial,
+    )
+  const pilot = {
+    title: 'Validate pilot orders',
+    jobs: ['order'],
+    bet: { hypothesis: 'A new checkout can validate pilot orders', review: 'Review completion' },
+  }
+  const result = measure({ ...pilot, state: 'experimental' })
+  assert.deepEqual(result.pairs, trial.pairs)
+  assert.deepEqual(result.enduringPairs, contracts(accept).pairs)
+  for (const commitment of [
+    { ...pilot, state: 'established' as const },
+    { ...pilot, state: 'retiring' as const, retirement: 'Migrate remaining clients' },
+    { ...pilot, state: 'experimental' as const, obligation: 'Preserve the pilot order history' },
+  ]) {
+    const enduring = measure(commitment)
+    assert.deepEqual(enduring.pairs, result.pairs)
+    assert.deepEqual(enduring.enduringPairs, result.pairs)
+  }
 })
 
 test('individually affordable changes still face the same ceiling on the integrated candidate', () => {

@@ -13,6 +13,7 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { runCli } from './cli.ts'
 import { createProject } from './project.ts'
 
 const entry = fileURLToPath(new URL('../.github/action/run.ts', import.meta.url))
@@ -238,13 +239,16 @@ test('the action supports explicitly ordered scenarios', () => {
 })
 
 test('enforced intent uses the reviewed base plan and retains the replay findings', () => {
-  const feature = '@intent:health\nFeature: Read service status\n'
-  const current = `Scenario: Read the service status
+  const feature = 'Feature: Read service status\n'
+  const current = `@intent:health
+Scenario: Read the service status
  When I invoke "handle" with {}
  Then response "status" equals "ok"
 `
-  const next = `Scenario: Read whether the service is ready
+  const next = `@intent:readiness
+Scenario: Read whether the service is ready
  When I invoke "handle" with {}
+ Then response "status" equals "ok"
  Then response "ready" equals true
 `
   const project = fixture({
@@ -255,11 +259,18 @@ test('enforced intent uses the reviewed base plan and retains the replay finding
     const configPath = join(project.root, 'bonsai.json')
     const spec = join(project.root, 'app.feature')
     const config = { ...JSON.parse(readFileSync(configPath, 'utf8')), bindings: 'bindings.py' }
+    Object.assign(config.policy, { bootstrap: 1000, perDoubling: 250, hardLimit: 2000 })
     const intent = {
       purpose: 'Let users confirm service health',
       jobs: { inspect: 'Tell whether the service is available' },
       commitments: {
         health: { title: 'Report service health', jobs: ['inspect'], state: 'established' },
+        readiness: {
+          title: 'Try a readiness indicator',
+          jobs: ['inspect'],
+          state: 'experimental',
+          bet: { hypothesis: 'Readiness helps users diagnose setup', review: 'Review feedback' },
+        },
       },
     }
     const review = JSON.stringify({ ...config, intent: { ...intent, mode: 'review' } })
@@ -268,6 +279,7 @@ test('enforced intent uses the reviewed base plan and retains the replay finding
     const reviewed = invoke(project.root, reviewBase)
     assert.equal(reviewed.status, 0, reviewed.text)
     assert.equal(reviewed.report.decision.base, undefined)
+    assert.doesNotMatch(reviewed.text, /Enduring allowance|Temporary allowance/)
     const { cases } = reviewed.report.snapshot.intent
     assert.equal(cases.length, 2)
     const approved = [cases[0].fingerprint]
@@ -288,6 +300,9 @@ test('enforced intent uses the reviewed base plan and retains the replay finding
     assert.equal(adoption.status, 0, adoption.text)
     assert.equal(adoption.outputs.status, 'pass')
     assert.equal(adoption.report.snapshot.intent.mode, 'enforce')
+    assert.equal(adoption.outputs.allowance, '1250')
+    assert.match(adoption.text, /\| Enduring allowance \| 1,000 \|/)
+    assert.match(adoption.text, /\| Temporary allowance \| 250 \|/)
     assert.match(adoption.text, new RegExp(currentBase))
 
     writeFileSync(spec, feature + current)
@@ -305,6 +320,151 @@ test('enforced intent uses the reviewed base plan and retains the replay finding
     assert.match(replay.text, new RegExp(nextBase))
     assert.match(replay.text, /### Blocking issues/)
     assert.match(replay.text, /approval|approved|intent/i)
+  } finally {
+    project.dispose()
+  }
+})
+
+test('enforced intent reads historical TypeScript steps without resolving base dependencies', () => {
+  const feature = '@intent:health\nFeature: Read service status\n'
+  const current = ` @intent:status
+ Rule: Report status
+  Scenario Outline: Read the service status
+   When I request status for <service>
+   Then I see <service> as ready
+   Examples:
+    | service |
+    | "web"   |
+`
+  const next = ` Rule: Report readiness
+  Scenario Outline: Read whether the service is ready
+   When I request readiness for <service>
+   Then I see <service> as ready
+   @intent:status
+   Examples:
+    | service |
+    | "api"   |
+`
+  const binds = (requests: string[]) => {
+    const when = requests.map(
+      (request) => `  { when: 'I request ${request} for {service:string}', action: 'handle',
+    input: { service: { parameter: 'service' } } },`,
+    )
+    return (
+      sources['bindings.ts'] +
+      `export const steps = [
+${when.join('\n')}
+  { then: 'I see {service:string} as ready',
+    observations: [
+      { selector: 'service', equals: { parameter: 'service' } },
+      { selector: 'ready', equals: true },
+    ] },
+] as const
+`
+    )
+  }
+  const project = fixture({
+    ...sources,
+    'package.json': '{"type":"module","dependencies":{"@cucumber/gherkin":"36.0.0"}}\n',
+    'bindings.ts': binds(['status', 'readiness']),
+    'handler.ts':
+      'export function handle(input: {service: string}) { return { service: input.service, ready: true } }\n',
+    'app.feature': feature + current + next,
+  })
+  try {
+    const configPath = join(project.root, 'bonsai.json')
+    const spec = join(project.root, 'app.feature')
+    const binding = join(project.root, 'bindings.ts')
+    const config = JSON.parse(readFileSync(configPath, 'utf8'))
+    const intent = {
+      purpose: 'Let users confirm service health',
+      jobs: { inspect: 'Tell whether the service is available' },
+      commitments: {
+        health: { title: 'Report service health', jobs: ['inspect'], state: 'established' },
+        status: { title: 'Identify the service', jobs: ['inspect'], state: 'established' },
+      },
+    }
+    const review = JSON.stringify({ ...config, intent: { ...intent, mode: 'review' } })
+    writeFileSync(configPath, review)
+    writeFileSync(join(project.root, '.gitattributes'), 'app.feature export-ignore\n')
+    const reviewBase = commit(project.root)
+    const explain = (args: string[] = []) => {
+      const result = runCli(['explain', 'handler.ts', '--root', project.root, '--json', ...args])
+      assert.equal(result.status, 0, result.stderr)
+      return JSON.parse(result.stdout).intent
+    }
+    const { cases } = explain()
+    assert.equal(cases.length, 2)
+    const enforced = {
+      ...intent,
+      mode: 'enforce',
+      approved: [cases[0].fingerprint],
+      transition: [cases[1].fingerprint],
+    }
+    writeFileSync(configPath, JSON.stringify({ ...config, intent: enforced }))
+    git(project.root, 'rm', '.gitattributes')
+    writeFileSync(spec, feature + current)
+    writeFileSync(
+      binding,
+      "import type { Parser } from '@cucumber/gherkin'\nexport type BaseParser = Parser\n" +
+        binds(['status']),
+    )
+    const currentBase = commit(project.root)
+    writeFileSync(spec, feature + next)
+    writeFileSync(binding, binds(['readiness']))
+    const nextBase = commit(project.root)
+
+    const full = runCli([
+      'check',
+      '--root',
+      project.root,
+      '--base',
+      currentBase,
+      '--json',
+      '--no-report',
+    ])
+    assert.equal(full.status, 2, full.stderr)
+    const fullProblem = JSON.parse(full.stderr)
+    assert.equal(fullProblem.code, 'BASE_INCOMPLETE')
+    assert.match(fullProblem.error, /Cannot find module '@cucumber\/gherkin'/)
+
+    const projected = explain(['--intent-base', currentBase])
+    assert.deepEqual(projected.problems, [])
+    assert.deepEqual(projected.violations, [])
+    assert.equal(projected.cases[0].fingerprint, cases[1].fingerprint)
+    assert.deepEqual(projected.cases[0].commitments, ['health', 'status'])
+    assert.equal(projected.cases[0].authorized, true)
+    const wrongBase = explain(['--intent-base', reviewBase, '--policy', configPath])
+    assert.deepEqual(wrongBase.problems, ['The selected base matches neither reviewed intent plan'])
+
+    const adoption = invoke(project.root, currentBase, { BONSAI_BASE: reviewBase })
+
+    writeFileSync(spec, feature + current)
+    writeFileSync(binding, binds(['status']))
+    writeFileSync(configPath, review)
+    const stale = explain(['--intent-base', nextBase])
+    assert.deepEqual(stale.problems, [])
+    assert.equal(stale.cases[0].authorized, false)
+    assert.match(stale.violations.join('\n'), /outside the reviewed intent plan/)
+    const replay = invoke(project.root, nextBase, { BONSAI_BASE: currentBase })
+
+    assert.deepEqual([adoption.status, replay.status], [0, 1], adoption.text + '\n' + replay.text)
+    assert.equal(adoption.outputs.status, 'pass')
+    assert.equal(adoption.report.decision.base, undefined)
+    assert.equal(adoption.report.snapshot.intent.cases[0].fingerprint, cases[1].fingerprint)
+    assert.deepEqual(
+      adoption.report.snapshot.evidence.checks.map((check: { status: string }) => check.status),
+      ['passed', 'passed'],
+    )
+    assert.match(adoption.text, new RegExp(currentBase))
+
+    assert.equal(replay.outputs.status, 'reject')
+    assert.deepEqual(
+      replay.report.snapshot.evidence.checks.map((check: { status: string }) => check.status),
+      ['passed', 'passed'],
+    )
+    assert.match(replay.report.decision.violations.join('\n'), /approval|approved|intent/i)
+    assert.match(replay.text, new RegExp(nextBase))
   } finally {
     project.dispose()
   }
@@ -407,8 +567,13 @@ test('malformed, missing, and contradictory checker reports cannot pass the acti
       assert.equal(result.signal, null, result.stderr)
       const outputs = readFileSync(output, 'utf8')
       const args: string[] = JSON.parse(readFileSync(invocation, 'utf8'))
-      if (selectedBase === enforcedRef) assert.equal(args[args.indexOf('--base') + 1], enforcedBase)
-      else assert.ok(!args.includes('--base'))
+      assert.ok(args.includes('--no-report'))
+      assert.ok(!args.includes('--base'))
+      const intentBaseIndex = args.indexOf('--intent-base')
+      if (selectedBase === enforcedRef) {
+        assert.ok(intentBaseIndex >= 0)
+        assert.equal(args[intentBaseIndex + 1], enforcedBase)
+      } else assert.equal(intentBaseIndex, -1)
       assert.match(outputs, /status=error/, result.stderr)
       assert.doesNotMatch(outputs, /status=pass/)
       const text = readFileSync(summary, 'utf8')

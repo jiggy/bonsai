@@ -20,6 +20,8 @@ At review, use evidence from that scope to decide whether to revise the experime
 
 A decision to keep a promise can leave its implementation intact. Leave mature components in place while they reliably fulfill their obligations and remain understandable and replaceable. Harden or replace them when a concrete need or maintenance burden warrants it.
 
+When a component's expected lifetime affects how it should change, use its existing design note to record the responsibility, the relevant contracts, and the conditions for hardening or removal. A sketch needs a narrow question and a way to remove it. An evolving component needs a boundary its callers can keep while its internals change. A stable component needs a credible reason to disturb it. Use these as review prompts at component boundaries. The same source cost applies at every stage.
+
 For retirement or migration, identify affected users, data, and dependencies. Verify the transition and preserve behavior and checks that are still owed. Remove obsolete code and exclusive support only after checking what the remaining journeys need.
 
 ### Choose the complete delivery slice
@@ -46,7 +48,7 @@ Run the project's gate with JSON output. If no wrapper exists, run Bonsai from t
 bonsai check --json
 ```
 
-Preserve any `--root`, `--base`, or `--policy` arguments required by the project's acceptance command. Read the exit status and the report: normal results contain `decision` and `snapshot`; setup errors report `status: incomplete` with a string `error` and actionable metadata on stderr.
+Preserve any `--root`, `--base`, `--intent-base`, or `--policy` arguments required by the project's acceptance command. Read the exit status and the report: normal results contain `decision` and `snapshot`; setup errors report `status: incomplete` with a string `error` and actionable metadata on stderr.
 
 Record retained size, ceiling, required reduction, contract surface, violations, and individual required-check outcomes, including every configured supporting runner and quality floor. A pre-existing failure remains a blocker to claiming acceptance.
 
@@ -81,6 +83,8 @@ When reviewing a replacement, ask a maintainer to explain the component's respon
 Retain code through contract ancestry. Before adding an abstraction, inspect the existing dependency path for a smaller extension. For an unnecessary layer, rewire its callers, preserve meaningful assertions, and remove the obsolete code and exclusive support together.
 
 Review each added action–observation pair for its stakeholder rule and authorized scope. Projects in intent review mode can trace stories and see plan fingerprints without changing capacity. In enforce mode, reviewed executable scenarios supply a single deduplicated action–selector surface. For protected changes and transitions, use the [scope approval workflow](adoption.md#authorize-product-scope). Reviewers still decide which promises serve a user job. [BDD](bdd.md#review-what-earns-allowance)
+
+Read `decision.capacity` to see which share of that ceiling remains backed by lasting promises after temporary work is withdrawn. When a trial or migration concludes, review the surviving commitments and check the complete candidate again. Measure the capacity change and retained-code deletion separately.
 
 Every required observation still needs fresh verification, including when its pair is shared. Technical tests grant no product scope and cannot justify otherwise unrooted production code. Inspect ancestry as a structural connection and use verification to establish observed behavior.
 

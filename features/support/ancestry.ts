@@ -35,7 +35,7 @@ export ${asynchronous ? 'async ' : ''}function live() {
 `
 }
 
-function history(root: string) {
+export function history(root: string) {
   for (const args of [
     ['init', '-b', 'main', root],
     ['-C', root, 'add', '.'],

@@ -23,7 +23,41 @@ Feature: Retain production code only through declared product behavior
     When I invoke "check" with {"fixture": "intent", "change": "weakened"}
     Then response "decision.status" equals "reject"
     And response "decision.surface" equals 1
+    And response "snapshot.intent.missingApproved" equals 1
     And response "snapshot.evidence.checks[0].status" equals "passed"
+
+  Scenario: An exact reviewed plan must still cover an ongoing obligation
+    The team is retiring validation for an old pickup client. Its users are
+    still owed the rejection of zero quantities until they switch. The reviewed
+    plan now contains only the successfully placed order and the candidate
+    matches it. The maintainer needs the gate to identify the obligation that
+    the plan leaves uncovered.
+    When I invoke "check" with {"fixture": "intent", "change": "obligation"}
+    Then response "decision.status" equals "reject"
+    And response "snapshot.intent.uncoveredObligations" equals ["legacy-checkout"]
+    And response "snapshot.evidence.checks[0].status" equals "passed"
+
+  Scenario: A formerly approved example needs fresh approval after withdrawal
+    The team approved a replacement checkout plan that keeps the positive
+    quantity result and withdraws the zero quantity example. The reviewed
+    base already uses the replacement. A contributor restores the old example
+    under the original approval. Both examples still pass, but the maintainer
+    needs the gate to reject the restored example until it is approved again.
+    When I invoke "check" with {"fixture": "intent", "change": "replay"}
+    Then response "decision.status" equals "reject"
+    And response "snapshot.intent.cases[1].authorized" equals false
+    And response "snapshot.evidence.checks[1].status" equals "passed"
+
+  Scenario: An approved trial adds capacity only for behavior beyond established promises
+    Customers already receive an order status. The maintainer approves a trial
+    showing processing progress as well. A second order status observation earns
+    no further capacity. The configured ceiling leaves 100 tokens for the new
+    processing observation above the 1000 tokens supported by the lasting promise.
+    When I invoke "check" with {"fixture": "intent", "change": "trial"}
+    Then response "decision.capacity" equals {"enduringSurface": 1, "enduringCeiling": 1000, "temporaryAllowance": 100}
+    And response "decision.surface" equals 2
+    And response "decision.ceiling" equals 1100
+    And response "snapshot.evidence.checks[2].status" equals "passed"
 
   Scenario: Testing production code does not create contract ancestry
     The contract exercises app.ts#live successfully. The unit test exercises

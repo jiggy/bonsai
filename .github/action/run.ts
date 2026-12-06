@@ -80,7 +80,15 @@ try {
     throw new Error('working-directory must be the Git repository root, not a subdirectory')
   const revision = spawnSync(
     'git',
-    ['-C', root, 'rev-parse', '--verify', '--end-of-options', `${base}^{commit}`],
+    [
+      '--no-replace-objects',
+      '-C',
+      root,
+      'rev-parse',
+      '--verify',
+      '--end-of-options',
+      `${base}^{commit}`,
+    ],
     { encoding: 'utf8' },
   )
   if (revision.error || revision.status !== 0)
@@ -89,10 +97,11 @@ try {
         'Cannot resolve the reviewed base revision. Use fetch-depth: 0 and check the base input.',
     )
   const baseSha = revision.stdout.trim()
-  const configuration = spawnSync('git', ['-C', root, 'show', `${baseSha}:bonsai.json`], {
-    encoding: 'utf8',
-    maxBuffer: options.maxBuffer,
-  })
+  const configuration = spawnSync(
+    'git',
+    ['--no-replace-objects', '-C', root, 'show', `${baseSha}:bonsai.json`],
+    { encoding: 'utf8', maxBuffer: options.maxBuffer },
+  )
   if (configuration.error || configuration.status !== 0)
     throw new Error(
       configuration.error?.message ||
@@ -117,8 +126,9 @@ try {
     '--json',
     '--no-input',
     '--no-color',
+    '--no-report',
   ]
-  if (enforceIntent) args.push('--base', baseSha)
+  if (enforceIntent) args.push('--intent-base', baseSha)
   if (serial === 'true') args.push('--serial')
   const result = spawnSync(process.execPath, args, options)
   writeFileSync(path, result.stdout || result.stderr || '')
@@ -136,6 +146,7 @@ try {
     )
   }
   const decision = report?.decision
+  const capacity = enforceIntent ? decision?.capacity : undefined
   const snapshot: unknown = report?.snapshot
   const exits: Record<string, number> = { pass: 0, reject: 1, incomplete: 2 }
   if (
@@ -146,6 +157,10 @@ try {
     !['retained', 'ceiling', 'requiredReduction', 'surface'].every((key) =>
       number(decision[key]),
     ) ||
+    (capacity !== undefined &&
+      !['enduringSurface', 'enduringCeiling', 'temporaryAllowance'].every((key) =>
+        number(capacity?.[key]),
+      )) ||
     !Array.isArray(decision.violations) ||
     !decision.violations.every((item: unknown) => typeof item === 'string') ||
     (decision.status === 'pass' &&
@@ -188,6 +203,12 @@ try {
     '| --- | ---: |',
     `| Retained code | ${format(decision.retained)} |`,
     `| Allowance | ${format(decision.ceiling)} |`,
+    ...(capacity
+      ? [
+          `| Enduring allowance | ${format(capacity.enduringCeiling)} |`,
+          `| Temporary allowance | ${format(capacity.temporaryAllowance)} |`,
+        ]
+      : []),
     `| Required reduction | ${format(decision.requiredReduction)} |`,
     '',
     `Contract surface: ${format(decision.surface)} action–observation pairs.`,

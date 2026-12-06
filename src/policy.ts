@@ -1,5 +1,5 @@
 import { validateStructuralPolicy, validControlDepth } from './control-depth.ts'
-import type { Policy, Snapshot, Decision, Verification, Evidence } from './model.ts'
+import type { Policy, Snapshot, Decision, Verification, Evidence, Contracts } from './model.ts'
 import { sameExecutionIdentity, validExecutionIdentity } from './identity.ts'
 import { validateRunnerRequirements, validRunnerEvidence, runnerViolations } from './runners.ts'
 import { validJigRouteReceipts, jigEvidenceProblems } from './jig-evidence.ts'
@@ -104,12 +104,16 @@ export function evaluate(
   candidate: Snapshot,
   policy: Policy,
   intentConfig?: IntentConfig,
+  historicalIntent?: Contracts,
 ): Decision {
   validatePolicy(policy)
-  const asOf = validIntentAssessment(candidate.intent) ? candidate.intent.asOf : undefined
+  const asOf =
+    intentConfig?.mode === 'enforce' && validIntentAssessment(candidate.intent)
+      ? candidate.intent.asOf
+      : undefined
   const intent =
     intentConfig?.mode === 'enforce'
-      ? assessIntent(intentConfig, candidate.contracts, base?.contracts, asOf)
+      ? assessIntent(intentConfig, candidate.contracts, historicalIntent ?? base?.contracts, asOf)
       : undefined
   const baseSurface =
     base &&
@@ -119,6 +123,9 @@ export function evaluate(
   const surface = intent?.pairs.length ?? candidate.contracts.pairs.length
   const size = retained(candidate)
   const budget = ceiling(surface, policy)
+  const enduringSurface = intent?.enduringPairs.length
+  const enduringCeiling =
+    enduringSurface === undefined ? undefined : ceiling(enduringSurface, policy)
   const violations: string[] = []
   let incomplete = false
   const missing = (message: string) => {
@@ -256,6 +263,14 @@ export function evaluate(
     requiredReduction: Math.max(0, size - budget),
     surface,
     violations,
+    ...(enduringSurface !== undefined &&
+      enduringCeiling !== undefined && {
+        capacity: {
+          enduringSurface,
+          enduringCeiling,
+          temporaryAllowance: budget - enduringCeiling,
+        },
+      }),
     ...(base &&
       baseSurface !== undefined && {
         base: {

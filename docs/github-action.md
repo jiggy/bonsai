@@ -99,16 +99,6 @@ reports the rejection, and blocks merging. A green same-name job must not satisf
 that requirement. If this probe can merge, repair the ruleset before treating the
 check as a protected gate.
 
-Where required-workflow rules are unavailable, require trusted code-owner
-approval for workflow files and the `CODEOWNERS` file itself, dismiss stale
-approvals, and require approval after the latest push. This is a gate that depends
-on trusted review of workflow changes, not equivalent automatic protection
-against a substituted workflow. See
-[CODEOWNERS and branch protection](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners#codeowners-and-branch-protection).
-Without either enforced workflow ownership or a protected required-workflow
-definition, use this check as feedback; do not treat its name as an unbypassable
-merge restriction.
-
 Require an up-to-date branch or use a merge queue. A failing action alone does
 not configure GitHub's merge permissions. Run the required workflow for every PR;
 avoid path filters, job conditions, and `continue-on-error` on the allowance check.
@@ -123,6 +113,33 @@ scripts, and invokes its own CLI directly. It does not run the candidate's
 `bonsai` package script or depend on a published npm release. If the consuming
 application needs generated assets, prepare those explicitly in the same
 read-only job.
+
+### Protect the reviewed policy
+
+Delegate ownership of `bonsai.json` and the ownership file to trusted maintainers
+with repository write access. For example, put these entries in the base
+branch's `.github/CODEOWNERS`, substituting your visible team and actual paths. Put
+them after any patterns that would otherwise match the same files.
+
+```text
+/bonsai.json         @your-org/bonsai-policy-maintainers
+/.github/CODEOWNERS  @your-org/bonsai-policy-maintainers
+```
+
+On the protected destination branch, require pull requests and code-owner
+approval, dismiss stale approvals, and require approval of the most recent
+reviewable push from someone other than the pusher. Keep bypass and review
+dismissal privileges under trusted administration. Apply this protection even
+when an independently required workflow runs the check. The workflow evaluates
+the old policy on a policy-change PR. A merged policy becomes the authority
+for subsequent checks. Before relying on the protection, verify that a disposable
+policy-only PR stays blocked without its code owner's approval and that an
+edited policy needs fresh approval. [Required reviews](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets#require-a-pull-request-before-merging) · [CODEOWNERS](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners#codeowners-and-branch-protection)
+
+Where required-workflow rules are unavailable, also assign a trusted code owner
+to the consuming workflow files. That setup relies on owner review to prevent
+workflow substitution. Repository administrators configure these protections
+in GitHub. Use the job as feedback until the protections are configured and exercised.
 
 ## Inputs and outputs
 
@@ -169,14 +186,21 @@ policy or inventory changes need their own review and take effect when adopted
 into the trusted base.
 
 If the base sets `intent.mode` to `enforce`, the action also supplies its exact
-SHA as `--base`. Bonsai compiles the historical contracts and uses that plan to
-apply the base's ordered `intent.approved` fingerprints or its reviewed
-`intent.transition`. To replace a plan, first review and land the transition
-fingerprints on the protected base while keeping its current contracts. After
-the replacement contracts land, the next check uses that replacement as its
-base plan and blocks attempts to restore the earlier plan. A candidate's edits
-to approval or mode only take effect once adopted into the reviewed base.
-Review mode and configurations without intent keep the candidate-only check.
+SHA as `--intent-base`. This compiles the historical scenario plan under the
+explicit `--policy` and uses it to select the applicable ordered approval.
+Use the CLI's `--base` when you also need historical retained-cost and allowance
+comparisons. Review mode and configurations without intent keep the
+candidate-only check.
+
+To replace a plan, get fresh code-owner approval for the `bonsai.json` change
+that adds the exact `intent.transition` fingerprints while keeping the current
+contracts. Land the approved policy change, then review and land the replacement
+as a subsequent change. Once the protected base contains the replacement, the
+gate rejects the old plan. Reconcile `intent.approved` and remove
+`intent.transition` in another reviewed policy change. For each policy PR in
+this sequence, also check the candidate with `--policy PATH` pointing to the
+proposed configuration and `--intent-base REVISION` pointing to the reviewed base.
+[Scope approval walkthrough](adoption.md#authorize-product-scope)
 
 Pin Bonsai to a reviewed full commit SHA containing `action.yml`, identified
 by an official release covered by your applicable permission. Publishing source

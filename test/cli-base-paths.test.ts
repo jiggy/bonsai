@@ -109,6 +109,133 @@ test('base configuration accepts physical and symlinked roots and preserves requ
   }
 })
 
+test('intent base reads exact reviewed inputs and rejects missing or unsupported plan metadata', () => {
+  const project = repository()
+  try {
+    const root = project.physical
+    const configPath = join(root, 'bonsai.json')
+    const config = JSON.parse(readFileSync(configPath, 'utf8'))
+    const bindingsPath = join(root, 'bindings.ts')
+    const bindings = readFileSync(bindingsPath, 'utf8')
+    const candidates = [
+      ['export const steps = makeSteps()', /unsupported domain step definitions/],
+      ['export const steps = [', /Invalid TypeScript syntax/],
+    ] as const
+    for (const [metadata, message] of candidates) {
+      writeFileSync(bindingsPath, bindings + metadata + '\n')
+      git(root, 'add', '.')
+      git(root, 'commit', '-m', 'Unsupported historical metadata')
+      const result = invoke(['check', '--root', root, '--intent-base', 'HEAD', '--no-report'])
+      assert.equal(result.exitCode, 2, JSON.stringify(result.report))
+      assert.equal(result.report.code, 'BASE_INCOMPLETE')
+      assert.match(result.report.error, message)
+    }
+
+    git(root, 'rm', 'app.feature')
+    git(root, 'commit', '-m', 'Missing reviewed input')
+    const missing = invoke(['check', '--root', root, '--intent-base', 'HEAD', '--no-report'])
+    assert.equal(missing.exitCode, 2)
+    assert.equal(missing.report.code, 'BASE_INCOMPLETE')
+    assert.match(missing.report.error, /Maintained path does not exist: app\.feature/)
+
+    const conflict = invoke([
+      'config',
+      'show',
+      '--root',
+      root,
+      '--base',
+      'HEAD',
+      '--intent-base',
+      'HEAD',
+    ])
+    assert.equal(conflict.exitCode, 2)
+    assert.equal(conflict.report.code, 'USAGE')
+    assert.match(conflict.report.error, /cannot be combined/)
+
+    writeFileSync(join(root, '.gitattributes'), 'bonsai.json export-ignore\n')
+    git(root, 'add', '.gitattributes')
+    git(root, 'commit', '-m', 'Archive attributes exclude policy')
+    const selected = invoke(['config', 'show', '--root', project.alias, '--intent-base', 'HEAD'])
+    assert.equal(selected.exitCode, 0, JSON.stringify(selected.report))
+    assert.equal(selected.report.base, git(root, 'rev-parse', 'HEAD'))
+    assert.equal(selected.report.origin.base, '--intent-base')
+    assert.deepEqual(selected.report.config, config)
+    const selectedPolicy = join(root, 'selected.json')
+    const explicit = { ...config, policy: { ...config.policy, hardLimit: 4321 } }
+    writeFileSync(configPath, '{}')
+    writeFileSync(selectedPolicy, JSON.stringify(explicit))
+    const overriding = invoke([
+      'config',
+      'show',
+      '--root',
+      project.alias,
+      '--intent-base',
+      'HEAD',
+      '--policy',
+      selectedPolicy,
+    ])
+    assert.equal(overriding.exitCode, 0, JSON.stringify(overriding.report))
+    assert.equal(overriding.report.origin.policy, '--policy')
+    assert.deepEqual(overriding.report.config, explicit)
+  } finally {
+    project.dispose()
+  }
+})
+
+test('intent base honors directory exclusions and requires real Git entries for maintained paths', () => {
+  const project = repository()
+  try {
+    const root = project.physical
+    const configPath = join(root, 'bonsai.json')
+    const config = JSON.parse(readFileSync(configPath, 'utf8'))
+    mkdirSync(join(root, 'drafts'))
+    writeFileSync(join(root, 'drafts', 'invalid.feature'), 'not Gherkin\n')
+    mkdirSync(join(root, 'nested', 'inner'), { recursive: true })
+    writeFileSync(join(root, 'nested', 'inner', 'invalid.feature'), 'not Gherkin\n')
+    symlinkSync('drafts', join(root, 'alias'), 'dir')
+    const writeConfigAndCommit = (bindings: string, extraPaths: string[] = []) => {
+      writeFileSync(
+        configPath,
+        JSON.stringify({
+          ...config,
+          bindings,
+          maintained: [
+            ...config.maintained.map((path: string) => './' + path),
+            'drafts',
+            'drafts/nonexistent.feature',
+            'nested',
+            ...extraPaths,
+          ],
+          exclude: ['drafts/', 'nested/**', '!nested/inner/', '!nested/inner/invalid.feature'],
+        }),
+      )
+      git(root, 'add', '.')
+      git(root, 'commit', '-m', 'Select maintained paths')
+    }
+    const intent = () => invoke(['explain', 'handler.ts', '--root', root, '--intent-base', 'HEAD'])
+
+    writeConfigAndCommit('bindings.ts')
+    const historical = intent()
+    assert.equal(historical.exitCode, 0, JSON.stringify(historical.report))
+    writeConfigAndCommit('./bindings.ts')
+    const noncanonical = intent()
+    assert.equal(noncanonical.report.code, 'BASE_INCOMPLETE')
+    assert.match(noncanonical.report.error, /binding file must be in maintained inventory/)
+
+    writeConfigAndCommit('bindings.ts', ['alias'])
+    const symlink = intent()
+    assert.equal(symlink.report.code, 'BASE_INCOMPLETE')
+    assert.match(symlink.report.error, /Maintained path must be a regular file: alias/)
+
+    writeConfigAndCommit('bindings.ts', ['alias/invalid.feature'])
+    const descendant = intent()
+    assert.equal(descendant.report.code, 'BASE_INCOMPLETE')
+    assert.match(descendant.report.error, /Maintained path does not exist: alias\/invalid\.feature/)
+  } finally {
+    project.dispose()
+  }
+})
+
 test('base check and read-only explanation retain the same source facts through a symlinked root', () => {
   const fixture = repository()
   try {

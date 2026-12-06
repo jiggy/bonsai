@@ -605,6 +605,52 @@ test('syntax highlighting preserves copyable configuration text while keeping ca
   assert.match(copyable(ui.get('policy-formula').innerHTML), /ceiling = floor\(min\(hardLimit,/)
 })
 
+test('effective settings expose reviewed authority and lifecycle findings from the report', () => {
+  const data = fixture()
+  const purpose = 'Keep orders available <script>bad()</script>'
+  const intent: NonNullable<Config['intent']> = {
+    mode: 'enforce',
+    purpose,
+    jobs: { order: 'Submit an order' },
+    commitments: {},
+    approved: ['0'.repeat(64)],
+  }
+  data.config.intent = intent
+  data.decision.ceiling = 110
+  data.decision.capacity = { enduringSurface: 2, enduringCeiling: 100, temporaryAllowance: 10 }
+  data.intent = {
+    asOf: '2026-10-31',
+    cases: 3,
+    authorized: 0,
+    problems: ['The selected base matches neither reviewed intent plan'],
+    violations: ['1 approved scenario is missing or changed'],
+    lifecycle: ['checkout · Experiment review due 2026-10-31 · Review with order owners'],
+  }
+  const ui = harness(data)
+  const assessment = ui.get('intent-assessment').innerHTML
+  assert.match(ui.text('scope-summary'), /Product intent · enforce/)
+  assert.match(assessment, /0 of 3 authored scenarios authorized/)
+  assert.match(assessment, /Enduring surface · 2 pairs/)
+  assert.match(assessment, /Enduring allowance · 100 tokens/)
+  assert.match(assessment, /Temporary allowance · 10 tokens/)
+  assert.match(
+    assessment,
+    /Approval finding · The selected base matches neither reviewed intent plan/,
+  )
+  assert.match(assessment, /Scope rejection · 1 approved scenario is missing or changed/)
+  assert.match(assessment, /Experiment review due 2026-10-31 · Review with order owners/)
+  assert.doesNotMatch(assessment, /<script/)
+  assert.deepEqual(JSON.parse(copyable(ui.get('config-code').innerHTML)).intent, intent)
+
+  data.config.intent = { mode: 'review', purpose, jobs: {}, commitments: {} }
+  delete data.decision.capacity
+  data.intent.violations = []
+  const review = harness(data)
+  assert.match(review.text('scope-summary'), /Product intent · review \(advisory\)/)
+  assert.match(review.get('intent-assessment').innerHTML, /Review advisory/)
+  assert.doesNotMatch(review.get('intent-assessment').innerHTML, /scenarios authorized/)
+})
+
 test('an explanatory route revisits a type-only subject through a later runtime path', () => {
   const data = fixture()
   const source: Source = {

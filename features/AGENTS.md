@@ -10,7 +10,7 @@ Root `bonsai.bindings.ts` connects stable public command identities to `support/
 
 `inspect.feature` covers following executable obligations to a commitment, user job, and product purpose during change review, with existing obligations still visible when an intent link is unknown.
 
-`ancestry.feature` also specifies effective intent authorization, continued execution of authored examples, and rejection of a lost approved outcome when the normalized surface stays the same. `inspect.feature` keeps due experiment reviews separate from current checkout obligations.
+`ancestry.feature` also specifies effective intent authorization, continued execution of authored examples, same-pair withdrawal, continuing obligations, protected replay, and the marginal capacity of an approved trial. `inspect.feature` keeps due experiment reviews separate from current checkout obligations.
 
 `report.feature` covers saving checks for later HTML inspection, retaining rejected or incomplete decisions and clean machine-readable output, default report generation, and the report opt-out for read-only projects.
 

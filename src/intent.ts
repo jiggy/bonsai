@@ -34,8 +34,11 @@ export type IntentAssessment = {
   mode: IntentConfig['mode']
   cases: IntentCase[]
   pairs: string[]
+  enduringPairs: string[]
   asOf: string
   review: Record<string, LifecycleFinding[]>
+  missingApproved: number
+  uncoveredObligations: string[]
   problems: string[]
   violations: string[]
 }
@@ -167,8 +170,11 @@ export function assessIntent(
     mode: config.mode,
     cases,
     pairs: contracts.pairs,
+    enduringPairs: [],
     asOf,
     review: lifecycle.findings,
+    missingApproved: 0,
+    uncoveredObligations: [],
     problems: lifecycle.problems.map(lifecycleProblem),
     violations: [],
   }
@@ -197,6 +203,7 @@ export function assessIntent(
   }
 
   const missing = [...remaining.values()].reduce((total, count) => total + count, 0)
+  result.missingApproved = missing
   if (missing)
     result.violations.push(
       `${missing} approved scenario${missing === 1 ? ' is' : 's are'} missing or changed`,
@@ -204,14 +211,37 @@ export function assessIntent(
   else if (cases.length === plan.length && !matches(cases, plan))
     result.violations.push('Scenario execution order differs from the reviewed intent plan')
 
+  const covered = new Set<string>()
+  const enduring = new Set<string>()
   const approved = authorizedChecks(result)
-  result.pairs = [
-    ...new Set(
-      contracts.checks.flatMap((check) =>
-        approved.has(check.id) ? [pairKey(check.action, check.selector)] : [],
-      ),
-    ),
-  ].sort()
+  for (const entry of cases) {
+    if (!entry.authorized) continue
+    for (const tag of entry.commitments) covered.add(tag)
+    if (
+      entry.commitments.some((tag) => {
+        const details = config.commitments[tag]!
+        return details.obligation || details.state === 'established' || details.state === 'retiring'
+      })
+    )
+      for (const check of entry.checks) enduring.add(check)
+  }
+  for (const [commitment, details] of Object.entries(config.commitments)) {
+    if (details.obligation && !covered.has(commitment)) {
+      result.uncoveredObligations.push(commitment)
+      result.violations.push(`Active obligation ${commitment} has no authorized scenario`)
+    }
+  }
+
+  const allPairs = new Set<string>()
+  const enduringPairs = new Set<string>()
+  for (const check of contracts.checks) {
+    if (!approved.has(check.id)) continue
+    const pair = pairKey(check.action, check.selector)
+    allPairs.add(pair)
+    if (enduring.has(check.id)) enduringPairs.add(pair)
+  }
+  result.pairs = [...allPairs].sort()
+  result.enduringPairs = [...enduringPairs].sort()
   return result
 }
 
@@ -232,8 +262,10 @@ function validFinding(entry: unknown) {
       (entry.status === 'pending' &&
         (entry.reviewBy === undefined || calendarDate(entry.reviewBy)) &&
         text(entry.review)) ||
+      (entry.status === 'supported' && text(entry.source) && text(entry.review)) ||
       (entry.status === 'contradicted' && text(entry.source)) ||
-      (entry.status === 'dependency-scope' && list(entry.dependsOn, id)))
+      ((entry.status === 'dependency-scope' || entry.status === 'dependency-open') &&
+        list(entry.dependsOn, id)))
   )
 }
 
@@ -253,11 +285,16 @@ export function validIntentAssessment(value: unknown): value is IntentAssessment
         typeof entry.authorized === 'boolean',
     ) &&
     strings(value.pairs) &&
+    strings(value.enduringPairs) &&
     calendarDate(value.asOf) &&
     object(value.review) &&
     Object.values(value.review).every(
       (findings) => Array.isArray(findings) && [...findings].every(validFinding),
     ) &&
+    typeof value.missingApproved === 'number' &&
+    Number.isSafeInteger(value.missingApproved) &&
+    value.missingApproved >= 0 &&
+    list(value.uncoveredObligations, id) &&
     strings(value.problems) &&
     strings(value.violations)
   )

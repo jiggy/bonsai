@@ -32,10 +32,14 @@ export function lifecycleMessage(finding: LifecycleFinding) {
       return `Experiment review due ${finding.reviewBy} · ${finding.review}`
     case 'pending':
       return `Experiment review pending · ${finding.review}`
+    case 'supported':
+      return `Evidence supports the hypothesis · ${finding.source} · ${finding.review}`
     case 'contradicted':
       return `Evidence contradicts the hypothesis · ${finding.source}`
     case 'dependency-scope':
       return `Depends on ${finding.dependsOn.join(', ')}`
+    case 'dependency-open':
+      return `Review unsettled dependencies · ${finding.dependsOn.join(', ')}`
   }
 }
 
@@ -272,6 +276,12 @@ export function checkReport(candidate: Snapshot, decision: Decision, options: Op
     ...tree([
       `Retained: ${decision.retained} tokens`,
       `Configured ceiling: ${decision.ceiling} tokens`,
+      ...(decision.capacity
+        ? [
+            `Enduring allowance: ${decision.capacity.enduringCeiling} tokens`,
+            `Temporary allowance: ${decision.capacity.temporaryAllowance} tokens`,
+          ]
+        : []),
       ...(decision.base
         ? [
             `Retained change: ${decision.base.retainedChange}`,
@@ -284,7 +294,9 @@ export function checkReport(candidate: Snapshot, decision: Decision, options: Op
   if (lifecycle) {
     const findings = Object.entries(lifecycle.review).flatMap(([commitment, items]) =>
       items
-        .filter((item) => verbose || item.status === 'due' || item.status === 'contradicted')
+        .filter(
+          (item) => verbose || (item.status !== 'pending' && item.status !== 'dependency-scope'),
+        )
         .map((item) => `${commitment} · ${lifecycleMessage(item)}`),
     )
     const advisories = [...(lifecycle.mode === 'review' ? lifecycle.problems : []), ...findings]

@@ -1,4 +1,5 @@
 import { relative, resolve, sep } from 'node:path'
+import { lifecycleMessage } from '../check-report.ts'
 import { sameExecutionIdentity } from '../identity.ts'
 import { validEvidence } from '../policy.ts'
 import { validRunnerEvidence } from '../runners.ts'
@@ -43,6 +44,14 @@ export type ReportData = {
   /** A null handler marks an absent registration, never a literal registry value. */
   bindings: { action: string; handler: string | null }[]
   config: Config & { origin: string }
+  intent?: {
+    asOf: string
+    cases: number
+    authorized: number
+    problems: string[]
+    violations: string[]
+    lifecycle: string[]
+  }
   maintainedEntries: { entry: string; files: string[] }[]
   provenance: {
     root: string
@@ -73,7 +82,7 @@ export type ReportData = {
 /** Project one evaluated invocation; this layer neither collects nor decides acceptance. */
 export function buildReportData(input: ReportInput, context: ReportContext): ReportData {
   const { snapshot, decision, timing } = input
-  const { source, contracts } = snapshot
+  const { source, contracts, intent } = snapshot
   const checks = new Map(contracts.checks.map((check) => [check.id, check]))
   const featureMap = new Map<string, ReportFeature>()
   const feature = (path: string) => {
@@ -166,6 +175,18 @@ export function buildReportData(input: ReportInput, context: ReportContext): Rep
       handler: Object.hasOwn(source.actions, action) ? source.actions[action] : null,
     })),
     config: { ...context.config, origin: context.configFile },
+    ...(intent && {
+      intent: {
+        asOf: intent.asOf,
+        cases: intent.cases.length,
+        authorized: intent.cases.filter((entry) => entry.authorized).length,
+        problems: intent.problems,
+        violations: intent.violations,
+        lifecycle: Object.entries(intent.review).flatMap(([commitment, findings]) =>
+          findings.map((finding) => `${commitment} · ${lifecycleMessage(finding)}`),
+        ),
+      },
+    }),
     maintainedEntries: context.config.maintained.map((entry) => {
       const path = relative(context.root, resolve(context.root, entry)).split(sep).join('/')
       return {

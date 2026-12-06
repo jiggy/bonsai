@@ -5,20 +5,20 @@
     {
       "source": "README.md",
       "destination": "README.md",
-      "sourceSha256": "833e4d856c18bfab756b76042f953bd13b12747c285f846a3d0cb76225c2bf01",
-      "outputSha256": "1b44d0ef7102597c00d71e59dbc4c20723a39d39511d349dfb3054a076f8a696"
+      "sourceSha256": "34ee93010d066f03acc3ca3e753d907e97e96cea7e709e6290939ff38585f95c",
+      "outputSha256": "75ceaa47652327102bc92047bc2b96c533ebe1b933e54025cb70fb439638f0b9"
     },
     {
       "source": "docs/agent-workflow.md",
       "destination": "workflow.md",
-      "sourceSha256": "50e2b7d7b6b8e0465689e0c543bd8887c3bee6c7859b7ab8fa020f8dfb6610ab",
-      "outputSha256": "eb8908ddbcf0c39914c68287309676d81bf7b2fcc957d4fd7b89205c16e58736"
+      "sourceSha256": "414017098fdf9517d06c62b56b165139751037e73dbdc9742f343e30857e42d4",
+      "outputSha256": "a31185d7994761be42799a8f0fee20520bed649ac19ff1d6486046b6e1c2a1ab"
     },
     {
       "source": "docs/adoption.md",
       "destination": "adoption.md",
-      "sourceSha256": "b7a8571163036635d84d2c124c7fae488fb55b279d51f2e43a4fe21e1f9f0c85",
-      "outputSha256": "83a1cb57b2e48ddebb354534aa77fe7fa7105780a80227d8a7968582a05a18ee"
+      "sourceSha256": "344bce5fdcba59fe4c23ddaf5634985bbe3800a0d72a59bf33c59bedbfa2e52e",
+      "outputSha256": "d0e1f63f21290adac0f30ac6b870211faf90797430fb8780491b4dee9cc9d9d1"
     },
     {
       "source": "docs/bdd.md",
@@ -29,8 +29,8 @@
     {
       "source": "docs/cli.md",
       "destination": "cli.md",
-      "sourceSha256": "14c8ed4177ea96f1befedc530a212435b30622e5bcb358752cd06fe0de9390d0",
-      "outputSha256": "14c8ed4177ea96f1befedc530a212435b30622e5bcb358752cd06fe0de9390d0"
+      "sourceSha256": "36c1c8d5173a97a5dfb97836e6689f5f5c665fec78b86843f5068443cb7a3aa0",
+      "outputSha256": "36c1c8d5173a97a5dfb97836e6689f5f5c665fec78b86843f5068443cb7a3aa0"
     },
     {
       "source": "docs/verification.md",
@@ -41,8 +41,8 @@
     {
       "source": "docs/github-action.md",
       "destination": "github-action.md",
-      "sourceSha256": "7fe8ad100752c86292470edf6f2df0821fa85208e45e296d2127a6935513a22e",
-      "outputSha256": "6f6e1a0627791fa397a3bcd0747d32f4e9f886e93e023aa7651c4748a8276baa"
+      "sourceSha256": "254b7b0819d7577888d68fdb4013dbc9ced223064a9f72d66d5f7ffdba6452e6",
+      "outputSha256": "f5e8de441e30bf763260c681c63d1de86b35585179826149c7b5681dcb6346c7"
     },
     {
       "source": "docs/native-prototype.md",

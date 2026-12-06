@@ -2,6 +2,7 @@ import { Parser, AstBuilder, GherkinClassicTokenMatcher, compile } from '@cucumb
 import type { Contracts, Step, Check, Reference } from './model.ts'
 import {
   createDomainStepMatcher,
+  parseStepJson,
   substituteDomainValue,
   type DomainStepDefinition,
 } from './domain-steps.ts'
@@ -119,9 +120,13 @@ export function compileContracts(
           if (matching.length > 1 || (matching.length && (invoke || observe)))
             throw new Error(`${file}:${line}: ambiguous domain step: ${step.text}`)
           if (invoke) {
-            invokeAction(invoke[1]!, JSON.parse(invoke[2]!), [])
+            invokeAction(invoke[1]!, parseStepJson(invoke[2]!, `${file}:${line}: Action input`), [])
           } else if (observe && action) {
-            observeValue(observe[1]!, JSON.parse(observe[2]!), [])
+            observeValue(
+              observe[1]!,
+              parseStepJson(observe[2]!, `${file}:${line}: Expected value`),
+              [],
+            )
           } else if (matching.length) {
             const { definition, parameters } = matching[0]!
             if (definition.kind === 'given') {

@@ -5,7 +5,7 @@ import { existsSync, mkdtempSync, realpathSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { execFile } from 'node:child_process'
 import { createInterface } from 'node:readline/promises'
-import type { CheckTiming, Snapshot } from './model.ts'
+import type { CheckTiming, Contracts, Snapshot } from './model.ts'
 import {
   CliError,
   colorEnabled,
@@ -298,7 +298,7 @@ async function tool(file: string, parameters: string[], input?: Buffer): Promise
   }
 }
 
-async function git(root: string, parameters: string[]): Promise<string> {
+async function git(root: string, parameters: string[], baseFlag = '--base'): Promise<string> {
   try {
     return (await tool('git', ['-C', root, ...parameters])).toString('utf8').trim()
   } catch (error) {
@@ -306,7 +306,7 @@ async function git(root: string, parameters: string[]): Promise<string> {
     throw new CliError(
       `Can't read Git revision in ${root}`,
       'GIT_BASE',
-      'Check --base and --root with git rev-parse --show-toplevel',
+      `Check ${baseFlag} and --root with git rev-parse --show-toplevel`,
     )
   }
 }
@@ -616,7 +616,7 @@ async function main(): Promise<void> {
               : 'bonsai.json'
         const repair =
           parameters[0] === temporary
-            ? `Missing from base '${baseValue}'. Select a --base revision that contains this input`
+            ? `Missing from base '${baseValue}'. Select a ${baseFlag} revision that contains this input`
             : baseValue && !policyValue
               ? 'Restore the path required by the selected base'
               : `Restore the path or update the maintained setting in ${policySource}`
@@ -634,13 +634,24 @@ async function main(): Promise<void> {
       throw error
     }
   }
-  const baseValue = text('base') ?? process.env.BONSAI_BASE
+  const intentBaseValue = text('intent-base')
+  if (intentBaseValue !== undefined && text('base') !== undefined)
+    throw new CliError(
+      '--base and --intent-base cannot be combined',
+      'USAGE',
+      `bonsai help ${command}`,
+    )
+  const baseFlag = intentBaseValue !== undefined ? '--intent-base' : '--base'
+  const baseOrigin = intentBaseValue !== undefined ? baseFlag : source('base', 'BONSAI_BASE')
+  const baseValue = intentBaseValue ?? text('base') ?? process.env.BONSAI_BASE
   const policyValue = text('policy') ?? process.env.BONSAI_POLICY
   if (baseValue !== undefined && !baseValue.trim())
     throw new CliError(
       'Base revision is empty',
       'USAGE',
-      'Set BONSAI_BASE or --base to a Git revision',
+      intentBaseValue !== undefined
+        ? 'Set --intent-base to a Git revision'
+        : 'Set BONSAI_BASE or --base to a Git revision',
     )
   if (policyValue !== undefined && !policyValue.trim())
     throw new CliError(
@@ -671,7 +682,7 @@ async function main(): Promise<void> {
   const context = [
     '--root',
     root,
-    ...(baseValue ? ['--base', baseValue] : []),
+    ...(baseValue ? [baseFlag, baseValue] : []),
     ...(policyValue ? ['--policy', policyValue === '-' ? '-' : resolve(policyValue)] : []),
   ]
   const invocation = (words: string[]) => {
@@ -721,33 +732,62 @@ async function main(): Promise<void> {
     : resolve(root, 'bonsai.json')
   let baseSha: string | undefined
   if (baseValue) {
-    checkTimer?.start('base-archive')
-    const repository = await git(root, ['rev-parse', '--show-toplevel'])
+    checkTimer?.start(intentBaseValue !== undefined ? 'base-revision' : 'base-archive')
+    const repository = await git(root, ['rev-parse', '--show-toplevel'], baseFlag)
     if (realpathSync(repository) !== realpathSync(root))
       throw new CliError(
-        '--base needs the Git repository root',
+        `${baseFlag} needs the Git repository root`,
         'USAGE',
         `Use --root ${repository}`,
       )
-    baseSha = await git(root, [
-      'rev-parse',
-      '--verify',
-      '--end-of-options',
-      `${baseValue}^{commit}`,
-    ])
-    temporary = mkdtempSync(join(tmpdir(), 'bonsai-base-'))
+    baseSha = await git(
+      root,
+      [
+        ...(intentBaseValue !== undefined ? ['--no-replace-objects'] : []),
+        'rev-parse',
+        '--verify',
+        '--end-of-options',
+        `${baseValue}^{commit}`,
+      ],
+      baseFlag,
+    )
+    if (intentBaseValue === undefined) {
+      temporary = mkdtempSync(join(tmpdir(), 'bonsai-base-'))
+      try {
+        const archive = await tool('git', ['-C', root, 'archive', baseSha])
+        await tool('tar', ['-x', '-C', temporary], archive)
+      } catch (error) {
+        if (error instanceof CliError) throw error
+        throw new CliError(
+          `Can't read base '${baseValue}'`,
+          'GIT_BASE',
+          'Check the base revision and that Git and tar are installed',
+        )
+      }
+    }
+    if (!policyValue) configFile = `git:${baseSha}:bonsai.json`
+  }
+  const intentBaseSha = intentBaseValue === undefined ? undefined : baseSha
+  const decodeBase = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true })
+  const readBaseBlob = async (file: string): Promise<string> => {
     try {
-      const archive = await tool('git', ['-C', root, 'archive', baseSha])
-      await tool('tar', ['-x', '-C', temporary], archive)
+      const bytes = await tool('git', [
+        '--no-replace-objects',
+        '-C',
+        root,
+        'cat-file',
+        'blob',
+        `${intentBaseSha}:${file}`,
+      ])
+      return decodeBase.decode(bytes)
     } catch (error) {
       if (error instanceof CliError) throw error
       throw new CliError(
-        `Can't read base '${baseValue}'`,
-        'GIT_BASE',
-        'Check the base revision and that Git and tar are installed',
+        `Can't read ${file} from base '${baseValue}'`,
+        'BASE_INCOMPLETE',
+        'Select a Git revision with the reviewed inputs using --intent-base',
       )
     }
-    if (!policyValue) configFile = `git:${baseSha}:bonsai.json`
   }
   checkTimer?.start('configuration')
   const config =
@@ -755,7 +795,9 @@ async function main(): Promise<void> {
       ? loadConfig(root, 'stdin', await stdin())
       : policyValue
         ? loadConfig(root, resolve(policyValue))
-        : loadConfig(temporary ?? root)
+        : intentBaseSha
+          ? loadConfig(root, configFile, await readBaseBlob('bonsai.json'))
+          : loadConfig(temporary ?? root)
   if (config.bindings.endsWith('.py') && text('engine') !== undefined)
     throw new CliError(
       '--engine rust selects the TypeScript checker and cannot analyze Python bindings',
@@ -763,13 +805,14 @@ async function main(): Promise<void> {
       'Omit --engine to select the installed Python adapter from the .py binding file',
     )
   if (command === 'config') {
+    const intent = config.intent
     const result = {
       root,
       base: baseSha ?? null,
       file: configFile,
       origin: {
         root: source('root', 'BONSAI_ROOT'),
-        base: source('base', 'BONSAI_BASE'),
+        base: baseOrigin,
         policy:
           source('policy', 'BONSAI_POLICY') === 'default'
             ? baseSha
@@ -793,10 +836,30 @@ async function main(): Promise<void> {
       [
         `Policy: ${configFile}`,
         `Origin: ${result.origin.policy}`,
+        ...(result.base ? [`Historical revision: ${result.base}`] : []),
         `Root: ${root}`,
         `Maintained: ${config.maintained.join(', ')}`,
         `Exclusions: ${config.exclude?.length ?? 0} saved patterns (use --json to inspect)`,
         `Bindings: ${config.bindings}`,
+        `Product intent: ${intent?.mode === 'review' ? 'review (advisory)' : (intent?.mode ?? 'unconfigured')}`,
+        ...(intent
+          ? [
+              `Purpose: ${intent.purpose}`,
+              `Commitments: ${
+                Object.entries(intent.commitments)
+                  .map(([id, commitment]) => `${id} (${commitment.state})`)
+                  .join(', ') || 'none'
+              }`,
+              ...(intent.mode === 'enforce'
+                ? [
+                    `Scenarios in approved plan: ${intent.approved.length}`,
+                    ...(intent.transition
+                      ? [`Scenarios in transition plan: ${intent.transition.length}`]
+                      : []),
+                  ]
+                : []),
+            ]
+          : []),
         ...Object.entries(config.policy).map(([key, value]) => `${key}: ${value}`),
       ],
     )
@@ -837,6 +900,7 @@ async function main(): Promise<void> {
   const { evaluate } = await import('./policy.ts')
   const { explain } = await import('./retention.ts')
   let base: Snapshot | undefined
+  let historicalIntent: Contracts | undefined
   if (temporary) {
     checkTimer?.start('base')
     if (checkTimer) baseTimer = new Timer()
@@ -855,6 +919,34 @@ async function main(): Promise<void> {
         'BASE_INCOMPLETE',
         'Fix the reported source form or select a base supported by the native checker',
       )
+  } else if (intentBaseSha) {
+    checkTimer?.start('base')
+    try {
+      const { collectHistoricalContracts } = await import('./historical-contracts.ts')
+      const tree = await tool('git', [
+        '--no-replace-objects',
+        '-C',
+        root,
+        'ls-tree',
+        '-rzt',
+        '--full-tree',
+        intentBaseSha,
+      ])
+      historicalIntent = await collectHistoricalContracts(
+        root,
+        config,
+        decodeBase.decode(tree),
+        readBaseBlob,
+      )
+      if (historicalIntent.problems.length) throw new Error(historicalIntent.problems.join('\n'))
+    } catch (error) {
+      if (error instanceof CliError) throw error
+      throw new CliError(
+        `Can't compile intent plan from base '${baseValue}'\n${error instanceof Error ? error.message : String(error)}`,
+        'BASE_INCOMPLETE',
+        'Select a Git revision with the reviewed bindings and feature files using --intent-base',
+      )
+    }
   }
   const inputQueries =
     command === 'explain' && operands[0] === '-'
@@ -872,7 +964,7 @@ async function main(): Promise<void> {
     command === 'check',
     cancellation.signal,
     candidateTimer,
-    { serial: enabled('serial'), intentBase: base?.contracts },
+    { serial: enabled('serial'), intentBase: historicalIntent ?? base?.contracts },
   )
   candidateTiming = candidate.timing
   if (stopping) return
@@ -908,17 +1000,44 @@ async function main(): Promise<void> {
         `${component.id}\t${component.tokens}\t${component.contracts.length}\t${component.file}:${component.line}`,
     )
     const shown = human && limit ? components.slice(0, limit) : components
-    const lines: HumanLine[] = shown.flatMap((component) => {
+    const intentLines: HumanLine[] = []
+    const assessment = candidate.intent
+    if (assessment) {
+      const { cases, mode, problems, violations } = assessment
+      if (mode === 'enforce')
+        intentLines.push({
+          text: `Reviewed scope · ${cases.filter((entry) => entry.authorized).length} of ${cases.length} authored scenarios authorized`,
+          role: 'text',
+        })
+      const findings = [
+        ...problems.map(
+          (text) => `${mode === 'enforce' ? 'Approval finding' : 'Review advisory'} · ${text}`,
+        ),
+        ...violations.map((text) => `Scope rejection · ${text}`),
+      ]
+      for (const text of limit ? findings.slice(0, limit) : findings)
+        intentLines.push({ text: `  ${symbol('△', '!')} ${text}`, role: 'warning' })
+      if (limit && findings.length > limit)
+        intentLines.push({
+          text: `Showing ${limit} of ${findings.length} intent findings. Use --limit 0 to show all`,
+          role: 'detail',
+        })
+      if (intentLines.length && shown.length) intentLines.push('')
+    }
+    const componentLines: HumanLine[] = shown.flatMap((component) => {
       const details: Exclude<HumanLine, string>[] = [
         { text: `${component.tokens} tokens`, role: 'text' },
-        { text: `${component.contracts.length} required checks`, role: 'text' },
+        {
+          text: `${component.contracts.length} ${assessment?.mode === 'enforce' ? 'authored' : 'required'} checks`,
+          role: 'text',
+        },
       ]
       const paths = limit ? component.contractPaths.slice(0, limit) : component.contractPaths
       for (const path of paths) {
         const check = component.checks.find((check) => check.id === path.check)!
         details.push(
           {
-            text: `Contract: ${check.action} / ${check.selector} · ${check.file}:${check.line}`,
+            text: `Contract: ${check.action} / ${check.selector} · ${check.file}:${check.line}${enabled('verbose') ? ` · expected ${JSON.stringify(check.expected)}` : ''}`,
             role: 'text',
           },
           {
@@ -935,26 +1054,24 @@ async function main(): Promise<void> {
       const intent = component.intent ?? []
       const visibleIntent = limit ? intent.slice(0, limit) : intent
       for (const path of visibleIntent) {
-        if (path.status === 'unlinked') {
+        if (path.status === 'unlinked')
           details.push({ text: 'Some contracts have no product commitment link', role: 'warning' })
-          continue
-        }
-        if (!path.commitment) {
+        else if (!path.commitment)
           details.push({
             text: `Unknown product commitment ${JSON.stringify(path.tag)}`,
             role: 'warning',
           })
-          continue
-        }
-        details.push({
-          text: `Commitment ${path.commitment.id} · ${path.commitment.title} (${path.commitment.state})`,
-          role: 'text',
-        })
+        else
+          details.push({
+            text: `Commitment ${path.commitment.id} · ${path.commitment.title} (${path.commitment.state})`,
+            role: 'text',
+          })
         if (path.authorizedChecks)
           details.push({
             text: `${path.authorizedChecks.length} of ${path.checks.length} checks authorized`,
             role: path.authorizedChecks.length === path.checks.length ? 'detail' : 'warning',
           })
+        if (!path.commitment) continue
         if (path.commitment.obligation)
           details.push({ text: `Obligation · ${path.commitment.obligation}`, role: 'text' })
         if (path.commitment.retirement)
@@ -1022,6 +1139,7 @@ async function main(): Promise<void> {
         })),
       ]
     })
+    const lines = [...intentLines, ...componentLines]
     if (shown.some((component) => component.verificationSubjects.length))
       lines.push({ text: "Explain doesn't run handlers or supporting tests", role: 'detail' })
     if (shown.length < components.length)
@@ -1048,7 +1166,7 @@ async function main(): Promise<void> {
     return
   }
   checkTimer?.start('evaluation')
-  const decision = evaluate(base, candidate, config.policy, config.intent)
+  const decision = evaluate(base, candidate, config.policy, config.intent, historicalIntent)
   const passed = candidate.evidence?.checks.filter((check) => check.status === 'passed').length ?? 0
   const rows = [
     [
@@ -1063,22 +1181,24 @@ async function main(): Promise<void> {
     ].join('\t'),
   ]
   checkTimer?.start('report')
-  const report = checkReport(candidate, decision, {
-    bindings: config.bindings,
-    verbose: enabled('verbose'),
-    limit,
-    invocation,
-  })
+  const report = json
+    ? undefined
+    : checkReport(candidate, decision, {
+        bindings: config.bindings,
+        verbose: enabled('verbose'),
+        limit,
+        invocation,
+      })
   checkTimer?.finish()
   const timing = commandTiming()!
   checkTimer?.start('output')
   await emit(
     { decision, snapshot: candidate, timing },
     rows,
-    withTiming(report.lines, timing, enabled('verbose')),
+    report ? withTiming(report.lines, timing, enabled('verbose')) : [],
     decision.status !== 'pass',
   )
-  if (!json && decision.status !== 'pass' && (!human || quiet)) {
+  if (report && decision.status !== 'pass' && (!human || quiet)) {
     await writeReport(
       renderHuman('check', report.problems, {
         width: width(process.stderr),
@@ -1105,7 +1225,7 @@ async function main(): Promise<void> {
           configFile,
           origin: {
             root: source('root', 'BONSAI_ROOT'),
-            base: source('base', 'BONSAI_BASE'),
+            base: baseOrigin,
             policy:
               source('policy', 'BONSAI_POLICY') === 'default'
                 ? baseSha
