@@ -34,7 +34,7 @@ asynchronous interruption checks as well as synchronous CLI calls.
 
 Use named imports, fixed module-relative CLI entry points, and explicit subprocess option properties so the current adapter can trace the specification-to-implementation connection.
 
-Admission, accounting, control-depth, counter-state, verification, ancestry, supporting-suite, Python, and saved-scope checks disable optional HTML generation because their contracts observe JSON or application execution. `report.ts` retains default, requested, and disabled artifacts; terminal UX and reusable-Action arrangements keep their existing output behavior.
+Admission, accounting, control-depth, counter-state, verification, ancestry, supporting-suite, Python, and saved-scope checks disable optional HTML generation because their contracts observe JSON or application execution. The machine JSON and quiet human UX cases also disable HTML because they verify the verdict and output streams. `report.ts` retains default, requested, and disabled artifacts. The recovery and reusable-Action arrangements retain their command paths.
 
 Keep technical-only fixtures and assertions in `test/`; acceptance support must not import test modules. Shared arrangements may be reused by technical tests. Prefer a raw public report over cosmetic projections, and use independent logs, byte comparisons, or process observations when the product consequence needs them. Never return an opaque scenario verdict or compute the expected policy answer.
 
