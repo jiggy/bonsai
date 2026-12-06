@@ -154,7 +154,7 @@ The root owns the reusable `action.yml` manifest, package metadata, runtime depe
 - [src/AGENTS.md](src/AGENTS.md): CLI, analysis, policy evaluation, and evidence workers
 - [features/AGENTS.md](features/AGENTS.md): executable contracts for Bonsai’s own observable behavior
 - [test/AGENTS.md](test/AGENTS.md): behavioral and CLI tests, skill reference synchronization, native comparisons, and benchmark tooling
-- [docs/AGENTS.md](docs/AGENTS.md): design, adoption, agent workflow, roadmap, and CLI reference
+- [docs/AGENTS.md](docs/AGENTS.md): product direction and use cases, design, adoption, agent workflow, roadmap, and CLI reference
 - [examples/AGENTS.md](examples/AGENTS.md): executable checkout fixture
 - [skills/AGENTS.md](skills/AGENTS.md): distributed Bonsai skill and generated reference editing rule
 - [.agents/skills/AGENTS.md](.agents/skills/AGENTS.md): installed CLI design and review skills

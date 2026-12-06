@@ -6,6 +6,9 @@ implementation that fulfills them. Use TDD's red/green/refactor discipline to
 implement those rules. Executable Gherkin and failing assertions support that
 work; they do not establish that a specification describes the right behavior.
 
+For Bonsai itself, [the product use cases](product.md) explain the maintainer
+jobs and decisions behind the executable contracts.
+
 ## Discover the rule before choosing the test
 
 Start with the requester’s goal and existing product language. Identify who

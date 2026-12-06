@@ -2,17 +2,29 @@
 
 Deliver required product behavior within the project's retained-code allowance. Start from the user's complete outcome and use measured changes to earn headroom.
 
-## 1. Choose the complete delivery slice
+## 1. Establish product intent
 
-Discover whose problem is being solved, the situation that triggers it, and the result they need to inspect or use. Describe the journey from their request to that result before choosing components, selectors or infrastructure. A short outline or existing feature prose is sufficient; do not create another planning system.
+Identify whose job the change serves, when the need arises, and what you have observed or still assume about it. Check existing promises, obligations, and what the user has authorized. Describe the simplest complete journey from request to useful result and what can be removed or replaced while preserving it. A work item or existing feature prose can hold these decisions. For a project example, see [Bonsai's product intent](product.md).
 
-Choose the smallest useful end-to-end slice of that journey. Agree on examples of successful delivery and important unsuccessful outcomes whose meaning survives a replacement implementation. Identify the real application boundary, outside-world arrangements and observable deliverables. A collection of individually passing helpers is not a completed slice.
+Use ordinary review and fresh verification for bug fixes, code replacement, and stronger examples within an existing promise. When the change materially adds, changes, or withdraws a promise, get one human scope decision covering all affected observations. An existing decision suffices when it covers the proposed scope.
 
-Work from that acceptance example down through only the missing behavior. Keep domain work real; fixtures may arrange unavailable outside systems, not return the finished deliverable or expected verdict. Introduce lower-level contracts and technical tests as the slice exposes a concrete need. Defer generic platforms, speculative abstractions and broad migrations that do not help deliver the current outcome.
+Product evidence comes from observed use or outcomes in the relevant context. A commitment records what stakeholders have agreed to provide. Fresh implementation evidence shows how the candidate performed against its required checks.
 
-Inspect the assembled result before expanding. When a stage fails, repair the smallest responsible boundary while preserving compatible completed work, then exercise the journey again. Do not let locally green checks replace the still-failing user outcome. Expand to another slice after the current one delivers, or explicitly revise its scope with the stakeholder.
+### Bound experiments and review commitments
 
-**Done:** the next useful delivery, its acceptance observations and its unresolved gap are clear; component work follows from that gap. For a behavior-preserving cleanup, identify the existing journey being protected instead of inventing a new promise.
+For an experiment, state the assumption and agree on who may use it, what it may affect, and when or on what result you will review it. When one bet depends on another, state which result it needs and sequence the decisions accordingly. Let the team choose how many independent bets to run.
+
+At review, use evidence from that scope to decide whether to revise the experiment, stop it, or deliberately make a promise with agreed boundaries. Keep the findings and their limitations after the experiment ends. Keep stable commitments while they serve the job and meet obligations. Revisit them when use, obligations, or support costs warrant it. A review condition prompts a decision. Promised behavior stays owed until an authorized change takes effect.
+
+A decision to keep a promise can leave its implementation intact. Leave mature components in place while they reliably fulfill their obligations and remain understandable and replaceable. Harden or replace them when a concrete need or maintenance burden warrants it.
+
+For retirement or migration, identify affected users, data, and dependencies. Verify the transition and preserve behavior and checks that are still owed. Remove obsolete code and exclusive support only after checking what the remaining journeys need.
+
+### Choose the complete delivery slice
+
+Choose the smallest system that completes the agreed journey and keep independently changing parts replaceable. Agree on examples of successful delivery and important rejection or recovery cases whose meaning survives a replacement implementation. Identify the real application boundary, outside-world arrangements, and observable deliverables.
+
+Work from that acceptance example through the missing behavior. Use fixtures to arrange unavailable outside systems and run the real application to produce and observe the outcome. Let the slice expose the need for lower-level contracts and technical tests. Inspect the assembled result before expanding. When a stage fails, repair the smallest responsible boundary and exercise the whole journey again.
 
 ## 2. Establish the gate
 
@@ -48,7 +60,7 @@ For new or changed behavior, write or reuse the acceptance example before implem
 
 When specifying behavior that already works, establish a green control and use an isolated, reversible product fault or rejection probe to show that the intended observation detects the violation. Restore and rerun the control. Report this as retrospective coverage rather than claiming a spec-first failure. Fault sensitivity establishes detection of that fault, not BDD quality. Fixtures arrange, execute, and observe domain facts; they must not calculate expected verdicts or manufacture passed checks.
 
-Keep implementation identities, incidental report layout, compiler diagnostics, protocol details, and performance proofs in technical tests. A public compatibility promise can warrant a product feature, but field visibility alone cannot. Preserve product promises and technical regression assertions during migration: record the tests receiving moved assertions and run them. Do not simply delete checks or retain technical features for headroom. Removing a product promise requires an authorized scope change.
+Keep implementation identities, incidental report layout, compiler diagnostics, protocol details, and performance proofs in technical tests. A public compatibility promise can warrant a product feature. Preserve product promises and technical regression assertions during migration. Record the tests receiving moved assertions and run them.
 
 Bonsai counts every maintained `.feature` file, including one placed under `test/`. Keep technical cases in test-source data or disposable generated projects rather than moving them to another maintained `.feature` path. The technical tests and support themselves remain charged.
 
@@ -64,7 +76,9 @@ Keep independent concerns independently replaceable. Give components explicit in
 
 Retain code through contract ancestry. Before adding an abstraction, inspect the existing dependency path for a smaller extension. For an unnecessary layer, rewire its callers, preserve meaningful assertions, and remove the obsolete code and exclusive support together.
 
-Reviewed product observations supply one global allowance. The checker currently counts literal action names paired with normalized selectors; it cannot identify semantic equivalence or distinguish product promises from technical proof artifacts. Audit every added pair against its stakeholder rule. Test counts, fixture names, and aliases do not qualify as new capabilities; there is no second allowance ledger. Every product observation remains required. Technical tests grant no product scope and cannot justify otherwise unrooted production code. Ancestry is structural, not proof of behavioral completeness.
+The checker counts literal action names paired with normalized selectors. Review each added pair for its stakeholder rule and authorized scope. The proposed eligibility rule counts each authorized action–observation pair once in the same global surface. The current gate leaves authorization to human review. See [BDD](bdd.md#review-what-earns-allowance) and the [roadmap for possible enforcement](roadmap.md#connect-product-intent-to-contract-review).
+
+Every required observation still needs fresh verification, including when its pair is shared. Technical tests grant no product scope and cannot justify otherwise unrooted production code. Inspect ancestry as a structural connection and use verification to establish observed behavior.
 
 Keep the governing inventory and policy intact while implementing ordinary features or compaction. Treat a requested rule change as an explicit policy change, with its effect reported separately. Never manufacture external promises or remove required assertions to obtain a pass.
 
@@ -92,8 +106,12 @@ Substitute an actual reported component or file. `explain` performs static analy
 
 If the remaining blocker requires a new adapter, a product decision, or a policy decision outside the task's authority, report the exact gap and the decision needed. Keep rejection and incompleteness visible until resolved.
 
+### Verify parallel work together
+
+When work runs in parallel, one steward coordinates intent and resolves conflicts across changes. Treat cost estimates as advisory. Everyone works under one global ceiling without agent or feature quotas or reservations. Shared code counts once at its full retained cost. The steward runs the same gate on the exact integrated candidate and uses that result for acceptance.
+
 ## 6. Report the result
 
-Report the final verdict, retained size versus ceiling, measured change from the baseline, required checks passed, and other project checks run. State unresolved violations and unsupported scope explicitly. Exit **0** means pass, **1** reject, and **2** incomplete or invalid input; only a fresh pass supports claiming the gate passed.
+Report the final verdict, retained size versus ceiling, measured change from the baseline, required checks passed, and other project checks run. State unresolved violations and unsupported scope explicitly. When scope changes or an experiment is reviewed, record the product evidence and resulting decision alongside the verification results. Exit **0** means pass, **1** reject, and **2** incomplete or invalid input. Claim a pass only with fresh evidence for the final candidate.
 
 Unit-test ancestry remains a static association. Preserve the project's required suites. For releases with supporting runners, read [supporting verification](verification.md) and configure its concrete Vitest JSON, Cucumber Messages, or Stryker JSON adapter; coverage and mutation floors remain explicit policy requirements. Missing, stale, skipped, failed, or insufficient required results block acceptance and earn no allowance. Regenerate old evidence when its schema or execution context changes. Checker/toolchain content identities bind local facts; they do not authenticate hostile execution. Trusted merge enforcement still requires a separate protected deployment.

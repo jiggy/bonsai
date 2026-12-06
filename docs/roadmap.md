@@ -96,3 +96,24 @@ Done when a candidate cannot alter its own acceptance rules or bypass combined-t
 ## 4. Expand only from concrete demand
 
 Choose the next framework adapter from a real consuming project: HTTP route registration, queue handlers, dependency injection, or another language. Preserve one generated registry and one evaluator. Avoid feature budget ledgers, confidence scores, and semantic uniqueness scoring.
+
+## Connect product intent to contract review
+
+Start with Bonsai's [review pilot](product.md#review-pilot). Use the existing
+review process to see whether links from jobs and commitments to contracts help
+maintainers make better scope decisions at a reasonable cost. If the links prove
+useful and worth maintaining, try a read-only trace in `bonsai explain` that
+reports available links and missing targets. The current gate derives its
+allowance from compiled action–selector pairs.
+
+Before enforcing authorization, establish a reviewed baseline of existing
+promises and a protected review path for material scope changes. Exercise removal
+of a required observation with an unchanged pair, retirement where another
+commitment still needs the shared behavior, an ordinary behavior-preserving
+move, and a combined merge that exceeds the ceiling. Apply the existing ceiling
+formula once to the union of authorized pairs from continuing commitments and
+bounded experiments or migrations. Preserve verification of every required
+obligation. A missing link or overdue review calls for a decision while live
+obligations stay in force. Measure all retained implementation at full cost
+through graduation, replacement, and withdrawal. Let the pilot inform whether a
+machine check is worth adding and what review evidence it needs.

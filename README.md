@@ -6,6 +6,8 @@
 
 Bonsai gives a codebase a finite space to grow. Executable product contracts earn a global allowance; retained code consumes it. Code without contract ancestry blocks acceptance, even when its own unit test imports it.
 
+Read [Bonsai's product direction and use cases](docs/product.md) for the maintainer jobs behind its own executable contracts and the pilot for reviewing changes to those promises.
+
 This is an initial working prototype for **TypeScript, a bounded native Python slice, and experimental standalone Rust bindings**. It includes contract compilation and execution, symbol-level analysis, a generated retention graph, a pure policy evaluator, and a CLI. It includes a reusable [GitHub Action](docs/github-action.md) for PR allowance checks. It does not yet provide a hostile-code sandbox, independently published admission service, or general framework support.
 
 The [landing page](https://jiggy.github.io/bonsai/) is maintained in [`website/`](website/README.md) and published to GitHub Pages by the Website Actions workflow after changes merge into `main`.
