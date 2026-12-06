@@ -14,6 +14,7 @@ type ProjectInput = {
   computedImport?: boolean
   observeApplicationLoad?: boolean
   intentTag?: string
+  staleIntent?: boolean
   bet?: { hypothesis: string; review: string; reviewBy: string }
   engine?: 'rust'
   missingNative?: boolean
@@ -95,7 +96,15 @@ function project(input: ProjectInput = {}) {
           '    Then response "status" equals "<status>"',
           '    Examples:',
           '      | quantity | status |',
-          ...rows,
+          ...(input.staleIntent
+            ? [
+                rows[0]!,
+                '  @intent:legacy-checkout',
+                '    Examples:',
+                '      | quantity | status |',
+                ...rows.slice(1),
+              ]
+            : rows),
           '',
         ].join('\n'),
   )
@@ -197,11 +206,12 @@ export function observedRequirements(checks: Requirement[]) {
 }
 
 export function explainComponent(
-  input: { target?: string } & Pick<ProjectInput, 'intentTag' | 'bet'>,
+  input: { target?: string } & Pick<ProjectInput, 'intentTag' | 'staleIntent' | 'bet'>,
 ) {
   const { root, marker, applicationMarker } = project({
     observeApplicationLoad: true,
     intentTag: input.intentTag,
+    staleIntent: input.staleIntent,
     bet: input.bet,
   })
   try {

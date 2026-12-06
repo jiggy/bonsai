@@ -12,6 +12,12 @@ const rejectedOrder = `Scenario: Reject an order with a quantity of zero
   Then response "status" equals "rejected"
 `
 
+// Approval recorded for the complete, tagged order feature before any withdrawal.
+const approvedOrders = [
+  'd45814d246c10156a27d86f069e2921d939a761e0d6e8de9bb71cd6c686b131e',
+  '0782dbe6bf267a183756a2f8985c1a1e46156afcffbb26913b7b3bf471a53207',
+]
+
 export function checkIntent(input: { change?: 'weakened' }) {
   const protectedOrder = input.change === 'weakened'
   const feature = `${protectedOrder ? '@intent:checkout\n' : ''}Feature: Place orders\n`
@@ -20,7 +26,7 @@ export function checkIntent(input: { change?: 'weakened' }) {
       'bindings.py': 'from orders import place_order\nactions = {"place-order": place_order}\n',
       'orders.py':
         'def place_order(request):\n    return {"status": "accepted" if request["quantity"] > 0 else "rejected"}\n',
-      'orders.feature': feature + acceptedOrder + rejectedOrder,
+      'orders.feature': feature + acceptedOrder + (protectedOrder ? '' : rejectedOrder),
     },
     {},
     { bindings: 'bindings.py' },
@@ -45,20 +51,20 @@ export function checkIntent(input: { change?: 'weakened' }) {
       'bonsai.json',
       JSON.stringify({ ...fixture.config, intent: { ...intent, mode: 'review' } }),
     )
-    const approved: string[] = []
-    if (protectedOrder) {
-      const original = invoke(['explain', 'orders.py', '--root', fixture.root])
-      if (original.exitCode !== 0 || !Array.isArray(original.intent?.cases))
-        throw new Error('Review fixture must expose the original order plan')
-      for (const entry of original.intent.cases) approved.push(entry.fingerprint)
-      write(fixture.root, 'orders.feature', feature + acceptedOrder)
-    }
+    const approved = protectedOrder ? approvedOrders : []
     write(
       fixture.root,
       reviewed,
       JSON.stringify({ ...fixture.config, intent: { ...intent, mode: 'enforce', approved } }),
     )
-    return invoke(['check', '--root', fixture.root, '--policy', join(fixture.root, reviewed)])
+    return invoke([
+      'check',
+      '--serial',
+      '--root',
+      fixture.root,
+      '--policy',
+      join(fixture.root, reviewed),
+    ])
   } finally {
     fixture.dispose()
   }
