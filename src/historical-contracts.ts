@@ -32,8 +32,7 @@ export async function collectHistoricalContracts(
     const mode = entries.get(file)
     if (!mode) throw new InventoryError(file)
     if (mode === '040000') {
-      if (!excluded(file, true))
-        for (const child of children.get(file + '/') ?? []) walk(child)
+      if (!excluded(file, true)) for (const child of children.get(file + '/') ?? []) walk(child)
     } else {
       if (mode !== '100644' && mode !== '100755')
         throw new Error(`Maintained path must be a regular file: ${file}`)
