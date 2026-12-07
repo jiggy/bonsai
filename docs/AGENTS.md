@@ -6,7 +6,9 @@ Explain Bonsai’s product purpose, supported behavior, and limits.
 
 GitHub Action adoption (`github-action.md`), design baseline, BDD workflow (`bdd.md`), roadmap, command reference, CLI review evidence (`check-ux-review.md`), native collector evaluation (`native-prototype.md`), performance profiling and native checker research (`performance.md`), and the distinction between executable behavior contracts and full self-budget acceptance.
 
-README's optional structural-policy section owns `control-depth-v1` counting and limit semantics. Keep configured enforcement distinct from additive source diagnostics and retained-token accounting; no default depth limit is implied.
+`usage.md` owns command behavior, configuration, contract and binding examples, and adapter limits. Its optional structural-policy section defines `control-depth-v1` counting and limit semantics. Keep configured enforcement distinct from additive source diagnostics and retained-token accounting.
+
+`maintainers.md` owns checkout verification, contribution terms, and the verified release archive workflow. Keep ordinary npm setup in the README and source-preview instructions in the maintainer guide.
 
 `product.md` owns Bonsai's purpose, audience, use cases, links to executable contracts, and product-intent pilot evidence. Distinguish the agent rehearsal from the maintainer comparison.
 `agent-workflow.md` owns the consuming agent's intent review, delivery, evolution, measurement, pruning, and acceptance workflow.

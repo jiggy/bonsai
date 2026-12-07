@@ -14,6 +14,7 @@ export const referenceSources: Record<string, string> = {
   'docs/adoption.md': 'adoption.md',
   'docs/bdd.md': 'bdd.md',
   'docs/cli.md': 'cli.md',
+  'docs/usage.md': 'usage.md',
   'docs/verification.md': 'verification.md',
   'docs/github-action.md': 'github-action.md',
   'docs/native-prototype.md': 'native-prototype.md',

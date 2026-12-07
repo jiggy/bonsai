@@ -54,7 +54,7 @@ test('production tarball runs through bunx with prebuilt dependencies and no Nod
 }, () => {
   assert.ok(
     !process.env.BONSAI_CHECKOUT_PUBLISHER?.startsWith('bun/'),
-    'Bun checkout publication omits bun.lock. Publish a verified tarball using README.md#publishing.',
+    'Bun checkout publication omits bun.lock. Publish a verified tarball using docs/maintainers.md#publishing.',
   )
   const root = mkdtempSync(join(tmpdir(), 'bonsai-package-'))
   const consumer = join(root, 'consumer')
