@@ -154,7 +154,7 @@ The root `bonsai.json` uses review-mode intent for representative self-hosted pr
 
 `bun run test:jig` is an explicit network-dependent compatibility check on a qualified Jig host. It installs pinned published Jig/Flow packages in disposable consumers and exercises reviewed route execution, stale approvals, and independent failed observations. Ordinary tests skip this host-dependent smoke; product checks never provision a host or approve Jig changes.
 
-Publish the verified npm-built tarball from the README workflow. The smoke verifies the archived lockfile and licensing bytes and installs the same archive with Bun in a fresh consumer and cache. `prepublishOnly` rejects Bun checkout publication and checks npm checkout publication. Prebuilt tarball publication and `--ignore-scripts` bypass lifecycle checks and need explicit validation.
+Publish the verified npm-built tarball from the [maintainer guide](docs/maintainers.md#publishing). The smoke verifies the archived lockfile and licensing bytes and installs the same archive with Bun in a fresh consumer and cache. `prepublishOnly` rejects Bun checkout publication and checks npm checkout publication. Prebuilt tarball publication and `--ignore-scripts` bypass lifecycle checks and need explicit validation.
 
 - [src/AGENTS.md](src/AGENTS.md): CLI, analysis, policy evaluation, and evidence workers
 - [features/AGENTS.md](features/AGENTS.md): executable contracts for Bonsai’s own observable behavior

@@ -42,7 +42,7 @@ Locate the project's agent instructions, `bonsai.json`, executable bindings, and
 
 For first-time adoption, read [Set up a project](adoption.md). Finish that branch with a passing baseline and a demonstrated rejection before returning here.
 
-Check the installed version with `bonsai version` and `bonsai --help`. Use the [supported scope](README.md#limits-and-next-steps) and [Python adapter](README.md#native-python-projects) to select a supported boundary. TypeScript uses named handlers; `.py` bindings select the bounded native Python adapter. The Rust TypeScript backend does not imply support for authored Rust. `check` executes application code; use the project's approved execution environment.
+Check the installed version with `bonsai version` and `bonsai --help`. Use the [supported scope](usage.md#limits-and-next-steps) and [Python adapter](usage.md#native-python-projects) to select a supported boundary. TypeScript uses named handlers; `.py` bindings select the bounded native Python adapter. The Rust TypeScript backend does not imply support for authored Rust. `check` executes application code; use the project's approved execution environment.
 
 **Done:** you can name the exact command, inventory, and policy governing this change. Record any gap between the requested project scope and what the adapter can analyze.
 

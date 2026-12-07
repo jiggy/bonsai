@@ -4,7 +4,7 @@ Bonsai helps teams keep the behavior they promise while limiting the code they
 have to maintain. Its initial audience is repository maintainers who decide what
 a project supports and developers who change it, including those working with
 coding agents. The CLI and GitHub Action bring the same contract and allowance
-checks into the team's Git workflow. [Design](design.md) · [Supported scope](../README.md#limits-and-next-steps)
+checks into the team's Git workflow. [Design](design.md) · [Supported scope](usage.md#limits-and-next-steps)
 
 Use the executable obligations to evaluate replacements and keep the code
 understandable at the level where a maintainer needs to change it. Make only the

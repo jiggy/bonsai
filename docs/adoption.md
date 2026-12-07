@@ -4,13 +4,13 @@ Use this guide when the project has no established Bonsai gate. First choose a u
 
 ## 1. Check applicability
 
-Inspect the consuming project's language, module resolution, product entry points, and verification commands. Read the [adapter limits](../README.md#limits-and-next-steps) before deciding the scope of adoption.
+Inspect the consuming project's language, module resolution, product entry points, and verification commands. Read the [adapter limits](usage.md#limits-and-next-steps) before deciding the scope of adoption.
 
-TypeScript uses named handlers and a literal exported `actions` registry. [Native Python projects](../README.md#native-python-projects) use `.py` bindings with a literal `actions` dictionary and installed CPython within the documented version range. That adapter supports a bounded standard-library slice, not third-party Python frameworks or mixed-language applications. Bun remains the CLI runtime.
+TypeScript uses named handlers and a literal exported `actions` registry. [Native Python projects](usage.md#native-python-projects) use `.py` bindings with a literal `actions` dictionary and installed CPython within the documented version range. That adapter supports a bounded standard-library slice, not third-party Python frameworks or mixed-language applications. Bun remains the CLI runtime.
 
 For HTTP routing, queues, dependency injection, side-effect registrations, general assets, or another language, identify the missing connection explicitly. Authored Rust is not supported by the production adapter. An in-process pilot can cover a real supported behavior, provided its report states that limited scope.
 
-For a handler launching a Bun/Node child, read the [fixed child entry-point syntax](../README.md#fixed-child-entry-points). Literal module-relative URLs and immutable path aliases can
+For a handler launching a Bun/Node child, read the [fixed child entry-point syntax](usage.md#fixed-child-entry-points). Literal module-relative URLs and immutable path aliases can
 connect maintained TypeScript startup code without retaining unused exports.
 Computed paths, shells, and arbitrary wrappers still need tracing support. Do not
 add contracts merely to hide an unsupported connection.
@@ -36,7 +36,7 @@ TypeScript analysis uses the Rust TypeScript backend. Existing `--engine rust` c
 
 ## 3. Define the maintained inventory
 
-Run `bonsai init` to create `bonsai.json` without writing the schema by hand. It discovers maintained paths, reuses conventional registries and contracts, and creates commented starters when absent. Existing files are preserved and project code never runs. The result lists exclusions and draft settings. Use the [configuration guide](../README.md#configuration-and-environment) and `bonsai config show` to inspect them. Include production code, contracts, bindings, relevant tests, fixtures, and maintained configuration within the declared adoption scope.
+Run `bonsai init` to create `bonsai.json` without writing the schema by hand. It discovers maintained paths, reuses conventional registries and contracts, and creates commented starters when absent. Existing files are preserved and project code never runs. The result lists exclusions and draft settings. Use the [configuration guide](usage.md#configuration-and-environment) and `bonsai config show` to inspect them. Include production code, contracts, bindings, relevant tests, fixtures, and maintained configuration within the declared adoption scope.
 
 Compare the inventory against the actual tree. Every scoped maintained artifact must be accounted for; local dependencies must be included. Identify generated outputs and external dependencies deliberately. Rooting a symbol does not erase its file's retained cost, and excluding a troublesome directory narrows the gate's guarantee.
 
@@ -53,9 +53,9 @@ For releases with supporting runners, use [supporting verification](verification
 
 ## 4. Connect one real behavior
 
-Use the [contract and TypeScript binding example](../README.md#describe-behavior-once), or the [Python binding example](../README.md#native-python-projects), as the syntax reference. Adapt the example to a real product behavior and its actual named handler.
+Use the [contract and TypeScript binding example](usage.md#describe-behavior-once), or the [Python binding example](usage.md#native-python-projects), as the syntax reference. Adapt the example to a real product behavior and its actual named handler.
 
-The literal `actions` registry serves both static resolution and runtime execution. Keep action identifiers and response selectors explicit. Put cases and expected outcomes in `.feature` files; Bonsai expands each example and owns the response assertions. Check the [supported grammar](../README.md#describe-behavior-once) before introducing other Gherkin forms.
+The literal `actions` registry serves both static resolution and runtime execution. Keep action identifiers and response selectors explicit. Put cases and expected outcomes in `.feature` files; Bonsai expands each example and owns the response assertions. Check the [supported grammar](usage.md#describe-behavior-once) before introducing other Gherkin forms.
 
 Start with the complete useful journey: for example, a buyer places an available order and receives the correct items and payable total in a usable order record. Connect acceptance to the real handler and inspect that result before building ancillary validation infrastructure. Then add examples for boundaries that matter to the buyer. The following syntax example covers only the quantity rule; it supplements, rather than replaces, the successful order journey:
 

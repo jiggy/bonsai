@@ -293,7 +293,7 @@ aliases as different engines. See [native scope and commands](native-prototype.m
 
 ## Deliberate gaps
 
-The original design calls for broader evidence and trusted CI integration than this first adapter provides. The README documents the executable scope precisely. Keep unsupported capabilities incomplete or explicitly outside the configured deployment scope; do not manufacture passing coverage, mutation, unit-runner, or framework evidence.
+The original design calls for broader evidence and trusted CI integration than this first adapter provides. The [usage guide](usage.md#limits-and-next-steps) documents the executable scope. Keep unsupported capabilities incomplete or explicitly outside the configured deployment scope; do not manufacture passing coverage, mutation, unit-runner, or framework evidence.
 
 A policy change is an explicit change to the rules. Loading base policy is useful but does not make a candidate-controlled executable trustworthy. A production merge gate must obtain its checker and effective policy independently, review scope and inventory changes, and run candidate code in suitable isolation.
 
