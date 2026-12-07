@@ -4,6 +4,15 @@ Feature: Earn one global allowance from observable product surface
   These examples start with 1000 tokens for up to two action-observation pairs,
   add 500 tokens per surface doubling, and stop at a hard limit of 1800 tokens.
 
+  Scenario: A shared action registry can sit outside the product budget
+    The team budgets its application and operations folders together. A root
+    registry imports a maintained handler, and its documentation would exceed
+    the allowance if the registry were charged.
+    When I invoke "check" with {"fixture": "accounting", "case": "external-registry"}
+    Then response "exitCode" equals 0
+    And response "decision.status" equals "pass"
+    And response "invocationCount" equals 1
+
   Scenario: Allowance grows per surface doubling and stops at the hard limit
     The maintainer compares applications with two, three, four, and eight required fields.
     Each application is checked independently under the same reviewed policy.

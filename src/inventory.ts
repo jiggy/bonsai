@@ -46,9 +46,21 @@ export function inventory(root: string, paths: string[], exclude: string[] = [])
   return [...found].sort()
 }
 
+/** The binding is an explicit verification input, even when it carries no retained cost. */
+export function withBinding(files: string[], binding: string): string[] {
+  return files.includes(binding) ? files : [...files, binding].sort()
+}
+
 export function fingerprint(root: string, files: string[], config: Config): string {
+  const inputs = withBinding(files, config.bindings)
+  if (inputs !== files) {
+    if (!/\.[cm]?ts$/.test(config.bindings))
+      throw new Error('Non-TypeScript bindings must be in maintained inventory')
+    if (!inventory(root, [config.bindings], config.exclude).includes(config.bindings))
+      throw new Error(`Binding must be a regular, non-excluded project file: ${config.bindings}`)
+  }
   const hash = createHash('sha256').update('bonsai-snapshot-v2\0').update(JSON.stringify(config))
-  for (const file of files)
+  for (const file of inputs)
     hash.update('\0' + file + '\0').update(readFileSync(resolve(root, file)))
   // Dependency resolution inputs remain evidence inputs even when not retained inventory.
   for (const file of [

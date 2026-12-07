@@ -6,6 +6,7 @@ import { validJigRouteFacts } from './jig-evidence.ts'
 import type { Timer } from './timing.ts'
 import { requestNativeSession, SessionInterrupted, spawnNativeWorker } from './native-session.ts'
 import { nativeBinary, nativeRepair, NativeInstallError } from './native-install.ts'
+import { withBinding } from './inventory.ts'
 
 type Collection = {
   source: Source
@@ -276,11 +277,12 @@ async function nativeSource(
     throw error
   }
   const request = JSON.stringify({ protocol: 2, root, files, bindings, cwd: process.cwd() })
+  const inputs = withBinding(files, bindings)
   try {
     const shared = await requestNativeSession(request, signal, timeoutMs, (output) => {
-      response(output, files, bindings)
+      response(output, inputs, bindings)
     })
-    if (shared !== undefined) return response(shared, files, bindings)
+    if (shared !== undefined) return response(shared, inputs, bindings)
   } catch (error) {
     if (error instanceof CollectorError) throw error
     if (error instanceof SessionInterrupted) throw new CollectorInterrupted(error.message)
@@ -342,7 +344,7 @@ async function nativeSource(
       if (failure) reject(failure)
       else {
         try {
-          resolveResult(response(Buffer.concat(output).toString('utf8'), files, bindings))
+          resolveResult(response(Buffer.concat(output).toString('utf8'), inputs, bindings))
         } catch (error) {
           reject(error)
         }

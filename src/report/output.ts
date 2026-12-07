@@ -83,6 +83,8 @@ export function resolveReportDestination(root: string, config: Config, value: st
               `HTML report overlaps maintained input: ${value}; choose an excluded generated-output directory`,
             )
         }
+      if (real === canonical(resolve(root, config.bindings)))
+        throw new Error(`HTML report overlaps project input: ${value}`)
     }
   }
   validate(destination)

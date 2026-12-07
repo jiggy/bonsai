@@ -7,8 +7,6 @@ import type { Config } from './model.ts'
 /** Internal execution boundary: load only the measured registry of this project snapshot. */
 export function projectBindingTarget(root: string, config: Config, expectedFingerprint: string) {
   const files = inventory(root, config.maintained, config.exclude)
-  if (!files.includes(config.bindings))
-    throw new Error('The binding file must be in maintained inventory')
   if (fingerprint(root, files, config) !== expectedFingerprint)
     throw new Error('Maintained files changed before binding import')
   const file = realpathSync(resolve(root, config.bindings))

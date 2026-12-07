@@ -1,10 +1,13 @@
 import { readFileSync, realpathSync, rmSync, rmdirSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { createRequire } from 'node:module'
 import { createInterface } from 'node:readline'
 import { measureSource, collectSourceGraph } from './source.ts'
 import { createTsrsProgram } from './tsrs-adapter.ts'
 import { Timer } from './timing.ts'
+import ts from 'typescript'
+import { withBinding } from './inventory.ts'
+import { isDeclarativeRegistry, registryScopeProblem } from './binding-registry.ts'
 
 type Request = { protocol: 2; root: string; files: string[]; bindings: string; cwd: string }
 
@@ -19,18 +22,20 @@ async function analyze(request: Request) {
     if (request.protocol !== 2) throw new Error('Unsupported native semantic protocol')
     const root = realpathSync(request.root)
     timer.start('measurement')
-    const source = measureSource(root, request.files)
-    const adapter = await createTsrsProgram(
-      root,
-      request.files,
-      request.cwd,
-      timer,
-      cancellation.signal,
-    )
+    const inputs = withBinding(request.files, request.bindings)
+    const source = measureSource(root, inputs)
+    const adapter = await createTsrsProgram(root, inputs, request.cwd, timer, cancellation.signal)
     try {
       source.problems.push(...adapter.problems)
-      if (adapter.program)
-        collectSourceGraph(root, request.files, request.bindings, source, adapter.program)
+      if (adapter.program) {
+        collectSourceGraph(root, inputs, request.bindings, source, adapter.program)
+        if (inputs !== request.files) {
+          const registry = adapter.program.getSourceFile(resolve(root, request.bindings))
+          if (registry && isDeclarativeRegistry(ts, registry))
+            source.files.find((file) => file.file === request.bindings)!.tokens = 0
+          else source.problems.push(registryScopeProblem)
+        }
+      }
       adapter.graphTimer?.finish()
       timer.finish(adapter.program ? 'completed' : 'interrupted')
     } finally {
