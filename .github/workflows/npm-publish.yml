@@ -1,0 +1,191 @@
+name: Publish Bonsai to npm
+
+on:
+  workflow_run:
+    workflows: [CI]
+    branches: [main]
+    types: [completed]
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: bonsai-npm-publication
+  cancel-in-progress: false
+
+env:
+  CI_RUN_ID: ${{ github.event.workflow_run.id }}
+  CI_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+  SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
+  ARCHIVE_NAME: bonsai-npm-${{ github.event.workflow_run.head_sha }}-r${{ github.event.workflow_run.id }}-a${{ github.event.workflow_run.run_attempt }}
+  REGISTRY_PACKAGE: https://registry.npmjs.org/@jigging%2fbonsai
+
+jobs:
+  qualify:
+    if: >-
+      github.repository == 'jiggy/bonsai' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      version: ${{ steps.archive.outputs.version }}
+      integrity: ${{ steps.archive.outputs.integrity }}
+    steps:
+      - name: Confirm the current main push passed CI
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [ "$current" != "$SOURCE_SHA" ]; then
+            echo 'A newer main commit owns the next release.'
+            exit 0
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CI_RUN_ID" |
+            jq -e --arg sha "$SOURCE_SHA" --arg attempt "$CI_ATTEMPT" '
+              .path == ".github/workflows/ci.yml" and .event == "push" and
+              .head_branch == "main" and .head_sha == $sha and .conclusion == "success" and
+              (.run_attempt | tostring) == $attempt
+            ' >/dev/null
+          echo 'current=true' >> "$GITHUB_OUTPUT"
+      - name: Download the tested archive from that CI attempt
+        if: steps.source.outputs.current == 'true'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ github.event.workflow_run.id }}
+          name: ${{ env.ARCHIVE_NAME }}
+          path: ${{ runner.temp }}/npm-archive
+      - name: Check that the archive has a new version
+        if: steps.source.outputs.current == 'true'
+        id: archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          archive="$RUNNER_TEMP/npm-archive/bonsai.tgz"
+          version=$(tar -xOf "$archive" package/package.json | jq -er '
+            select(.name == "@jigging/bonsai") | .version |
+            select(test("^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?(\\+[0-9A-Za-z.-]+)?$"))
+          ')
+          status=$(curl --silent --show-error --max-time 15 --output /dev/null --write-out '%{http_code}' \
+            "$REGISTRY_PACKAGE/$version")
+          case "$status" in
+            200) echo "Bonsai $version already exists on npm."; exit 0 ;;
+            404) ;;
+            *) echo "::error::npm version lookup failed with HTTP $status"; exit 1 ;;
+          esac
+          tags=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v$version")
+          if jq -e --arg ref "refs/tags/v$version" 'any(.[]; .ref == $ref)' <<< "$tags" >/dev/null; then
+            echo "::error::Git tag v$version already exists. Review the release record before publishing."
+            exit 1
+          fi
+          integrity="sha512-$(openssl dgst -sha512 -binary "$archive" | openssl base64 -A)"
+          printf 'version=%s\nintegrity=%s\n' "$version" "$integrity" >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: qualify
+    if: needs.qualify.outputs.version != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: npm
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+    outputs:
+      uploaded: ${{ steps.publication.outputs.uploaded }}
+    steps:
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ github.event.workflow_run.id }}
+          name: ${{ env.ARCHIVE_NAME }}
+          path: ${{ runner.temp }}/npm-archive
+      - name: Publish the verified archive
+        id: publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_INTEGRITY: ${{ needs.qualify.outputs.integrity }}
+        run: |
+          npm install --global --ignore-scripts npm@11.6.2
+          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [ "$current" != "$SOURCE_SHA" ]; then
+            echo 'Main advanced while this run was queued.'
+            exit 0
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CI_RUN_ID" |
+            jq -e --arg attempt "$CI_ATTEMPT" '
+              .conclusion == "success" and (.run_attempt | tostring) == $attempt
+            ' >/dev/null
+          archive="$RUNNER_TEMP/npm-archive/bonsai.tgz"
+          integrity="sha512-$(openssl dgst -sha512 -binary "$archive" | openssl base64 -A)"
+          if [ "$integrity" != "$EXPECTED_INTEGRITY" ]; then
+            echo '::error::Downloaded archive does not match the verified package'
+            exit 1
+          fi
+          npm publish "$archive" --ignore-scripts --access public --tag latest --registry https://registry.npmjs.org/
+          echo 'uploaded=true' >> "$GITHUB_OUTPUT"
+
+  record:
+    needs: [qualify, publish]
+    if: needs.publish.outputs.uploaded == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Record the published version and its exact source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.qualify.outputs.version }}
+          EXPECTED_INTEGRITY: ${{ needs.qualify.outputs.integrity }}
+        run: |
+          published=""
+          for _ in 1 2 3 4 5; do
+            manifest=$(curl --silent --show-error --fail --max-time 10 \
+              --header 'Cache-Control: no-cache' "$REGISTRY_PACKAGE") || manifest=""
+            if published=$(jq -er --arg version "$VERSION" --arg integrity "$EXPECTED_INTEGRITY" '
+              select(.versions[$version].dist.integrity == $integrity) |
+              .time[$version] | select(type == "string" and endswith("Z"))
+            ' <<< "$manifest"); then
+              break
+            fi
+            sleep 3
+          done
+          if [ -z "$published" ]; then
+            echo '::error::The registry did not confirm the published archive and timestamp'
+            exit 1
+          fi
+          tag="v$VERSION"
+          ref="refs/tags/$tag"
+          tags=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$tag")
+          existing=$(jq -r --arg ref "$ref" '.[] | select(.ref == $ref) | .object.sha' <<< "$tags")
+          if [ -z "$existing" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="$ref" -f sha="$SOURCE_SHA" >/dev/null
+          elif [ "$existing" != "$SOURCE_SHA" ]; then
+            echo "::error::$tag belongs to a different source commit"
+            exit 1
+          fi
+          release_args=()
+          if [[ "${VERSION%%+*}" == *-* ]]; then release_args+=(--prerelease); fi
+          printf '%s\n' \
+            "npm package: https://www.npmjs.com/package/@jigging/bonsai/v/$VERSION" \
+            "Source commit: $SOURCE_SHA" \
+            "First npm publication (UTC): $published" \
+            "Archive integrity: $EXPECTED_INTEGRITY" \
+            "CI: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$CI_RUN_ID" |
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag \
+              --title "Bonsai $VERSION" "${release_args[@]}" --notes-file -

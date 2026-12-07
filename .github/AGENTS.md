@@ -1,10 +1,10 @@
 # Purpose
 
-Guide pull request review, synchronize skill references, automate formatting, verify proposed changes, and publish the landing page.
+Guide pull request review, synchronize skill references, automate formatting, verify proposed changes, and publish the landing page and npm package.
 
 ## Ownership
 
-`pull_request_template.md`, `workflows/ci.yml`, `workflows/pages.yml`, `workflows/action.yml`, `workflows/standalone-rust.yml`, and the development-only `workflows/rust-backend.yml`.
+`pull_request_template.md`, `workflows/ci.yml`, `workflows/npm-publish.yml`, `workflows/pages.yml`, `workflows/action.yml`, `workflows/standalone-rust.yml`, and the development-only `workflows/rust-backend.yml`.
 
 `workflows/ci.yml` invokes the reference synchronizer owned by `test/` and publishes its generated patch with formatting changes.
 
@@ -38,6 +38,8 @@ Formatting covers Biome-managed files. Read-only validation installs the pinned 
 `native-platforms` runs installation regressions on `macos-15-intel` (darwin-x64) and `macos-15` (darwin-arm64), asserting Bun's actual platform and architecture. Intel builds the immutable upstream tsrs revision matching the pinned SDK with its optimized `ci` profile without LTO; Apple Silicon uses its published package. Both require a real explicit-override check with passing evidence, and Intel also exercises the actual unsupported packaged target. There is no authored Cargo crate. These jobs validate the same merge result and formatting commit as Linux. Formatting check reporting includes native-platform failures. Use the ordinary suite's isolated Bun runner and 30-second test timeout for these targeted regressions, including the multi-command check/explain case.
 
 `test:package` builds the release archive with npm and checks its lockfile and licensing records. Provision npm for packaging in the read-only validation job. The smoke downloads production dependencies into an isolated consumer and fresh Bun cache, disables install scripts, and runs `bunx` without Node, Cargo, or a native override on PATH. Run the package check after unit-test failures unless the job is cancelled so independent package failures remain visible. The ordinary test suite remains network-free.
+
+`ci.yml` supplies the exact tested tarball for a main push. `npm-publish.yml` accepts only a successful current main push of that workflow and downloads the archive from its exact run and attempt. Check the version and integrity before requesting npm OIDC. Recheck main, CI, and the archive after queueing. Publish without a candidate checkout or lifecycle scripts. Record the verified source commit, registry integrity, and first-publication time in the GitHub release. Keep registry publication and repository writes in separate jobs. See [npm release setup](../docs/releases.md).
 
 `runner-adapters` separately runs `test:runners` with Bun and Node 24 in a read-only job. Its disposable consumer installs pinned framework versions and verifies actual Vitest/Cucumber/Stryker reports, coverage, and skipped-work rejection. Preserve formatted-commit validation and include this job in the reported formatting-commit conclusion. The ordinary suite remains network-free.
 
