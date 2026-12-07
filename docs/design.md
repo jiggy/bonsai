@@ -194,8 +194,9 @@ by historical policies while the tools remain measured under `test/`.
 Literal dynamic imports resolve selected exports without retaining unused siblings.
 The internal binding-loader adapter recognizes only this checker's collector and
 target implementations, matching module contents and symbol linkage even in archived
-copies. Runtime validation checks inventory membership and the
-effective snapshot fingerprint before importing; acceptance requires the matching
+copies. A declarative TypeScript registry outside the retained inventory still
+appears in analysis and the snapshot fingerprint. Runtime validation checks the
+registry path and effective fingerprint before importing. Acceptance requires the matching
 adapter, binding path, and fingerprint receipt. The source boundary retains its
 location without granting registry-wide handler ancestry. Other computed imports
 remain incomplete.

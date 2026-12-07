@@ -2,7 +2,7 @@ import type { RustTools } from './rust-process.ts'
 import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { createRequire } from 'node:module'
-import { inventory, fingerprint } from './inventory.ts'
+import { inventory, fingerprint, withBinding } from './inventory.ts'
 import { buildSnapshot } from './retention.ts'
 import { runEvidence, verificationPlan } from './evidence.ts'
 import { validatePolicy } from './policy.ts'
@@ -98,16 +98,15 @@ export async function snapshot(
   try {
     timer.start('inventory')
     const files = inventory(root, config.maintained, config.exclude)
-    if (!files.includes(config.bindings))
-      throw new Error('The binding file must be in maintained inventory')
+    const inputs = withBinding(files, config.bindings)
     const maintained = config.runners?.length
-      ? new Set(files.map((file) => realpathSync(resolve(root, file))))
+      ? new Set(inputs.map((file) => realpathSync(resolve(root, file))))
       : undefined
     for (const runner of config.runners ?? []) {
       for (const output of [runner.report, runner.coverage?.report]) {
         if (
           output !== undefined &&
-          (files.includes(output) ||
+          (inputs.includes(output) ||
             (existsSync(resolve(root, output)) &&
               maintained!.has(realpathSync(resolve(root, output)))))
         )

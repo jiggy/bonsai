@@ -18,6 +18,7 @@ import { collectEvidence } from '../src/evidence.ts'
 import type { Config, Snapshot } from '../src/model.ts'
 import { evaluate } from '../src/policy.ts'
 import { snapshot } from '../src/project.ts'
+import { resolveReportDestination } from '../src/report/output.ts'
 import { fingerprint, inventory } from '../src/source.ts'
 import { analyzeSource } from './reference.ts'
 
@@ -90,7 +91,7 @@ test('the binding target loads only its measured registry and reports its snapsh
   }
 })
 
-test('unmeasured, escaped, symlinked, and stale binding targets stop before candidate execution', async () => {
+test('excluded, escaped, symlinked, and stale binding targets stop before candidate execution', async () => {
   const { root, marker, config, contracts, hash, dispose } = fixture()
   try {
     const identity = hash()
@@ -102,7 +103,7 @@ test('unmeasured, escaped, symlinked, and stale binding targets stop before cand
     ]) {
       await assert.rejects(
         collectEvidence(root, invalid, contracts, identity),
-        /inventory|escapes root/,
+        /Maintained path does not exist|escapes root|non-excluded project file|changed before binding import/,
       )
       assert.equal(existsSync(marker), false)
     }
@@ -121,6 +122,61 @@ test('unmeasured, escaped, symlinked, and stale binding targets stop before cand
       collectEvidence(root, config, contracts, identity),
       /changed before binding import/,
     )
+    assert.equal(existsSync(marker), false)
+  } finally {
+    dispose()
+  }
+})
+
+test('a shared registry contributes zero tokens and stays bound to verification evidence', async () => {
+  const { root, config, hash, dispose } = fixture()
+  try {
+    config.maintained = config.maintained.filter((file) => file !== config.bindings)
+    const candidate = await snapshot(root, config)
+    assert.equal(evaluate(undefined, candidate, config.policy).status, 'pass')
+    assert.equal(candidate.source.files.find((file) => file.file === config.bindings)?.tokens, 0)
+    assert.equal(candidate.evidence?.bindingImport?.fingerprint, candidate.fingerprint)
+    assert.throws(
+      () => resolveReportDestination(root, config, config.bindings),
+      /HTML report overlaps project input/,
+    )
+    const binding = join(root, config.bindings)
+    writeFileSync(binding, readFileSync(binding, 'utf8') + '// Updated registry description\n')
+    assert.notEqual(hash(), candidate.fingerprint)
+    assert.throws(
+      () => projectBindingTarget(root, config, candidate.fingerprint),
+      /changed before binding import/,
+    )
+  } finally {
+    dispose()
+  }
+})
+
+test('a shared registry cannot exempt application logic or an unmaintained handler', async () => {
+  const { root, marker, config, dispose } = fixture()
+  try {
+    config.maintained = config.maintained.filter((file) => file !== config.bindings)
+    const binding = join(root, config.bindings)
+    const registry = readFileSync(binding, 'utf8')
+    writeFileSync(binding, registry + 'export const extra = handle()\n')
+    const withLogic = await snapshot(root, config)
+    assert.equal(evaluate(undefined, withLogic, config.policy).status, 'incomplete')
+    assert.ok(
+      withLogic.source.problems.some((problem) => problem.includes('literal actions registry')),
+    )
+    assert.equal(withLogic.evidence, undefined)
+    assert.equal(existsSync(marker), false)
+
+    writeFileSync(binding, registry)
+    config.maintained = config.maintained.filter((file) => file !== 'handler.ts')
+    const unmaintained = await snapshot(root, config)
+    assert.equal(evaluate(undefined, unmaintained, config.policy).status, 'incomplete')
+    assert.ok(
+      unmaintained.source.problems.includes(
+        'Local dependency outside maintained inventory: handler.ts',
+      ),
+    )
+    assert.equal(unmaintained.evidence, undefined)
     assert.equal(existsSync(marker), false)
   } finally {
     dispose()
