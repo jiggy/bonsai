@@ -616,16 +616,28 @@ source remains charged.
 
 ## Publishing
 
-Set the release version in `package.json`, then publish:
+Set the release version in `package.json`. Build the archive with npm, then
+validate its contents and install that same file with Bun:
 
 ```sh
-bun publish --access public --tag latest
+package_dir=$(mktemp -d)
+package_file=$(npm pack --offline --ignore-scripts --quiet \
+  --cache "$package_dir/cache" --pack-destination "$package_dir") &&
+bun run check &&
+BONSAI_PACKAGE_TARBALL="$package_dir/$package_file" bun run test:package
 ```
 
-`prepublishOnly` runs type checking and `bun run test:package`, which exercises
-the production tarball in a fresh consumer. Preview package contents with
-`bun pm pack --dry-run --ignore-scripts`. Verify the released version with
-`bonsai version` from a fresh installation.
+After both checks pass, publish the verified archive. Verify the released
+version with `bonsai version` from a fresh installation.
+
+```sh
+bun publish "$package_dir/$package_file" --access public --tag latest
+```
+
+The package check compares the included `bun.lock` and licensing records with
+the checkout, then runs the installed CLI in a fresh consumer. Bun's checkout
+packer omits `bun.lock`. The publication hook rejects that path and runs type
+checking and the package smoke for npm checkout publication.
 
 Runtime sources, the skill, documentation, example, retained license, component
 notices, prices, and lockfile are included; development compiler oracles and

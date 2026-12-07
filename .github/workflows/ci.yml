@@ -308,6 +308,11 @@ jobs:
           test "${#tests[@]}" -gt 0
           echo "ARM primary: ${#tests[@]} files; secondary: ${#secondary[@]} plus Python; root: 1"
           bun test --isolate --timeout 30000 "${tests[@]}"
+      - name: Set up npm for release packaging
+        if: ${{ !cancelled() }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
       - name: Verify the production package with a fresh cache
         if: ${{ !cancelled() }}
         run: bun run test:package

@@ -52,6 +52,10 @@ test('production tarball runs through bunx with prebuilt dependencies and no Nod
   skip: process.env.BONSAI_PACKAGE_SMOKE !== '1',
   timeout: 180000,
 }, () => {
+  assert.ok(
+    !process.env.BONSAI_CHECKOUT_PUBLISHER?.startsWith('bun/'),
+    'Bun checkout publication omits bun.lock. Publish a verified tarball using README.md#publishing.',
+  )
   const root = mkdtempSync(join(tmpdir(), 'bonsai-package-'))
   const consumer = join(root, 'consumer')
   const bin = join(root, 'bin')
@@ -90,32 +94,50 @@ test('production tarball runs through bunx with prebuilt dependencies and no Nod
   const bonsai = (args: string[], cwd = consumer, env = environment) =>
     run(['x', '--bun', '--no-install', '--package', '@jigging/bonsai', 'bonsai', ...args], cwd, env)
   try {
-    const packed = run(
-      ['pm', 'pack', '--ignore-scripts', '--filename', join(root, 'bonsai.tgz')],
-      repository,
-    )
-    assert.equal(packed.status, 0, packed.stderr)
-    const listing = spawnSync('tar', ['-tzf', join(root, 'bonsai.tgz')], { encoding: 'utf8' })
+    const provided = process.env.BONSAI_PACKAGE_TARBALL
+    let tarball: string
+    if (provided) {
+      tarball = resolve(provided)
+    } else {
+      const packed = spawnSync(
+        'npm',
+        [
+          'pack',
+          '--offline',
+          '--ignore-scripts',
+          '--json',
+          '--cache',
+          join(root, 'npm-cache'),
+          '--pack-destination',
+          root,
+        ],
+        { cwd: repository, encoding: 'utf8', timeout: 30000 },
+      )
+      assert.equal(packed.error, undefined, String(packed.error))
+      assert.equal(packed.status, 0, packed.stderr)
+      const [{ filename }] = JSON.parse(packed.stdout)
+      tarball = join(root, filename)
+    }
+    const listing = spawnSync('tar', ['-tzf', tarball], { encoding: 'utf8' })
     assert.equal(listing.status, 0, listing.stderr)
     assert.doesNotMatch(listing.stdout, /^package\/(?:test|native)\//m)
+    for (const file of ['bun.lock', 'LICENSE.md', 'LICENSES.md', 'LICENSE-ACTION', 'PRICING.md']) {
+      const packedFile = spawnSync('tar', ['-xOf', tarball, `package/${file}`])
+      assert.equal(packedFile.status, 0, `Release archive is missing ${file}: ${packedFile.stderr}`)
+      assert.deepEqual(packedFile.stdout, readFileSync(join(repository, file)), file)
+    }
     for (const file of listing.stdout
       .trim()
       .split('\n')
       .filter((file) => /^package\/src\/.*\.ts$/.test(file))) {
-      const source = spawnSync('tar', ['-xOf', join(root, 'bonsai.tgz'), file], {
+      const source = spawnSync('tar', ['-xOf', tarball, file], {
         encoding: 'utf8',
       })
       assert.equal(source.status, 0, source.stderr)
       assert.doesNotMatch(source.stdout, /\b(?:createCompilerSession|analyzeSource)\b/, file)
     }
     writeFileSync(join(consumer, 'package.json'), '{"private":true,"type":"module"}\n')
-    const installed = run([
-      'add',
-      '--production',
-      '--ignore-scripts',
-      '--no-save',
-      join(root, 'bonsai.tgz'),
-    ])
+    const installed = run(['add', '--production', '--ignore-scripts', '--no-save', tarball])
     assert.equal(installed.status, 0, installed.stderr)
     const require = createRequire(join(consumer, 'package.json'))
     const checker = require.resolve('@jigging/bonsai/package.json')
@@ -222,7 +244,7 @@ test('production tarball runs through bunx with prebuilt dependencies and no Nod
         '--ignore-scripts',
         '--no-save',
         '--libc=*',
-        join(root, 'bonsai.tgz'),
+        tarball,
       ])
       assert.equal(variants.status, 0, variants.stderr)
       const musl = dirname(
