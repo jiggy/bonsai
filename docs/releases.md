@@ -32,8 +32,9 @@ tested lockfile and licensing records.
 If authentication fails before npm accepts the archive, fix the trusted
 publisher settings and rerun the failed job while that source is current.
 If the archive expired, rerun CI for the current main commit.
-If the GitHub record fails after npm publication succeeds, rerun the failed
-record job. For an ambiguous upload result, check the exact version on npm
+The GitHub record job allows a few minutes for npm to expose the publication
+metadata. If it fails after npm accepts the archive, rerun the failed record
+job. For an ambiguous upload result, check the exact version on npm
 first. If it exists, recover its GitHub record with the verified CI source
 commit, registry publication time, and matching archive digest.
 
