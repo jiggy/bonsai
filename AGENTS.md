@@ -31,6 +31,9 @@ development snapshots are not automatically official releases. Never replace
 published release contents or revoke earlier valid permissions. Keep public
 licensing summaries aligned with the adoption and project-specific prices.
 
+The [npm release workflow](docs/releases.md) publishes the verified archive of a
+successful current main push through npm Trusted Publishing.
+
 Until the first mature release, the root retained-code allowance overrun is not a
 development delivery blocker. Continue measuring and reporting the actual verdict;
 do not relax policy, omit inventory, or turn an over-budget check into a pass.
