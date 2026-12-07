@@ -158,7 +158,8 @@ jobs:
           DIAGNOSTIC_STATUS="$diagnostic_status" bun -e '
             const report = JSON.parse(await Bun.file(process.env.RUNNER_TEMP + "/bonsai-diagnostic-report.json").text());
             const snapshot = report.snapshot;
-            console.log(JSON.stringify({diagnosticOnly: true, acceptanceLimitMs: 15000,
+            const acceptanceLimitMs = (await Bun.file("bonsai.json").json()).policy.maxFeedbackMs;
+            console.log(JSON.stringify({diagnosticOnly: true, acceptanceLimitMs,
               exitCode: process.env.DIAGNOSTIC_STATUS, decision: report.decision,
               required: snapshot.contracts.checks.length, recorded: snapshot.evidence?.checks.length,
               complete: snapshot.evidence?.complete, timing: snapshot.timing}));

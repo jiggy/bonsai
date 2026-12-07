@@ -23,6 +23,43 @@ const selector = (value: unknown): value is string =>
 const keys = (value: Record<string, unknown>, allowed: string[]) =>
   Object.keys(value).every((key) => allowed.includes(key))
 
+function normalizedDecimal(text: string): string {
+  const [mantissa, exponent = '0'] = text.toLowerCase().split('e')
+  const [whole, fraction = ''] = mantissa!.split('.')
+  const digits = (whole! + fraction).replace(/^0+/, '')
+  const coefficient = digits.replace(/0+$/, '')
+  return `${coefficient}e${Number(exponent) - fraction.length + digits.length - coefficient.length}`
+}
+
+function stepNumber(value: number, authored?: string, label = 'Step value'): number {
+  if (!Number.isFinite(value)) throw new Error(`${label} requires a finite JSON number`)
+  const digits = authored?.replace(/^-/, '')
+  if (value === 0 && digits && /[1-9]/.test(digits.split(/[eE]/)[0]!))
+    throw new Error(`${label} contains a JSON number that rounds to zero`)
+  if (Object.is(value, -0))
+    throw new Error(`${label} contains negative zero, which JSON writes as zero`)
+  if (Number.isInteger(value) && !Number.isSafeInteger(value)) {
+    const magnitude = Math.abs(value)
+    const encoded = String(magnitude)
+    // Decimal integer tokens are read exactly by Python and can differ from the JS value.
+    const changedInTransport = !encoded.includes('e') && BigInt(encoded) !== BigInt(magnitude)
+    const changedInParsing =
+      digits &&
+      (/^(?:\d+$|0[xbo])/i.test(digits)
+        ? BigInt(digits) !== BigInt(magnitude)
+        : normalizedDecimal(digits) !== normalizedDecimal(encoded))
+    if (changedInTransport || changedInParsing)
+      throw new Error(`${label} contains a JSON number that loses integer precision`)
+  }
+  return value
+}
+
+export function parseStepJson(text: string, label?: string): unknown {
+  return JSON.parse(text, (_key, value: unknown, context?: { source?: string }) =>
+    typeof value === 'number' ? stepNumber(value, context?.source, label) : value,
+  )
+}
+
 function pattern(text: string) {
   if (!nonempty(text) || text.length > 4096) throw new Error('step pattern must be nonempty text')
   const parameters: { name: string; type: string }[] = []
@@ -66,7 +103,10 @@ function validateValue(
 ): void {
   if (depth > 32) throw new Error('step values exceed the supported nesting depth')
   if (value === null || typeof value === 'string' || typeof value === 'boolean') return
-  if (typeof value === 'number' && Number.isFinite(value)) return
+  if (typeof value === 'number') {
+    stepNumber(value)
+    return
+  }
   if (Array.isArray(value)) {
     for (const item of value) validateValue(item, parameters, used, depth + 1)
     return
@@ -164,6 +204,8 @@ export function collectDomainSteps(
     file,
     line: source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1,
   })
+  const readNumber = (node: ts.NumericLiteral, sign: number): number =>
+    stepNumber(sign * Number(node.text), node.getText(source).replaceAll('_', ''))
   const read = (node: ts.Expression, depth = 0): DomainValue => {
     if (depth > 32) throw new Error('step values exceed the supported nesting depth')
     if (
@@ -174,10 +216,7 @@ export function collectDomainSteps(
     )
       return read(node.expression, depth + 1)
     if (tsApi.isStringLiteralLike(node)) return node.text
-    if (tsApi.isNumericLiteral(node)) {
-      const value = Number(node.text)
-      if (Number.isFinite(value)) return value
-    }
+    if (tsApi.isNumericLiteral(node)) return readNumber(node, 1)
     if (node.kind === tsApi.SyntaxKind.NullKeyword) return null
     if (node.kind === tsApi.SyntaxKind.TrueKeyword) return true
     if (node.kind === tsApi.SyntaxKind.FalseKeyword) return false
@@ -185,10 +224,8 @@ export function collectDomainSteps(
       tsApi.isPrefixUnaryExpression(node) &&
       node.operator === tsApi.SyntaxKind.MinusToken &&
       tsApi.isNumericLiteral(node.operand)
-    ) {
-      const value = -Number(node.operand.text)
-      if (Number.isFinite(value)) return value
-    }
+    )
+      return readNumber(node.operand, -1)
     if (tsApi.isArrayLiteralExpression(node))
       return node.elements.map((item) => read(item, depth + 1))
     if (tsApi.isObjectLiteralExpression(node)) {
@@ -298,15 +335,9 @@ export function createDomainStepMatcher(definitions: DomainStepDefinition[]) {
       if (!match) return []
       const values = Object.fromEntries(
         parameters.map(({ name, type }, index) => {
-          const value: unknown = JSON.parse(match[index + 1]!)
+          const value = parseStepJson(match[index + 1]!)
           if (type === 'int' && !Number.isSafeInteger(value))
             throw new Error('integer step parameter is outside the exact safe range')
-          // Parsed JSON values are data, including a literal object named "parameter".
-          const finite = (item: unknown): boolean =>
-            typeof item === 'number'
-              ? Number.isFinite(item)
-              : item === null || typeof item !== 'object' || Object.values(item).every(finite)
-          if (!finite(value)) throw new Error('step parameter must contain finite JSON numbers')
           return [name, value]
         }),
       )

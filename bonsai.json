@@ -36,11 +36,56 @@
     ".agents/skills"
   ],
   "bindings": "bonsai.bindings.ts",
+  "intent": {
+    "mode": "review",
+    "purpose": "Keep the behavior a team promises within the code it can maintain",
+    "jobs": {
+      "review-change": "Decide which promises a proposed change must preserve",
+      "deliver-behavior": "Deliver agreed behavior within the reviewed allowance",
+      "investigate-check": "Find and repair the cause of a blocked check"
+    },
+    "commitments": {
+      "reviewed-admission": {
+        "title": "Evaluate pull requests under reviewed admission rules",
+        "jobs": ["review-change"],
+        "state": "established"
+      },
+      "global-allowance": {
+        "title": "Charge the full retained inventory and verify every required example",
+        "jobs": ["deliver-behavior"],
+        "state": "established"
+      },
+      "actionable-verdict": {
+        "title": "Explain blocked checks for people and automation",
+        "jobs": ["investigate-check"],
+        "state": "established"
+      },
+      "withdrawal-impact": {
+        "title": "Preview withdrawal while preserving shared obligations",
+        "jobs": ["review-change"],
+        "state": "established"
+      },
+      "intent-navigation": {
+        "title": "Try tracing review decisions to product commitments",
+        "jobs": ["review-change"],
+        "state": "experimental",
+        "bet": {
+          "hypothesis": "Intent links help maintainers find consequential obligations during ordinary Git review",
+          "review": "Compare the scope decisions, evidence lookup, and upkeep in a real maintainer review",
+          "evidence": {
+            "status": "inconclusive",
+            "source": "docs/product.md#agent-rehearsal",
+            "limitations": "Two coding agents reviewed prepared excerpts without repository navigation"
+          }
+        }
+      }
+    }
+  },
   "policy": {
     "bootstrap": 20000,
     "bootstrapSurface": 20,
     "perDoubling": 2000,
     "hardLimit": 30000,
-    "maxFeedbackMs": 15000
+    "maxFeedbackMs": 20000
   }
 }

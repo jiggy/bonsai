@@ -1,3 +1,4 @@
+@intent:actionable-verdict
 Feature: Recover from blocked checks and compose Bonsai with other tools
   A maintainer needs to know where a check stopped and how to retry it.
   A CI consumer needs the same incomplete verdict as clean data rather than terminal decoration.

@@ -1,8 +1,23 @@
+import { appendFileSync } from 'node:fs'
+
 /**
  * Literal local imports keep every supported route visible to source analysis
  * while avoiding unrelated fixture initialization in each isolated worker.
  */
 export async function checkProject(input: Record<string, unknown>) {
+  const trace = process.env.BONSAI_SPEC_CASES
+  if (trace) {
+    const { fixture = 'basic', case: name, change, ...rest } = input
+    const variant = name ?? change ?? (Object.keys(rest).sort().join(',') || 'default')
+    const label = [fixture, variant]
+      .filter((part) => typeof part === 'string' && /^[a-zA-Z0-9,-]{1,60}$/.test(part))
+      .join('/')
+    try {
+      appendFileSync(trace, JSON.stringify({ pid: process.pid, started: Date.now(), label }) + '\n')
+    } catch {
+      // The optional timing label cannot affect a fixture's outcome.
+    }
+  }
   switch (input.fixture) {
     case 'integrations': {
       const { checkIntegrations } = await import('./integrations.ts')
@@ -23,6 +38,10 @@ export async function checkProject(input: Record<string, unknown>) {
     case 'ancestry': {
       const { checkAncestry } = await import('./ancestry.ts')
       return checkAncestry(input as Parameters<typeof checkAncestry>[0])
+    }
+    case 'intent': {
+      const { checkIntent } = await import('./intent.ts')
+      return checkIntent(input as Parameters<typeof checkIntent>[0])
     }
     case 'verification': {
       const { checkVerification } = await import('./verification.ts')
@@ -81,6 +100,11 @@ export async function explainComponent(input: Record<string, unknown>) {
   }
   const { explainComponent } = await import('./basic.ts')
   return explainComponent(input)
+}
+
+export async function inspectImpact(input: { commitment: string; unbound?: boolean }) {
+  const { inspectImpact } = await import('./intent.ts')
+  return inspectImpact(input)
 }
 
 export async function initializeProject(input: Record<string, unknown>) {

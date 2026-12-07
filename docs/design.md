@@ -7,12 +7,13 @@ Derived from the supplied “Define Complexity Budgets” discussion, dated 2026
 Code is a maintained liability. Product behavior, implementation ancestry, and verified outcomes together justify retention; raw activity and additional abstractions do not. The tool should give the existing coding agent a concrete constraint and evidence it can inspect. It should itself stay small.
 
 1. Use one global ceiling derived from the current contract set. Do not introduce feature allocations, accumulated grants, budget reservations, or a negotiation service.
+   In enforce mode, show how much of that ceiling the lasting commitments support. Calculate the temporary contribution as the increase from applying the same capped policy to the union of all authorized pairs. The distinction does not change the retained inventory or introduce another threshold.
 2. Count unique external action–observation pairs across executable specifications. File boundaries, prose, concrete values, and extra examples earn no extra allowance.
 3. Keep every individual behavioral obligation. Deduplicating surface must never deduplicate required verification.
 4. Establish production ancestry from contracts first. Lower-level tests inherit that ancestry; they cannot grant product scope to otherwise unused code.
 5. Measure retained material independently of ancestry, counting shared material once at its full cost. A popular wrapper can still be removed.
 6. Compaction only creates capacity after an actual candidate change demonstrates lower retained cost while preserving required behavior.
-7. Keep authored inputs to executable `.feature` files, ordinary bindings and registrations, and one project policy. Generate the inventory, graph, evidence associations, ancestry, and decisions.
+7. Keep authored inputs to executable `.feature` files, ordinary bindings and registrations, and one project policy with optional product intent. Generate the inventory, graph, evidence associations, ancestry, and decisions.
 8. Missing analysis or verification blocks acceptance. Spare size allowance never overrides failed quality requirements.
 9. Trust acceptance rules independently of the candidate, and evaluate the combined merge candidate before merging.
 10. Product judgment still decides whether a new external promise is warranted. No deterministic counter can settle that question.
@@ -29,6 +30,14 @@ Reviewed product observations supply one global allowance; the current engine
 still counts literal normalized action–selector pairs. Human review must reject
 incidental implementation metadata and aliases as product scope. No semantic
 counter or additional allowance ledger is implied. Use stable public actions.
+
+Intent review traces existing code ancestry through scenario commitments and
+jobs. Enforcement matches exact scenario fingerprints, including duplicates,
+against the effective reviewed plan before rooting production or counting pairs.
+It preserves scenario order under serial verification and step order in both
+profiles. Every authored check still runs.
+A protected replacement plan can take effect only at the reviewed transition,
+identified by the actual Git base's plan. [Adoption workflow](adoption.md#authorize-product-scope)
 
 Use meaningful red/green/refactor for new behavior and green controls with
 controlled violations for specifications added retrospectively. Keep technical
@@ -169,7 +178,7 @@ execution as consuming projects; its actions own separate temporary projects.
 The native root check measures the complete
 committed inventory and requires every observation under the saved feedback
 policy. Nested check/explain commands use the same sole native engine. A copied
-archive fixture checks the same full inventory under the saved 15-second window.
+archive fixture checks the same full inventory under the saved feedback window.
 Both preserve the budget and must reject genuine retained-size violations. The retired prototype was deleted, without exclusions or a claim of
 Rust source ancestry support.
 
@@ -206,7 +215,7 @@ and instance initializers do not. Runtime imports and re-exports now add separat
 The full-root regressions require exact observation IDs, candidate fingerprints,
 binding receipts, and all three executable boundaries. CI archives the native
 regression report for evidence and timing comparisons without running another check.
-The root's saved 15-second feedback ceiling and retained-code limits remain in
+The root's saved feedback ceiling and retained-code limits remain in
 force; passing the regression does not assert full root acceptance.
 
 Literal text resource reads use resolved named `node:fs` `readFileSync` imports,

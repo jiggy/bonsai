@@ -1,3 +1,4 @@
+@intent:reviewed-admission
 Feature: Keep pull requests within their reviewed code allowance
   A repository maintainer uses jiggy/bonsai as a required GitHub Actions check.
   A complete passing check permits the PR; an over-budget or incomplete check

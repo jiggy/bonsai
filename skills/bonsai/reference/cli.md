@@ -38,7 +38,7 @@ EXIT CODES
   1    gate rejection or runtime failure
   2    incomplete gate, invalid input, or usage error
   3    permission denied
-  4    component or file not found by explain
+  4    file, component, or commitment not found
   130  interrupted by SIGINT
   143  stopped by SIGTERM
 
@@ -67,9 +67,10 @@ EXAMPLES
 OPTIONS
   -r, --root string         project directory (default current directory)
       --base string         Git base revision supplying trusted rules
+      --intent-base string  Git revision supplying reviewed rules and the historical intent plan
       --policy string       explicit policy file, or - for piped JSON
       --engine string       TypeScript compatibility option: rust
-      --serial              run scenarios in order with shared application state
+      --serial              use the ordered shared-state verification profile
       --report string       offline HTML path relative to --root (default .bonsai/report.html)
       --no-report           skip writing the offline HTML report
       --timeout string      command deadline in seconds (default none)
@@ -92,13 +93,14 @@ EXIT CODES
   1    gate rejection or runtime failure
   2    incomplete gate, invalid input, or usage error
   3    permission denied
-  4    component or file not found by explain
+  4    file, component, or commitment not found
   130  interrupted by SIGINT
   143  stopped by SIGTERM
 
 ENVIRONMENT
   Flags override BONSAI_ROOT, BONSAI_BASE, and BONSAI_POLICY
-  --base supplies project policy unless --policy is explicit
+  --base and --intent-base each supply project policy unless --policy is explicit
+  Use one base flag. --intent-base overrides BONSAI_BASE and skips historical code analysis
 
 See also: bonsai help check, bonsai help explain
 Docs: https://github.com/jiggy/bonsai/blob/main/docs/cli.md#check
@@ -112,7 +114,7 @@ Show why a file or component is retained
 USAGE
   bonsai explain <file-or-component> [flags]
 
-Inspects ancestry and relationships without running handlers, using the adapter selected by the binding file. Use - to read one target per line from stdin.
+Inspects ancestry and relationships without running handlers. Shows paths to product commitments and jobs when intent is configured. Use - to read one target per line from stdin.
 
 EXAMPLES
   $ bonsai explain src/checkout.ts --root examples/checkout
@@ -122,6 +124,7 @@ EXAMPLES
 OPTIONS
   -r, --root string         project directory (default current directory)
       --base string         Git base revision supplying trusted rules
+      --intent-base string  Git revision supplying reviewed rules and the historical intent plan
       --policy string       explicit policy file, or - for piped JSON
       --engine string       TypeScript compatibility option: rust
       --timeout string      command deadline in seconds (default none)
@@ -144,16 +147,71 @@ EXIT CODES
   1    gate rejection or runtime failure
   2    incomplete gate, invalid input, or usage error
   3    permission denied
-  4    component or file not found by explain
+  4    file, component, or commitment not found
   130  interrupted by SIGINT
   143  stopped by SIGTERM
 
 ENVIRONMENT
   Flags override BONSAI_ROOT, BONSAI_BASE, and BONSAI_POLICY
-  --base supplies project policy unless --policy is explicit
+  --base and --intent-base each supply project policy unless --policy is explicit
+  Use one base flag. --intent-base overrides BONSAI_BASE and skips historical code analysis
 
 See also: bonsai help check, bonsai help explain
 Docs: https://github.com/jiggy/bonsai/blob/main/docs/cli.md#explain
+```
+
+## impact
+
+```text
+Preview the impact of withdrawing a product commitment
+
+USAGE
+  bonsai impact <commitment> [flags]
+
+Shows which observations and production ancestry would be lost and what other commitments still support. Reports the projected global allowance while keeping all retained costs. Use --serial to match an ordered approval plan. Reads the current graph without running handlers or approving withdrawal.
+
+EXAMPLES
+  $ bonsai impact legacy-pickup
+  $ bonsai impact legacy-pickup --intent-base origin/main --json
+
+OPTIONS
+  -r, --root string         project directory (default current directory)
+      --base string         Git base revision supplying trusted rules
+      --intent-base string  Git revision supplying reviewed rules and the historical intent plan
+      --policy string       explicit policy file, or - for piped JSON
+      --engine string       TypeScript compatibility option: rust
+      --serial              use the ordered shared-state verification profile
+      --timeout string      command deadline in seconds (default none)
+      --limit string        maximum human results (default 20, 0 shows all)
+  -j, --json                write JSON data and JSON errors
+      --plain               write headerless tab-separated records
+  -o, --output string       output: auto, human, plain, json (default auto)
+      --pretty              indent JSON (default only on a terminal)
+  -q, --quiet               suppress human results and progress
+  -v, --verbose             show detailed results and check timings, overrides --quiet
+  -d, --debug               show error traces on stderr
+      --no-color            disable ANSI color and styling
+      --no-input            disable prompts, including at a terminal
+  -i, --interactive         enable prompts when stdin and stderr are terminals
+  -h, --help                show help (-h concise, --help complete)
+  -V, --version             show the installed version
+
+EXIT CODES
+  0    success or gate pass
+  1    gate rejection or runtime failure
+  2    incomplete gate, invalid input, or usage error
+  3    permission denied
+  4    file, component, or commitment not found
+  130  interrupted by SIGINT
+  143  stopped by SIGTERM
+
+ENVIRONMENT
+  Flags override BONSAI_ROOT, BONSAI_BASE, and BONSAI_POLICY
+  --base and --intent-base each supply project policy unless --policy is explicit
+  Use one base flag. --intent-base overrides BONSAI_BASE and skips historical code analysis
+
+See also: bonsai help check, bonsai help explain
+Docs: https://github.com/jiggy/bonsai/blob/main/docs/cli.md#impact
 ```
 
 ## config
@@ -173,6 +231,7 @@ EXAMPLES
 OPTIONS
   -r, --root string         project directory (default current directory)
       --base string         Git base revision supplying trusted rules
+      --intent-base string  Git revision supplying reviewed rules and the historical intent plan
       --policy string       explicit policy file, or - for piped JSON
       --timeout string      command deadline in seconds (default none)
   -j, --json                write JSON data and JSON errors
@@ -193,13 +252,14 @@ EXIT CODES
   1    gate rejection or runtime failure
   2    incomplete gate, invalid input, or usage error
   3    permission denied
-  4    component or file not found by explain
+  4    file, component, or commitment not found
   130  interrupted by SIGINT
   143  stopped by SIGTERM
 
 ENVIRONMENT
   Flags override BONSAI_ROOT, BONSAI_BASE, and BONSAI_POLICY
-  --base supplies project policy unless --policy is explicit
+  --base and --intent-base each supply project policy unless --policy is explicit
+  Use one base flag. --intent-base overrides BONSAI_BASE and skips historical code analysis
 
 See also: bonsai help check, bonsai help explain
 Docs: https://github.com/jiggy/bonsai/blob/main/docs/cli.md#config
@@ -238,7 +298,7 @@ EXIT CODES
   1    gate rejection or runtime failure
   2    incomplete gate, invalid input, or usage error
   3    permission denied
-  4    component or file not found by explain
+  4    file, component, or commitment not found
   130  interrupted by SIGINT
   143  stopped by SIGTERM
 
@@ -281,7 +341,7 @@ EXIT CODES
   1    gate rejection or runtime failure
   2    incomplete gate, invalid input, or usage error
   3    permission denied
-  4    component or file not found by explain
+  4    file, component, or commitment not found
   130  interrupted by SIGINT
   143  stopped by SIGTERM
 
@@ -322,7 +382,7 @@ EXIT CODES
   1    gate rejection or runtime failure
   2    incomplete gate, invalid input, or usage error
   3    permission denied
-  4    component or file not found by explain
+  4    file, component, or commitment not found
   130  interrupted by SIGINT
   143  stopped by SIGTERM
 

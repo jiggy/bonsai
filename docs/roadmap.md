@@ -96,3 +96,21 @@ Done when a candidate cannot alter its own acceptance rules or bypass combined-t
 ## 4. Expand only from concrete demand
 
 Choose the next framework adapter from a real consuming project: HTTP route registration, queue handlers, dependency injection, or another language. Preserve one generated registry and one evaluator. Avoid feature budget ledgers, confidence scores, and semantic uniqueness scoring.
+
+## Connect product intent to contract review
+
+Use the read-only intent trace in `bonsai explain` to follow a component's
+existing obligations to their commitments, jobs, and purpose. Use
+`bonsai impact` when considering a withdrawal. The agent rehearsal returned
+the same scope decisions with and without intent notes. Bonsai's
+[maintainer comparison](product.md#maintainer-comparison) measures whether the
+links help people find obligations during normal reviews. In review mode the
+gate derives its allowance from compiled action–selector pairs.
+
+The opt-in [enforce-mode workflow](adoption.md#authorize-product-scope) protects
+an exact reviewed plan and its optional transition. Adopt it after reviewing a
+baseline and establishing a protected path for scope decisions. Measure the
+review effort on real consuming projects, including a same-pair weakening, a
+shared retirement, an independent move, a dependent serial change, and a
+combined candidate that exhausts headroom. Record the cost of updating approval
+for stronger examples within an existing promise.

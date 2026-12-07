@@ -1138,12 +1138,17 @@ export function reportClient(D: ReportData) {
       : 'No recorded component gaps in this role.'
   }
   function renderSettings() {
+    const intent = D.config.intent,
+      assessment = D.intent,
+      capacity = D.decision.capacity
     $('config-origin').textContent = 'Effective project settings'
-    $('scope-summary').textContent =
-      D.files.length +
-      ' unique files · ' +
-      D.config.maintained.length +
-      ' maintained entries · expand to inspect'
+    $('scope-summary').textContent = [
+      `${D.files.length} unique files`,
+      `${D.config.maintained.length} maintained entries`,
+      ...(intent
+        ? [`Product intent · ${intent.mode === 'review' ? 'review (advisory)' : 'enforce'}`]
+        : []),
+    ].join(' · ')
     $('maintained-entries').innerHTML = D.config.maintained
       .map((entry) => {
         const fs = matches(entry),
@@ -1180,6 +1185,7 @@ export function reportClient(D: ReportData) {
           bindings: D.config.bindings,
           policy: D.config.policy,
           runners: D.config.runners,
+          intent,
         },
         null,
         2,
@@ -1193,6 +1199,32 @@ export function reportClient(D: ReportData) {
       D.provenance.origin.policy +
       ' · base: ' +
       (D.provenance.base || 'none')
+    if (intent) {
+      const facts = assessment
+        ? [
+            ...(intent.mode === 'enforce'
+              ? [`${assessment.authorized} of ${assessment.cases} authored scenarios authorized`]
+              : []),
+            ...(capacity
+              ? [
+                  `Enduring surface · ${n(capacity.enduringSurface)} pairs`,
+                  `Enduring allowance · ${n(capacity.enduringCeiling)} tokens`,
+                  `Temporary allowance · ${n(capacity.temporaryAllowance)} tokens`,
+                ]
+              : []),
+            ...assessment.problems.map(
+              (problem) =>
+                `${intent.mode === 'enforce' ? 'Approval finding' : 'Review advisory'} · ${problem}`,
+            ),
+            ...assessment.violations.map((violation) => `Scope rejection · ${violation}`),
+            ...assessment.lifecycle,
+          ]
+        : ['Intent assessment unavailable']
+      $('intent-assessment').innerHTML =
+        `<h3>Product intent</h3><p>${e(intent.purpose)}</p>` +
+        (assessment ? `<p class="caption">Assessed as of ${e(assessment.asOf)} UTC</p>` : '') +
+        (facts.length ? `<ul>${facts.map((fact) => `<li>${e(fact)}</li>`).join('')}</ul>` : '')
+    }
     $('exclusion-rules').innerHTML = (D.config.exclude ?? [])
       .map((rule) => `<div class="excluded-row"><code>${e(rule)}</code></div>`)
       .join('')

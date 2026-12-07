@@ -1,4 +1,5 @@
 import type { Contracts, Source, Snapshot } from './model.ts'
+import { traceIntent, type IntentConfig } from './intent.ts'
 
 /** Required external selections follow runtime production paths, independently of saved ancestry. */
 export function runtimeJigRoutes(
@@ -45,9 +46,17 @@ export function runtimeJigRoutes(
 }
 
 /** Production ancestry is established before tests are admitted. Tests cannot root production. */
-export function buildSnapshot(fingerprint: string, contracts: Contracts, source: Source): Snapshot {
+export function buildSnapshot(
+  fingerprint: string,
+  contracts: Contracts,
+  source: Source,
+  authorized?: ReadonlySet<string>,
+): Snapshot {
+  const roots = authorized
+    ? contracts.checks.filter((check) => authorized.has(check.id))
+    : contracts.checks
   const ancestry: Record<string, string[]> = Object.create(null)
-  const traversed = new Map<string, Map<string, number>>()
+  const memberships = new Map<string, Set<string>>()
   const components = new Map(source.components.map((c) => [c.id, c]))
   const outgoing = new Map<string, Source['relationships']>()
   for (const edge of source.relationships) {
@@ -55,10 +64,8 @@ export function buildSnapshot(fingerprint: string, contracts: Contracts, source:
     if (targets) targets.push(edge)
     else outgoing.set(edge.from, [edge])
   }
-  const attach = (id: string, contract: string, allowProduction: boolean): void => {
-    let visited = traversed.get(contract)
-    if (!visited) traversed.set(contract, (visited = new Map()))
-    if ((visited.get(id) ?? 0) & (1 << (allowProduction ? 3 : 2))) return
+  const reachable = (id: string, allowProduction: boolean): string[] => {
+    const visited = new Map<string, number>()
     const queue: { id: string; runtime: boolean; production: boolean }[] = [
       { id, runtime: true, production: allowProduction },
     ]
@@ -66,12 +73,11 @@ export function buildSnapshot(fingerprint: string, contracts: Contracts, source:
       const next = queue.pop()!
       const target = components.get(next.id)
       if (!target || (!next.production && target.kind === 'production')) continue
-      // Four independent runtime/production states share one observation membership.
+      // Follow each runtime/production state while recording the first visit per component.
       const state = 1 << ((next.runtime ? 2 : 0) + (next.production ? 1 : 0))
       const prior = visited.get(next.id) ?? 0
       if (prior & state) continue
       visited.set(next.id, prior | state)
-      if (!prior) (ancestry[next.id] ??= []).push(contract)
       for (const edge of outgoing.get(next.id) ?? []) {
         const initialization = edge.kind === 'module-initialization'
         if ((initialization || edge.kind === 'entry-point') && !next.runtime) continue
@@ -87,13 +93,33 @@ export function buildSnapshot(fingerprint: string, contracts: Contracts, source:
         })
       }
     }
+    return [...visited.keys()]
   }
-  for (const check of contracts.checks) {
+  // Reachability depends on the start and its traversal permissions. Replay
+  // the ordered members for each observation to keep its individual ancestry.
+  const attach = (contract: string, members: readonly string[]): void => {
+    let seen = memberships.get(contract)
+    if (!seen) memberships.set(contract, (seen = new Set()))
+    for (const id of members) {
+      if (seen.has(id)) continue
+      seen.add(id)
+      const origins = (ancestry[id] ??= [])
+      origins.push(contract)
+    }
+  }
+  const handlers = new Map<string, string[]>()
+  let registry: string[] | undefined
+  let steps: string[] | undefined
+  for (const check of roots) {
     const handler = source.actions[check.action]
-    if (handler) attach(handler, check.id, true)
-    if (source.registry) attach(source.registry, check.id, false)
+    if (handler) {
+      let members = handlers.get(handler)
+      if (!members) handlers.set(handler, (members = reachable(handler, true)))
+      attach(check.id, members)
+    }
+    if (source.registry) attach(check.id, (registry ??= reachable(source.registry, false)))
     if (source.stepRegistry && check.definitionRefs?.length)
-      attach(source.stepRegistry, check.id, false)
+      attach(check.id, (steps ??= reachable(source.stepRegistry, false)))
   }
   // Discover subjects through test helpers, independently of ancestry granted
   // to supporting tests. Shared assertions cannot justify unrelated callers.
@@ -101,7 +127,8 @@ export function buildSnapshot(fingerprint: string, contracts: Contracts, source:
     const queue = [component.id]
     const attached = new Set<string>()
     const visited = new Set<string>()
-    while (queue.length && attached.size < contracts.checks.length) {
+    let members: string[] | undefined
+    while (queue.length && attached.size < roots.length) {
       const subject = queue.pop()!
       if (visited.has(subject)) continue
       visited.add(subject)
@@ -110,7 +137,7 @@ export function buildSnapshot(fingerprint: string, contracts: Contracts, source:
         for (const contract of ancestry[subject] ?? []) {
           if (attached.has(contract)) continue
           attached.add(contract)
-          attach(component.id, contract, false)
+          attach(contract, (members ??= reachable(component.id, false)))
         }
       } else if (kind === 'test')
         queue.push(...(outgoing.get(subject) ?? []).map((edge) => edge.to))
@@ -129,7 +156,7 @@ export function buildSnapshot(fingerprint: string, contracts: Contracts, source:
   }
 }
 
-export function explain(snapshot: Snapshot, query: string) {
+export function explain(snapshot: Snapshot, query: string, intent?: IntentConfig) {
   const matches = snapshot.source.components.filter((c) => c.id === query || c.file === query)
   const components = new Map(
     snapshot.source.components.map((component) => [component.id, component]),
@@ -283,6 +310,9 @@ export function explain(snapshot: Snapshot, query: string) {
       checks,
       contractPaths,
       verificationSubjects,
+      ...(intent && {
+        intent: traceIntent(intent, snapshot.contracts, contracts, snapshot.intent),
+      }),
     }
   })
 }

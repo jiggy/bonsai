@@ -288,7 +288,7 @@ jobs:
           RAYON_NUM_THREADS: '1'
         run: |
           # Every ordinary test file is assigned exactly once. The complete
-          # root runs below in a fresh process, preserving its 15s deadline.
+          # root runs below in a fresh process with its saved deadline.
           set -euo pipefail
           read -r -a secondary <<< "$BONSAI_ARM_SECONDARY_TESTS"
           declare -A excluded=()
@@ -351,6 +351,7 @@ jobs:
         env:
           BONSAI_SELF_CHECK_REPORT: ${{ runner.temp }}/bonsai-self-check.json
           BONSAI_SPEC_TRACE: ${{ runner.temp }}/bonsai-spec-timings.jsonl
+          BONSAI_SPEC_CASES: ${{ runner.temp }}/bonsai-spec-cases.jsonl
           # Scenario lanes already parallelize native checks on the reference CPUs.
           RAYON_NUM_THREADS: '1'
         run: bun test --isolate --timeout 30000 test/self-host.test.ts
@@ -393,6 +394,16 @@ jobs:
         with:
           name: bonsai-self-check
           path: ${{ runner.temp }}/bonsai-self-check.json
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Save root timing diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bonsai-root-timing-diagnostics
+          path: |
+            ${{ runner.temp }}/bonsai-spec-timings.jsonl
+            ${{ runner.temp }}/bonsai-spec-cases.jsonl
           if-no-files-found: ignore
           retention-days: 14
 

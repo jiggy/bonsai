@@ -91,6 +91,13 @@ test('retention keeps observation membership separate from runtime and productio
   assert.deepEqual(before.unrooted, ['unused', 'typeStartup'])
   assert.equal(before.contracts.checks.length, 3)
 
+  const selected = buildSnapshot('reviewed', contracts, source, new Set(['a2', 'b1']))
+  assert.deepEqual(selected.ancestry.live, ['a2'])
+  assert.deepEqual(selected.ancestry.helper, ['a2', 'b1'])
+  assert.deepEqual(selected.ancestry.startup, ['a2', 'b1'])
+  assert.deepEqual(selected.unrooted, before.unrooted)
+  assert.equal(selected.contracts.checks.length, 3)
+
   // A new snapshot must use the changed runtime path, even with identical IDs.
   const launch = source.relationships[0]!
   launch.runtime = false

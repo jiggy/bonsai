@@ -5,32 +5,32 @@
     {
       "source": "README.md",
       "destination": "README.md",
-      "sourceSha256": "402b75fa5a6f2d67f689c40616b81ab7530ed6ce3996616a33871f2f3dc97d64",
-      "outputSha256": "4a8ddf815299051270c04af0ca3bc3bc44ef311cb7ba1d8c1a19ff41b8bb94bb"
+      "sourceSha256": "36ddf746270a46b2a9debd70aa2de56905d26270eb7af1707dbda88d276166ca",
+      "outputSha256": "8d177eaf74bd2e06cee0250ca7eb19077f78e308aba92d7dc91a53db60e1949b"
     },
     {
       "source": "docs/agent-workflow.md",
       "destination": "workflow.md",
-      "sourceSha256": "efe8806c13771eb36850069242535803435fc5e927b0c1b98ecf05dc72e657a1",
-      "outputSha256": "20ec06c750eb8255706dade0a28ac47411cef20d084be8af5a4435052073663b"
+      "sourceSha256": "5ea233eb3700aa20bc1d13b2a24ea6a96ff199507f094f935a4cb7189dbebe57",
+      "outputSha256": "260381f0e36f81bb9678015f03006875ddf2450fc5a1319e146d4fb18e707f18"
     },
     {
       "source": "docs/adoption.md",
       "destination": "adoption.md",
-      "sourceSha256": "6646632beb3f2b8f3ffc2b19217199381808e96bc9126ad59b50a00313475a89",
-      "outputSha256": "50c103982161545580ed5a7f0704565a61282f358ff1d0e6ffd4a988b9b210cc"
+      "sourceSha256": "a4fee3c5cf2efca4fbe3adf6888fec96214ab60fbb6993feca1d82a10a54a9ba",
+      "outputSha256": "b7447aaf8f887ad9fd51d80be4c308a75fa630eb44a676174c853aedb55a86b3"
     },
     {
       "source": "docs/bdd.md",
       "destination": "bdd.md",
-      "sourceSha256": "756d22db6d26d675a7b45539cbf1bbbbc33da16687d678e2520e209e12b6cba9",
-      "outputSha256": "a6e656641df9323319eb10442b822ec445f6bf00a1c4136af948094dfe68c79a"
+      "sourceSha256": "25fbdfcf1404ee839c7b1f58170a3a0e4474b7f1be187e8562a0ceabb56d01fd",
+      "outputSha256": "beb1e845a73e2ff2ddc4bcb5fcfb46f62f85d123314ffa5ad15eb3406f85aa0e"
     },
     {
       "source": "docs/cli.md",
       "destination": "cli.md",
-      "sourceSha256": "d211bb0e9ae2b06a687d9d6c82752daba963e3a62cd3b72c4cd2cb06ee3b4f2f",
-      "outputSha256": "d211bb0e9ae2b06a687d9d6c82752daba963e3a62cd3b72c4cd2cb06ee3b4f2f"
+      "sourceSha256": "9187e467729c88ec88844ae8a32a9cb7802c3693657763f2375e9a3b70f6448b",
+      "outputSha256": "9187e467729c88ec88844ae8a32a9cb7802c3693657763f2375e9a3b70f6448b"
     },
     {
       "source": "docs/verification.md",
@@ -41,14 +41,14 @@
     {
       "source": "docs/github-action.md",
       "destination": "github-action.md",
-      "sourceSha256": "b9cf62dfd537165d72feb521980c933d999550d861de27e799dfdd26e76c6a6a",
-      "outputSha256": "be66829d56598c907562d11b24c0a9b6a118c4f255e537af6b4c64fab24166f0"
+      "sourceSha256": "c40509d0c394a25569f1a0aac216209be27e9ab61aa6821ba04b4a165db35cd3",
+      "outputSha256": "a23fab4316723419191743569ea15e03c413f1379c68d93a2af2a84f3cd68a28"
     },
     {
       "source": "docs/native-prototype.md",
       "destination": "native-prototype.md",
-      "sourceSha256": "8974d76857ebc7af9831020cbc27807b6f46a050b7dfa6c6f7c9cb3e4482c443",
-      "outputSha256": "6a7b4001b649481310da2f4f1fdcf497d20af3ee5c04ac9004f775553ea37d0a"
+      "sourceSha256": "44afe8b15b4972fde4ba2e2c4dca6a5e62fce9307306746036ab5e30bcd0687d",
+      "outputSha256": "3aea506f6b5d708103fee643b12ae554eca54b1da653e23e19645c0b1bca9f14"
     },
     {
       "source": "LICENSE.md",

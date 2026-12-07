@@ -1,3 +1,4 @@
+@intent:global-allowance
 Feature: Earn one global allowance from observable product surface
   Additional examples strengthen verification. They do not create separate feature budgets.
   These examples start with 1000 tokens for up to two action-observation pairs,

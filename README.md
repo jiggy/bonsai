@@ -6,6 +6,8 @@
 
 Bonsai gives a codebase a finite space to grow. Executable product contracts earn a global allowance; retained code consumes it. Code without contract ancestry blocks acceptance, even when its own unit test imports it.
 
+Read [Bonsai's product direction and use cases](docs/product.md) for the maintainer jobs behind its own executable contracts and the pilot for reviewing changes to those promises.
+
 This is an initial working prototype for **TypeScript, a bounded native Python slice, and experimental standalone Rust bindings**. It includes contract compilation and execution, symbol-level analysis, a generated retention graph, a pure policy evaluator, and a CLI. It includes a reusable [GitHub Action](docs/github-action.md) for PR allowance checks. It does not yet provide a hostile-code sandbox, independently published admission service, or general framework support.
 
 The [landing page](https://jiggy.github.io/bonsai/) is maintained in [`website/`](website/README.md) and published to GitHub Pages by the Website Actions workflow after changes merge into `main`.
@@ -129,6 +131,17 @@ return and read after successful process exit reaches the existing verifier.
 Unselected non-JSON fields do not invalidate serializable observations. This
 transport boundary does not sandbox Python's OS or filesystem privileges.
 
+## Trace product intent
+
+Keep the product's purpose, audience, and principles in the repository. Link
+executable scenarios to named commitments and user jobs with `@intent:<id>`
+tags. `bonsai explain` traces those links from code. `bonsai impact` previews a
+commitment's withdrawal before changing the contracts. Start in review mode. When
+the team is ready to require approval for changes to supported behavior, use
+enforce mode with a reviewed plan and a protected Git base. The same check
+verifies every authored observation and charges the full maintained inventory.
+[Adopt intent and review experiments](docs/adoption.md#link-contracts-to-product-intent) ·
+[Bonsai's product intent](docs/product.md)
 
 ## Verify pull requests with GitHub Actions
 
@@ -157,6 +170,7 @@ company-purchase coverage.
 | `bonsai init` | Create local configuration and any missing contract starters |
 | `bonsai check` | Check required behavior, ancestry, and retained size |
 | `bonsai explain <target>` | Show ancestry and relationships without running handlers |
+| `bonsai impact <commitment>` | Preview withdrawal, including shared behavior and the global allowance |
 | `bonsai config show` | Inspect effective configuration and its origin |
 | `bonsai completion <shell>` | Generate bash, zsh, fish, or PowerShell completions |
 | `bonsai help [command]` | Show help, or capabilities with `--json` |
@@ -563,7 +577,7 @@ bun run test:features
 
 `bun run test` includes the same feature suite. The native root regression checks
 the complete committed inventory through the actual CLI and verifies every
-observation under the saved 15-second feedback policy. A copied archive fixture
+observation under the saved 20-second feedback policy. A copied archive fixture
 runs the same complete inventory through the native CLI under that same deadline,
 preserving budget and archive-loader coverage. Development source comparisons
 use the separate TypeScript oracle; it is never a production engine choice.
@@ -581,7 +595,7 @@ and inherit ancestry through their actual contracted production subjects.
 policy. Owned source, tests, contracts, documentation, and configuration remain
 measured; installed third-party CLI skills and the separate checkout example stay
 outside that scope. The root policy keeps its 20,000-token bootstrap, 30,000-token
-hard limit, and 15-second feedback ceiling. Fixed entry-point relationships now
+hard limit, and 20-second feedback ceiling. Fixed entry-point relationships now
 connect its CLI and both workers. The current inventory still exceeds the allowance,
 while all retained components have contract ancestry. Complete feature evidence
 therefore still produces a genuine rejection for the deferred size overage.

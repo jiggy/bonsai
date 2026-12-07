@@ -1,4 +1,6 @@
+import { readConfig } from '../../src/project.ts'
 import { validSnapshot } from '../../src/snapshot-schema.ts'
+import { lifecycleMessage } from '../../src/check-report.ts'
 import { spawnSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -79,7 +81,15 @@ try {
     throw new Error('working-directory must be the Git repository root, not a subdirectory')
   const revision = spawnSync(
     'git',
-    ['-C', root, 'rev-parse', '--verify', '--end-of-options', `${base}^{commit}`],
+    [
+      '--no-replace-objects',
+      '-C',
+      root,
+      'rev-parse',
+      '--verify',
+      '--end-of-options',
+      `${base}^{commit}`,
+    ],
     { encoding: 'utf8' },
   )
   if (revision.error || revision.status !== 0)
@@ -88,28 +98,42 @@ try {
         'Cannot resolve the reviewed base revision. Use fetch-depth: 0 and check the base input.',
     )
   const baseSha = revision.stdout.trim()
-  const configuration = spawnSync('git', ['-C', root, 'show', `${baseSha}:bonsai.json`], {
-    encoding: 'utf8',
-    maxBuffer: options.maxBuffer,
-  })
+  const configuration = spawnSync(
+    'git',
+    ['--no-replace-objects', '-C', root, 'cat-file', 'blob', `${baseSha}:bonsai.json`],
+    { maxBuffer: options.maxBuffer },
+  )
   if (configuration.error || configuration.status !== 0)
     throw new Error(
       configuration.error?.message ||
         'The reviewed base must contain bonsai.json. Commit the reviewed Bonsai configuration to the base branch first.',
     )
   const policyPath = join(directory, 'reviewed-config.json')
-  writeFileSync(policyPath, configuration.stdout)
+  let reviewedConfig: ReturnType<typeof readConfig> | undefined
+  try {
+    const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(
+      configuration.stdout,
+    )
+    reviewedConfig = readConfig(root, policyPath, text)
+  } catch {
+    // Let the CLI diagnose invalid policy directly from the pinned Git object.
+  }
+  const enforceIntent = reviewedConfig?.intent?.mode === 'enforce'
   const args = [
     ...prefix,
     'check',
     '--root',
     root,
-    '--policy',
-    policyPath,
     '--json',
     '--no-input',
     '--no-color',
+    '--no-report',
   ]
+  if (reviewedConfig) {
+    writeFileSync(policyPath, configuration.stdout)
+    args.push('--policy', policyPath)
+  }
+  if (!reviewedConfig || enforceIntent) args.push('--intent-base', baseSha)
   if (serial === 'true') args.push('--serial')
   const result = spawnSync(process.execPath, args, options)
   writeFileSync(path, result.stdout || result.stderr || '')
@@ -127,24 +151,48 @@ try {
     )
   }
   const decision = report?.decision
+  const capacity = enforceIntent ? decision?.capacity : undefined
+  const snapshot: unknown = report?.snapshot
   const exits: Record<string, number> = { pass: 0, reject: 1, incomplete: 2 }
   if (
     !decision ||
-    !validSnapshot(report.snapshot) ||
+    !validSnapshot(snapshot) ||
     !Object.hasOwn(exits, decision.status) ||
     exits[decision.status] !== result.status ||
     !['retained', 'ceiling', 'requiredReduction', 'surface'].every((key) =>
       number(decision[key]),
     ) ||
+    (capacity !== undefined &&
+      !['enduringSurface', 'enduringCeiling', 'temporaryAllowance'].every((key) =>
+        number(capacity?.[key]),
+      )) ||
     !Array.isArray(decision.violations) ||
     !decision.violations.every((item: unknown) => typeof item === 'string') ||
     (decision.status === 'pass' &&
-      (report.snapshot.evidence?.complete !== true ||
-        report.snapshot.evidence.fingerprint !== report.snapshot.fingerprint))
+      (!reviewedConfig ||
+        snapshot.evidence?.complete !== true ||
+        snapshot.evidence.fingerprint !== snapshot.fingerprint))
   ) {
     throw new Error(
       'Checker report is missing required measurements or disagrees with its exit code. Inspect the saved report.',
     )
+  }
+  if (decision.status === 'pass' && enforceIntent) {
+    const intent = snapshot.intent
+    const profile = serial === 'true' ? 'in-process-v1' : 'isolated-scenarios-v1'
+    if (
+      intent?.mode !== 'enforce' ||
+      snapshot.verification?.profile !== profile ||
+      snapshot.evidence?.profile !== profile ||
+      intent.problems.length ||
+      intent.violations.length ||
+      intent.cases.length !== snapshot.contracts.cases.length ||
+      intent.cases.some((scenario) => !scenario.authorized) ||
+      intent.pairs.length !== decision.surface
+    )
+      throw new Error(
+        'Checker reported a pass without a successful intent assessment. Inspect the saved report.',
+      )
   }
   output('status', decision.status)
   output('retained-tokens', decision.retained)
@@ -163,6 +211,12 @@ try {
     '| --- | ---: |',
     `| Retained code | ${format(decision.retained)} |`,
     `| Allowance | ${format(decision.ceiling)} |`,
+    ...(capacity
+      ? [
+          `| Enduring allowance | ${format(capacity.enduringCeiling)} |`,
+          `| Temporary allowance | ${format(capacity.temporaryAllowance)} |`,
+        ]
+      : []),
     `| Required reduction | ${format(decision.requiredReduction)} |`,
     '',
     `Contract surface: ${format(decision.surface)} action–observation pairs.`,
@@ -184,6 +238,21 @@ try {
     )
     if (decision.violations.length > 20)
       lines.push('The saved JSON report contains every finding.', '')
+  }
+  const findings = Object.entries(snapshot.intent?.review ?? {}).flatMap(([commitment, items]) =>
+    items.map((item) => `${commitment} · ${lifecycleMessage(item)}`),
+  )
+  if (findings.length) {
+    lines.push(
+      '### Product intent review',
+      '',
+      '<ul>',
+      ...findings.slice(0, 20).map((text) => `<li>${html(text.slice(0, 512))}</li>`),
+      '</ul>',
+      '',
+      'See the saved JSON report for the full review findings.',
+      '',
+    )
   }
   if (decision.requiredReduction)
     lines.push(

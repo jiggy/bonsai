@@ -9,6 +9,7 @@ Render the standalone Bonsai check dashboard from the evaluated invocation.
 ## Local Contracts
 
 - Consume the existing decision, snapshot, timing, and effective configuration without rerunning analysis or handlers. Preserve raw verdicts, exact observation ancestry, evidence absence, supporting verification, structural facts, and policy provenance.
+- Show effective intent with settings. Use the collected assessment for authorization counts and lifecycle findings, render enduring and temporary allowance from the existing decision, and label review-mode findings as advisory.
 - Count every maintained file once at full cost. Specification reach and supporting tests never grant discounts or allowance.
 - Keep the reviewed order: file cost versus specification reach, nested retained inventory, then components without links. Show mixed files explicitly and distinguish declaration cost from resource and module-startup components.
 - Ratios use recorded component tokens in the selected role, never whole-file cost or runtime coverage. Keep unknown measurements distinct from zero.

@@ -2,13 +2,13 @@ import { Parser, AstBuilder, GherkinClassicTokenMatcher, compile } from '@cucumb
 import type { Contracts, Step, Check, Reference } from './model.ts'
 import {
   createDomainStepMatcher,
+  parseStepJson,
   substituteDomainValue,
   type DomainStepDefinition,
 } from './domain-steps.ts'
+import { pairKey } from './surface.ts'
 
-export const normalizeSelector = (selector: string) => selector.replace(/\[\d+\]/g, '[*]')
-export const pairKey = (action: string, selector: string) =>
-  JSON.stringify([action, normalizeSelector(selector)])
+export { normalizeSelector, pairKey } from './surface.ts'
 
 /** Compile every pickle, including every outline row; never deduplicate obligations. */
 export function compileContracts(
@@ -120,9 +120,13 @@ export function compileContracts(
           if (matching.length > 1 || (matching.length && (invoke || observe)))
             throw new Error(`${file}:${line}: ambiguous domain step: ${step.text}`)
           if (invoke) {
-            invokeAction(invoke[1]!, JSON.parse(invoke[2]!), [])
+            invokeAction(invoke[1]!, parseStepJson(invoke[2]!, `${file}:${line}: Action input`), [])
           } else if (observe && action) {
-            observeValue(observe[1]!, JSON.parse(observe[2]!), [])
+            observeValue(
+              observe[1]!,
+              parseStepJson(observe[2]!, `${file}:${line}: Expected value`),
+              [],
+            )
           } else if (matching.length) {
             const { definition, parameters } = matching[0]!
             if (definition.kind === 'given') {
@@ -162,7 +166,15 @@ export function compileContracts(
         if (pickle.tags.some((tag) => /@(skip|ignore|pending)/i.test(tag.name))) {
           throw new Error(`${file}: skip tags are not accepted`)
         }
-        result.cases.push({ id: `${file}:${index}`, name: pickle.name, steps })
+        const intent = new Set(
+          pickle.tags.flatMap(({ name }) => (name.startsWith('@intent:') ? [name.slice(8)] : [])),
+        )
+        result.cases.push({
+          id: `${file}:${index}`,
+          name: pickle.name,
+          steps,
+          ...(intent.size && { intent: [...intent] }),
+        })
       }
     } catch (error) {
       result.problems.push(String(error))

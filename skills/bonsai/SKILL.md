@@ -1,20 +1,24 @@
 ---
 name: bonsai
-description: "Adopt Bonsai, deliver features within its retained-code budget, prune or refactor a Bonsai project, write behavior contracts, or resolve rejected and incomplete checks. Use when configuring Bonsai verification or CI."
+description: "Adopt Bonsai, review product intent, deliver or prune within its retained-code budget, write behavior contracts, or resolve rejected and incomplete checks in a Bonsai project. Use when configuring Bonsai verification or CI."
 ---
 
 # Bonsai
 
 Deliver the user's required outcome within the project's measured code allowance.
-Start with a complete useful journey; let its missing behavior determine the next component change.
+Start with whose job the work serves, the observed need or assumption, and the simplest complete journey. Identify what the project already owes, what the user authorized, and what can be removed or replaced.
+
+Use ordinary review and fresh verification for bug fixes, replacements, and stronger examples within an existing promise. Get one human scope decision covering all affected observations for a material new, changed, or withdrawn promise.
 
 ## Select the workflow
 
 Read the linked guide or section for the current task; load other references when that task needs them.
 
-- **Implement or refactor:** read the [development workflow](./reference/workflow.md). It covers delivery slices, naming, modularity, meaningful red/green evidence, pruning, and acceptance.
+- **Implement, refactor, or change product scope** with the [development workflow](./reference/workflow.md). It covers delivery slices, experiments and commitments, parallel work, meaningful red/green evidence, pruning, and acceptance.
 - **Adopt Bonsai:** read [project setup](./reference/adoption.md). Establish the supported scope, real bindings, a passing baseline, and rejection/recovery probes.
 - **Write or review behavior contracts:** read [BDD](./reference/bdd.md). Distinguish stakeholder rules from technical regressions, preserve moved assertions, and review what earns allowance.
+- **Review a bet, graduate it, or plan a withdrawal:** read [experiments and retirement](./reference/adoption.md#review-experiments-and-retire-commitments). Keep the evidence, preview shared behavior and lost ancestry, and fulfill active obligations through their reviewed withdrawal.
+- **Authorize scope** using [adoption and approval](./reference/adoption.md#authorize-product-scope). Read the effective policy before changing an approved contract or running a migration.
 - **Resolve a failed check:** read [verdict recovery](./reference/workflow.md#5-resolve-the-verdict) and [report interpretation](./reference/README.md#read-a-check-result). Fix incomplete analysis before treating provisional findings as a verified reduction target.
 - **Select an adapter or repair setup:** check [TypeScript scope](./reference/README.md#limits-and-next-steps), [Python scope](./reference/README.md#native-python-projects), and [native installation](./reference/native-prototype.md#install-and-run). Authored Rust and general framework routing are outside the current production adapters.
 - **Add required tests or quality floors:** read [supporting verification](./reference/verification.md) for concrete runner formats, fresh reports, and coverage or mutation requirements.

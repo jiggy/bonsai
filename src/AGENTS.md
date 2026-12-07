@@ -58,7 +58,7 @@ Static identifier and quoted registry keys identify the same action names. Compu
 
 Test subject discovery may follow test-helper references to already rooted production. Discover subjects independently of support ancestry, then attach supporting tests without traversing into production. Shared assertions must not justify unrelated callers. Retained inventory cost is independent of these relationships.
 
-`retention.ts` tracks four independent runtime/production traversal flags per observation and reached component, with ordered ancestry recorded on first membership. These sparse maps belong to one snapshot; no graph facts carry across analyses. Supporting-subject discovery attaches each observation once per test and may stop after all observations are attached. Every individual observation, traversal state, ancestry order, and test/production boundary must survive propagation.
+`retention.ts` tracks four independent runtime/production traversal flags when finding reachable components. Reuse ordered reachability for the same handler or registry within one snapshot, and for the current supporting test while attaching its observations. Record each observation's membership separately and in attachment order. Supporting-subject discovery attaches each observation once per test and may stop after all observations are attached. Preserve every individual observation, traversal state, ancestry order, and test/production boundary. Graph facts never carry across analyses.
 
 Explanation JSON includes shortest static `contractPaths` for each associated
 obligation and `verificationSubjects` separating test-to-subject references from
@@ -67,6 +67,16 @@ and support paths with neutral static labels; each path/subject/verbose-relation
 list obeys `--limit` (0 means all). Registry attachment never implies an edge to
 every action. Structural paths never claim handler or supporting-test execution.
 Plain columns and complete JSON remain unchanged.
+
+`intent.ts` validates the optional effective product intent and traces a component's existing observation ancestry to Gherkin `@intent:<id>` commitments, user jobs, and the product purpose. Keep inherited tags on concrete scenarios without changing check identities or dropping obligations. Review mode displays unknown and unlinked intent without blocking read-only explanation. Human intent paths obey `--limit`, and machine output preserves their associated checks. Verbose human explanations show the recorded hypothesis, evidence status, source, and available limitations through graduation. These details come from the commitment record and leave static ancestry and independent verification intact.
+
+Enforce mode roots and counts only concrete scenarios in the effective approved plan with live commitment ancestry. Keep `surface.ts` pair normalization shared with the compiler. Match exact scenario fingerprints and their multiplicities under isolated verification. Preserve the approved scenario order under serial verification and the step order within every scenario under both profiles. Use the same execution profile for the historical plan, candidate, and evaluator. A protected Git base selects the active plan during a reviewed transition, and an old plan cannot be replayed after its replacement becomes the base. Missing approvals never remove the candidate's authored observations from execution or reduce retained cost. `intent-lifecycle.ts` validates bet, obligation, retirement, and dependency records. UTC dates and findings inform review while approvals and all live obligations stay in force.
+
+`impact` projects withdrawal from the current static graph without running handlers. Match the effective roots and selected approval profile in enforce mode. Preserve observations another live commitment still supports, and report withdrawn observations and production components whose affected observations are all withdrawn alongside shared components. Keep current retained cost and calculate only the projected global allowance. Unresolved analysis, action bindings, or scope do not produce a withdrawal projection.
+
+Every explicit obligation needs an authorized scenario with its tag while the obligation is active. Show supported experiments awaiting a decision and unresolved dependency conditions alongside scheduled reviews. `policy.ts` calculates the enduring allowance from the union of pairs rooted in established commitments, retiring commitments, or obligations. Temporary allowance is the difference from the same capped policy applied to the full authorized surface. Shared pairs contribute once, so this explanation of the ceiling creates no second budget.
+
+`historical-contracts.ts` compiles the protected Git revision’s maintained features and literal binding metadata for `--intent-base`. Apply the live inventory's exclusion checks at each directory before descending. Keep archived project dependency installation and handler execution out of this path. The current candidate still requires full analysis and independent evidence. Existing `--base` retains its source and budget comparison semantics.
 
 Initialization never executes project code or overwrites existing files. Capture root/nested Gitignore rules, standard generated/lock/cache exclusions, symlinks, and nested project boundaries in optional `config.exclude`; report skipped paths. Keep directories as inventory entries so future authored files count. Runtime inventory uses the effective configuration's exclusions, never mutable candidate ignore files or newly added project markers. Required starters must not be excluded. Starter contracts remain commented and draft policy defaults require calibration; initialization never manufactures passing evidence.
 
@@ -123,6 +133,9 @@ latency without increasing the number of isolated application scenario lanes,
 which remain CPU-bounded. Share these fixed options between LSP initialization
 and the fresh toolchain digest. Preserve every semantic query, diagnostic,
 source check, and final integrity capture when tuning resource use.
+Within collection, reuse one UTF-8 buffer and line index per freshly read file.
+Reuse the exact lexical cost of each top-level syntax item for both its component
+and the full file total, including standalone top-level trivia.
 
 Python builtin and standard-library type names may appear inside supported nested annotation expressions, including subscriptions, tuples, qualified names, and unions. Builtin exception classes may be referenced directly or in tuples in an except clause, or directly as a raise exception/cause; calls, lists, and non-exception builtin values remain subject to callable-escape checks. Selected mappings admit only exact dict, Counter, and defaultdict types, check membership before indexing, and recursively validate selected keys and integers without visiting unrelated fields. Annotation context stops at calls and other executable expressions; reflection restrictions and ordinary callable-escape checks still apply.
 

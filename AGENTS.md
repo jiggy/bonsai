@@ -145,6 +145,8 @@ Default section order:
 
 The root owns the reusable `action.yml` manifest, package metadata, runtime dependencies, environment setup, repository-wide contracts, and the legacy `native/README.md` migration note.
 
+The root `bonsai.json` uses review-mode intent for representative self-hosted promises. Keep those commitment IDs aligned with the product use cases and tagged feature contracts.
+
 `bun run test:runners` is an explicit network-dependent release check for pinned supporting-runner compatibility. Ordinary tests stay network-free; no runner install belongs in product checks.
 
 `bun run test:jig` is an explicit network-dependent compatibility check on a qualified Jig host. It installs pinned published Jig/Flow packages in disposable consumers and exercises reviewed route execution, stale approvals, and independent failed observations. Ordinary tests skip this host-dependent smoke; product checks never provision a host or approve Jig changes.
@@ -154,7 +156,7 @@ The root owns the reusable `action.yml` manifest, package metadata, runtime depe
 - [src/AGENTS.md](src/AGENTS.md): CLI, analysis, policy evaluation, and evidence workers
 - [features/AGENTS.md](features/AGENTS.md): executable contracts for Bonsai’s own observable behavior
 - [test/AGENTS.md](test/AGENTS.md): behavioral and CLI tests, skill reference synchronization, native comparisons, and benchmark tooling
-- [docs/AGENTS.md](docs/AGENTS.md): design, adoption, agent workflow, roadmap, and CLI reference
+- [docs/AGENTS.md](docs/AGENTS.md): product direction and use cases, design, adoption, agent workflow, roadmap, and CLI reference
 - [examples/AGENTS.md](examples/AGENTS.md): executable checkout fixture
 - [skills/AGENTS.md](skills/AGENTS.md): distributed Bonsai skill and generated reference editing rule
 - [.agents/skills/AGENTS.md](.agents/skills/AGENTS.md): installed CLI design and review skills

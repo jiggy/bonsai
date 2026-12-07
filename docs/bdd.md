@@ -6,6 +6,9 @@ implementation that fulfills them. Use TDD's red/green/refactor discipline to
 implement those rules. Executable Gherkin and failing assertions support that
 work; they do not establish that a specification describes the right behavior.
 
+For Bonsai itself, [the product use cases](product.md) explain the maintainer
+jobs and decisions behind the executable contracts.
+
 ## Discover the rule before choosing the test
 
 Start with the requester’s goal and existing product language. Identify who
@@ -75,13 +78,13 @@ Lower-level tests add confidence and can inherit established production ancestry
 they cannot justify otherwise unsupported production code. All maintained files,
 including technical tests, specification support, and documentation, stay charged.
 
-The current engine counts literal action names paired with normalized response
-selectors. It does not recognize stakeholder significance, equivalent meanings,
-or technical proof artifacts. Eligibility is a human review obligation, not an
-implemented semantic counter. Review every added pair against its product rule.
-Use canonical public actions and established domain observations; do not create
-headroom through helper aliases, backend metadata, or renamed copies of reports.
-There is no second capability ledger or per-feature grant.
+The engine counts literal action names paired with normalized response
+selectors. In enforce mode the counted set comes from scenarios that match the
+reviewed intent plan and reach a live commitment. Reviewers establish that the
+scenario matters to the stakeholder and that rewritten examples preserve the
+promise. Review every added pair against its product rule. Use canonical public
+actions and established domain observations. The same global ceiling applies
+when multiple commitments need the same action and observation. [Scope approval](adoption.md#authorize-product-scope)
 
 Moving implementation assertions out of features may reduce the measured surface
 and allowance even when every regression is preserved. Report that effect
@@ -209,6 +212,7 @@ Technical tests preserve the detailed proofs beside the relevant implementation.
 | Native Python and Rust adoption | `features/adoption-python.feature`, `features/adoption-rust.feature` |
 | Surface deduplication, budget boundaries, and full retained cost | `features/accounting.feature` |
 | Production/test ancestry and effective policy scope | `features/ancestry.feature` |
+| Approved product scope, ongoing obligations, and temporary trials | `features/authorize-scope.feature` |
 | Domain requirements and selected named-route ancestry | `features/integrations.feature` |
 | Required execution, freshness, deadlines, and cancellation | `features/evidence.feature` |
 | Safe initialization and project/configuration handling | `features/project.feature` |

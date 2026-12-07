@@ -10,29 +10,34 @@ export const flags = {
     short: 'r',
     description: 'project directory (default current directory)',
     completion: 'directory',
-    scope: ['init', 'check', 'explain', 'config'],
+    scope: ['init', 'check', 'explain', 'impact', 'config'],
   },
   base: {
     type: 'string',
     description: 'Git base revision supplying trusted rules',
-    scope: ['check', 'explain', 'config'],
+    scope: ['check', 'explain', 'impact', 'config'],
+  },
+  'intent-base': {
+    type: 'string',
+    description: 'Git revision supplying reviewed rules and the historical intent plan',
+    scope: ['check', 'explain', 'impact', 'config'],
   },
   policy: {
     type: 'string',
     description: 'explicit policy file, or - for piped JSON',
     completion: 'file',
-    scope: ['check', 'explain', 'config'],
+    scope: ['check', 'explain', 'impact', 'config'],
   },
   engine: {
     type: 'string',
     description: 'TypeScript compatibility option: rust',
     choices: ['rust'],
-    scope: ['check', 'explain'],
+    scope: ['check', 'explain', 'impact'],
   },
   serial: {
     type: 'boolean',
-    description: 'run scenarios in order with shared application state',
-    scope: ['check'],
+    description: 'use the ordered shared-state verification profile',
+    scope: ['check', 'impact'],
   },
   report: {
     type: 'string',
@@ -48,12 +53,12 @@ export const flags = {
   timeout: {
     type: 'string',
     description: 'command deadline in seconds (default none)',
-    scope: ['init', 'check', 'explain', 'config'],
+    scope: ['init', 'check', 'explain', 'impact', 'config'],
   },
   limit: {
     type: 'string',
     description: 'maximum human results (default 20, 0 shows all)',
-    scope: ['check', 'explain'],
+    scope: ['check', 'explain', 'impact'],
   },
   json: { type: 'boolean', short: 'j', description: 'write JSON data and JSON errors' },
   plain: { type: 'boolean', description: 'write headerless tab-separated records' },
@@ -121,11 +126,21 @@ export const commands = {
     summary: 'Show why a file or component is retained',
     usage: 'bonsai explain <file-or-component> [flags]',
     description:
-      'Inspects ancestry and relationships without running handlers, using the adapter selected by the binding file. Use - to read one target per line from stdin.',
+      'Inspects ancestry and relationships without running handlers. Shows paths to product commitments and jobs when intent is configured. Use - to read one target per line from stdin.',
     examples: [
       'bonsai explain src/checkout.ts --root examples/checkout',
       "bonsai explain 'src/checkout.ts#placeOrder' --root examples/checkout --json",
       "printf 'src/checkout.ts\\n' | bonsai explain - --root examples/checkout --plain",
+    ],
+  },
+  impact: {
+    summary: 'Preview the impact of withdrawing a product commitment',
+    usage: 'bonsai impact <commitment> [flags]',
+    description:
+      'Shows which observations and production ancestry would be lost and what other commitments still support. Reports the projected global allowance while keeping all retained costs. Use --serial to match an ordered approval plan. Reads the current graph without running handlers or approving withdrawal.',
+    examples: [
+      'bonsai impact legacy-pickup',
+      'bonsai impact legacy-pickup --intent-base origin/main --json',
     ],
   },
   config: {
@@ -169,7 +184,7 @@ export const exitCodes = {
   1: 'gate rejection or runtime failure',
   2: 'incomplete gate, invalid input, or usage error',
   3: 'permission denied',
-  4: 'component or file not found by explain',
+  4: 'file, component, or commitment not found',
   130: 'interrupted by SIGINT',
   143: 'stopped by SIGTERM',
 }
@@ -209,7 +224,7 @@ export function helpText(command?: CommandName, concise = false): string {
   if (command && !concise) lines.push('', commands[command].description)
   if (!command) {
     lines.push('', 'PROJECT COMMANDS')
-    for (const name of ['init', 'check', 'explain', 'config'] as const)
+    for (const name of ['init', 'check', 'explain', 'impact', 'config'] as const)
       lines.push(`  ${name.padEnd(12)}${commands[name].summary}`)
     lines.push('', 'OTHER COMMANDS')
     for (const name of ['completion', 'help', 'version'] as const)
@@ -234,12 +249,13 @@ export function helpText(command?: CommandName, concise = false): string {
       ...Object.entries(exitCodes).map(([code, text]) => `  ${code.padEnd(5)}${text}`),
     )
     if (command === 'init') lines.push('', 'ENVIRONMENT', '  --root overrides BONSAI_ROOT')
-    else if (command && ['check', 'explain', 'config'].includes(command))
+    else if (command && ['check', 'explain', 'impact', 'config'].includes(command))
       lines.push(
         '',
         'ENVIRONMENT',
         '  Flags override BONSAI_ROOT, BONSAI_BASE, and BONSAI_POLICY',
-        '  --base supplies project policy unless --policy is explicit',
+        '  --base and --intent-base each supply project policy unless --policy is explicit',
+        '  Use one base flag. --intent-base overrides BONSAI_BASE and skips historical code analysis',
       )
   }
   lines.push(

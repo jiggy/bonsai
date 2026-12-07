@@ -1,10 +1,16 @@
 import { validateStructuralPolicy, validControlDepth } from './control-depth.ts'
-import type { Policy, Snapshot, Decision, Verification, Evidence } from './model.ts'
+import type { Policy, Snapshot, Decision, Verification, Evidence, Contracts } from './model.ts'
 import { sameExecutionIdentity, validExecutionIdentity } from './identity.ts'
 import { validateRunnerRequirements, validRunnerEvidence, runnerViolations } from './runners.ts'
 import { validJigRouteReceipts, jigEvidenceProblems } from './jig-evidence.ts'
 import { runtimeJigRoutes } from './retention.ts'
 import { isDeepStrictEqual } from 'node:util'
+import {
+  assessIntent,
+  authorizedChecks,
+  validIntentAssessment,
+  type IntentConfig,
+} from './intent.ts'
 
 export function validateVerification(verification: Verification | undefined): void {
   if (verification === undefined) return
@@ -92,28 +98,70 @@ export function ceiling(surface: number, policy: Policy): number {
 export const retained = (snapshot: Snapshot) =>
   snapshot.source.files.reduce((total, file) => total + file.tokens, 0)
 
+export function unboundActionProblems({ contracts, source }: Snapshot): string[] {
+  return contracts.checks
+    .filter(({ action }) => !Object.hasOwn(source.actions, action))
+    .map(({ action }) => `Unbound action: ${action}`)
+}
+
 /** Pure acceptance decision. Missing facts and measured violations both block. */
 export function evaluate(
   base: Snapshot | undefined,
   candidate: Snapshot,
   policy: Policy,
+  intentConfig?: IntentConfig,
+  historicalIntent?: Contracts,
 ): Decision {
   validatePolicy(policy)
-  const surface = candidate.contracts.pairs.length
+  const asOf =
+    intentConfig?.mode === 'enforce' && validIntentAssessment(candidate.intent)
+      ? candidate.intent.asOf
+      : undefined
+  const profile = candidate.verification?.profile
+  const intent =
+    intentConfig?.mode === 'enforce'
+      ? assessIntent(
+          intentConfig,
+          candidate.contracts,
+          historicalIntent ?? base?.contracts,
+          asOf,
+          profile,
+        )
+      : undefined
+  const baseSurface =
+    base &&
+    (intentConfig?.mode === 'enforce'
+      ? assessIntent(intentConfig, base.contracts, base.contracts, asOf, profile).pairs.length
+      : base.contracts.pairs.length)
+  const surface = intent?.pairs.length ?? candidate.contracts.pairs.length
   const size = retained(candidate)
   const budget = ceiling(surface, policy)
+  const enduringSurface = intent?.enduringPairs.length
+  const enduringCeiling =
+    enduringSurface === undefined ? undefined : ceiling(enduringSurface, policy)
   const violations: string[] = []
   let incomplete = false
   const missing = (message: string) => {
     incomplete = true
     violations.push(message)
   }
+  if (intent) {
+    const approved = authorizedChecks(intent)
+    if (
+      !isDeepStrictEqual(intent, candidate.intent) ||
+      Object.values(candidate.ancestry).some((checks) =>
+        checks.some((check) => !approved.has(check)),
+      )
+    )
+      missing('Product intent assessment does not match the reviewed contracts and ancestry')
+    for (const problem of intent.problems) missing(problem)
+    violations.push(...intent.violations)
+  } else if (candidate.intent?.mode === 'enforce') {
+    missing('The effective enforce-mode intent configuration is required to evaluate this snapshot')
+  }
   for (const problem of [...candidate.contracts.problems, ...candidate.source.problems])
     missing(problem)
-  for (const check of candidate.contracts.checks) {
-    if (!Object.hasOwn(candidate.source.actions, check.action))
-      missing(`Unbound action: ${check.action}`)
-  }
+  for (const problem of unboundActionProblems(candidate)) missing(problem)
   try {
     validateVerification(candidate.verification)
   } catch {
@@ -225,13 +273,22 @@ export function evaluate(
     requiredReduction: Math.max(0, size - budget),
     surface,
     violations,
-    ...(base && {
-      base: {
-        retained: retained(base),
-        surface: base.contracts.pairs.length,
-        additionalCapacity: budget - ceiling(base.contracts.pairs.length, policy),
-        retainedChange: size - retained(base),
-      },
-    }),
+    ...(enduringSurface !== undefined &&
+      enduringCeiling !== undefined && {
+        capacity: {
+          enduringSurface,
+          enduringCeiling,
+          temporaryAllowance: budget - enduringCeiling,
+        },
+      }),
+    ...(base &&
+      baseSurface !== undefined && {
+        base: {
+          retained: retained(base),
+          surface: baseSurface,
+          additionalCapacity: budget - ceiling(baseSurface, policy),
+          retainedChange: size - retained(base),
+        },
+      }),
   }
 }

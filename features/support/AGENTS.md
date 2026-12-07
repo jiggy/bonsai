@@ -12,6 +12,8 @@ Arrange isolated projects and observe Bonsai's public CLI and reusable GitHub Ac
 
 `integrations.ts` arranges publisher vocabulary mapped to separate sample/materials observations and a literal Jig binding route with an explicit project directory. It returns actual check/explain reports and independently reads invocation/context or loading markers. Type-only Jig stand-ins establish static ancestry cases; installed-framework qualification belongs in the explicit network smoke check.
 
+`intent.ts` checks real Python consumers under reviewed policy. It supplies recorded fingerprints for the original order plan, the proposed withdrawal, and the distinct pilot observation. Its replay and independent move examples use a committed Git base. The pickup consumer returns the real withdrawal preview with shared behavior and a continuing obligation.
+
 - Use the real CLI and production native checker. Helpers must not calculate expected policy decisions or mark observations passed.
 - Keep fixtures independent and remove them in `finally`. Runtime logs and markers stay outside their explicit maintained input lists.
 - Keep action names aligned with public operations. Fixture names, extra cases, and helper result aliases must not manufacture product allowance.
@@ -25,14 +27,17 @@ The evidence-tamper arrangement invokes a handler that returns the wrong result 
 
 The blocked consuming project's expiry example uses a 1.5-second fixture policy;
 the live barrier must still observe all available lanes running before expiry.
-The root's saved 15-second policy is unchanged. Diagnostic command traces cover
+The root follows its saved feedback policy. Diagnostic command traces cover
 asynchronous interruption checks as well as synchronous CLI calls.
+Optional `BONSAI_SPEC_CASES` records bounded check fixture and case labels at
+dispatch. Correlate their worker PID and timestamp with the command trace. Keep
+these records outside maintained fixture inputs and out of verdicts and reports.
 
 `ux.ts` returns each check's own canonical report; output mode and copied retries do not create new namespaces for the same facts. Exact wrapping and timing headings remain technical observations. Product checks inherit the normal CLI environment; terminal and locale overrides are supplied by technical tests. Copied retries receive their bootstrap paths as quoted shell arguments. `basic.ts` observes application loading separately from handler calls and projects actual requirement content in canonical order without removing duplicates. `verification.ts` identifies waiting work from observed start events at a live interruption barrier; input IDs do not identify queue position. `accounting.ts` checks the base and pruned revisions separately under the same reviewed policy. Basic admission, accounting, stateless ancestry, and supporting-runner fixtures explicitly use `--serial` for their stateless application examples, preserving every required invocation and execution-log observation without paying for incidental module isolation. The outer root gate, the dedicated fresh-state examples, and the interruption fixtures keep automatic isolated verification.
 
 Use named imports, fixed module-relative CLI entry points, and explicit subprocess option properties so the current adapter can trace the specification-to-implementation connection.
 
-Admission, accounting, control-depth, counter-state, verification, ancestry, supporting-suite, Python, and saved-scope checks disable optional HTML generation because their contracts observe JSON or application execution. `report.ts` retains default, requested, and disabled artifacts; terminal UX and reusable-Action arrangements keep their existing output behavior.
+Admission, accounting, control-depth, counter-state, verification, ancestry, supporting-suite, Python, and saved-scope checks disable optional HTML generation because their contracts observe JSON or application execution. The machine JSON and quiet human UX cases also disable HTML because they verify the verdict and output streams. `report.ts` retains default, requested, and disabled artifacts. The recovery and reusable-Action arrangements retain their command paths.
 
 Keep technical-only fixtures and assertions in `test/`; acceptance support must not import test modules. Shared arrangements may be reused by technical tests. Prefer a raw public report over cosmetic projections, and use independent logs, byte comparisons, or process observations when the product consequence needs them. Never return an opaque scenario verdict or compute the expected policy answer.
 

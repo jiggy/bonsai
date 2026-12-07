@@ -1,6 +1,6 @@
 # Purpose
 
-Explain Bonsai’s supported behavior and limits.
+Explain Bonsai’s product purpose, supported behavior, and limits.
 
 ## Ownership
 
@@ -8,9 +8,10 @@ GitHub Action adoption (`github-action.md`), design baseline, BDD workflow (`bdd
 
 README's optional structural-policy section owns `control-depth-v1` counting and limit semantics. Keep configured enforcement distinct from additive source diagnostics and retained-token accounting; no default depth limit is implied.
 
-`agent-workflow.md` owns the consuming agent's delivery, design, measurement, pruning, and acceptance workflow.
-`adoption.md` owns first-time project setup and rejection/recovery checks.
-These guides and selected public references are canonical inputs to the installed Bonsai skill; update them before synchronizing references.
+`product.md` owns Bonsai's purpose, audience, use cases, links to executable contracts, and product-intent pilot evidence. Distinguish the agent rehearsal from the maintainer comparison.
+`agent-workflow.md` owns the consuming agent's intent review, delivery, evolution, measurement, pruning, and acceptance workflow.
+`adoption.md` owns first-time project setup, intent review and enforcement, the lifecycle walkthrough, withdrawal preview, protected transitions, and rejection/recovery checks.
+The agent workflow, adoption guide, and other selected public references are canonical inputs to the installed Bonsai skill. Update them before synchronizing references.
 
 `rust-adapter.md` owns the development-only Cargo/semantic-backend probe. Distinguish its experimental results from the bounded standalone binding adapter documented in `standalone-rust.md`.
 
@@ -24,7 +25,7 @@ These guides and selected public references are canonical inputs to the installe
 
 Document actual commands, defaults, streams, and exit codes. Keep unsupported adapters and admission guarantees explicit. Distinguish the internal validated binding-loader boundary from general computed imports, and development oracle comparisons from native full-root admission checks under the saved deadline.
 
-GitHub Action adoption requires an independently protected required-workflow definition. Include the disposable same-name no-op probe for confirming enforcement; the Action cannot configure or attest organization rulesets. Keep trusted-owner review explicitly weaker than automatic required-workflow enforcement.
+GitHub Action adoption requires an independently protected required-workflow definition and fresh delegated code-owner approval for protected policy changes. Include disposable probes for same-name workflow replacement and unapproved policy edits. The Action cannot configure or attest organization rulesets. Keep trusted-owner workflow review explicitly weaker than automatic required-workflow enforcement.
 
 Keep the Action adapter's MIT grant distinct from the Bread-licensed checker.
 For company purchases, use the full commit identified by a covered official

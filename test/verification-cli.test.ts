@@ -77,17 +77,17 @@ test('the real CLI defaults to isolated scenarios and --serial preserves shared 
   }
 })
 
-test('--serial is documented, check-scoped, and retained in check recovery commands', () => {
+test('--serial is documented for checking and impact, and retained in check recovery', () => {
   const metadata = runCli(['help', 'check', '--json'])
   assert.equal(metadata.status, 0, metadata.stderr)
   assert.deepEqual(JSON.parse(metadata.stdout).flags.serial, {
     type: 'boolean',
-    description: 'run scenarios in order with shared application state',
-    scope: ['check'],
+    description: 'use the ordered shared-state verification profile',
+    scope: ['check', 'impact'],
   })
   const help = runCli(['check', '--help'])
   assert.equal(help.status, 0, help.stderr)
-  assert.match(help.stdout, /--serial\s+run scenarios in order with shared application state/)
+  assert.match(help.stdout, /--serial\s+use the ordered shared-state verification profile/)
   assert.match(help.stdout, /available CPU capacity/)
   assert.match(help.stdout, /\$ bonsai check --root examples\/checkout --serial/)
   for (const args of [
