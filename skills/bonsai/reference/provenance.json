@@ -5,8 +5,8 @@
     {
       "source": "README.md",
       "destination": "README.md",
-      "sourceSha256": "36ddf746270a46b2a9debd70aa2de56905d26270eb7af1707dbda88d276166ca",
-      "outputSha256": "8d177eaf74bd2e06cee0250ca7eb19077f78e308aba92d7dc91a53db60e1949b"
+      "sourceSha256": "2a2913612c914afa7c82cf2b71986e0906ef1af38a1a6e3b5dd82bb08d929b8c",
+      "outputSha256": "8db6b613729546086508f70a365db934cd656fd46b44ff3d1fcd48e2b6078346"
     },
     {
       "source": "docs/agent-workflow.md",
