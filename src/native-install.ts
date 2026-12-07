@@ -14,9 +14,10 @@ const localBinaryRepair = 'export BONSAI_NATIVE_BINARY=/absolute/path/to/tsrs'
 const quote = (value: string) => "'" + value.replaceAll("'", "'\\''") + "'"
 
 export function nativeRepair(): string {
-  const command = existsSync(join(checkout, 'bun.lock'))
-    ? `cd ${quote(checkout)} && bun install --frozen-lockfile`
-    : `bun add --global ${manifest.name}@${manifest.version} --force`
+  const command =
+    existsSync(join(checkout, 'tsconfig.json')) && existsSync(join(checkout, 'bun.lock'))
+      ? `cd ${quote(checkout)} && bun install --frozen-lockfile`
+      : `bun add --global ${manifest.name}@${manifest.version} --force`
   return process.env.BONSAI_NATIVE_BINARY === undefined ? command : localBinaryRepair
 }
 
