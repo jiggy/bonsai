@@ -44,13 +44,14 @@ function fixture() {
 }
 
 /** Keep the real pinned SDK, but omit its platform packages from module resolution. */
-function missingInstallation() {
+function missingInstallation(distribution: 'checkout' | 'package' = 'checkout') {
   const root = mkdtempSync(join(tmpdir(), "bonsai-native's-installation-"))
   const modules = join(root, 'node_modules')
   try {
     cpSync(resolve('src'), join(root, 'src'), { recursive: true })
     cpSync(resolve('package.json'), join(root, 'package.json'))
     cpSync(resolve('bun.lock'), join(root, 'bun.lock'))
+    if (distribution === 'checkout') cpSync(resolve('tsconfig.json'), join(root, 'tsconfig.json'))
     mkdirSync(modules)
     cpSync(dirname(manifest), join(modules, 'tsrs'), { recursive: true })
     for (const name of readdirSync(resolve('node_modules'))) {
@@ -119,6 +120,26 @@ test('native installation failures give host-specific repairs through check and 
         assert.equal(existsSync(project.marker), false, 'Missing analysis cannot run handlers')
       }
     }
+  } finally {
+    project.dispose()
+    rmSync(installation.root, { recursive: true, force: true })
+  }
+})
+
+test('a missing native binary in a package that ships bun.lock suggests reinstalling Bonsai', {
+  skip: !packaged,
+}, () => {
+  const installation = missingInstallation('package')
+  const project = fixture()
+  try {
+    const result = cli(project.root, ['check', '--json'], {}, installation.executable)
+    assert.equal(result.status, 1, result.stderr)
+    assert.equal(result.stdout, '')
+    const error = JSON.parse(result.stderr)
+    const bonsai = require('../package.json')
+    assert.equal(error.code, 'RUST_COLLECTOR')
+    assert.equal(error.run, `bun add --global ${bonsai.name}@${bonsai.version} --force`)
+    assert.equal(existsSync(project.marker), false)
   } finally {
     project.dispose()
     rmSync(installation.root, { recursive: true, force: true })

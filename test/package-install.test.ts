@@ -120,7 +120,7 @@ test('production tarball runs through bunx with prebuilt dependencies and no Nod
     }
     const listing = spawnSync('tar', ['-tzf', tarball], { encoding: 'utf8' })
     assert.equal(listing.status, 0, listing.stderr)
-    assert.doesNotMatch(listing.stdout, /^package\/(?:test|native)\//m)
+    assert.doesNotMatch(listing.stdout, /^package\/(?:(?:test|native)\/|tsconfig\.json$)/m)
     for (const file of ['bun.lock', 'LICENSE.md', 'LICENSES.md', 'LICENSE-ACTION', 'PRICING.md']) {
       const packedFile = spawnSync('tar', ['-xOf', tarball, `package/${file}`])
       assert.equal(packedFile.status, 0, `Release archive is missing ${file}: ${packedFile.stderr}`)
