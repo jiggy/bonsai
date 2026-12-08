@@ -56,6 +56,26 @@ observations and code affected by a proposed withdrawal, what stays shared,
 and the resulting ceiling. Bonsai's checkout records these links in review mode.
 For approval and enforcement, see [the adoption guide](adoption.md#authorize-product-scope).
 
+## Build the compiler for Intel macOS
+
+The published checker can use a locally built tsrs API server through
+`BONSAI_NATIVE_BINARY`. With Rustup and Xcode Command Line Tools installed,
+build the same tsrs revision used by Bonsai CI in a separate directory:
+
+```sh
+tsrs_checkout=$(mktemp -d)
+git -C "$tsrs_checkout" init
+git -C "$tsrs_checkout" fetch --depth 1 https://github.com/oxc-project/tsrs.git 5f92808bc92bb97b06212153ab73d28d551c0b9b
+git -C "$tsrs_checkout" checkout --detach FETCH_HEAD
+(cd "$tsrs_checkout" && TSRS_TS_VERSION=7.1.0-dev.20260930.4 cargo build --locked --release -p tsrs_cli --bin tsrs)
+export BONSAI_NATIVE_BINARY="$tsrs_checkout/target/release/tsrs"
+"$BONSAI_NATIVE_BINARY" --version
+bonsai check --verbose
+```
+
+Rustup selects the checkout's pinned Rust toolchain. The binary embeds its
+standard libraries. Keep the export in the terminal running Bonsai.
+
 ## Bonsai's own executable contracts
 
 Bonsai defines its product behavior in [`features/`](../features/AGENTS.md), with
@@ -109,8 +129,9 @@ consuming projects.
 
 ## Publishing
 
-Set the release version in `package.json`. Build the archive with npm, then
-validate its contents and install that same file with Bun:
+[Changesets and the release workflows](releases.md) generate the version and
+publish the tested archive. To rehearse packaging locally, build the archive
+with npm, then validate its contents and install that same file with Bun:
 
 ```sh
 package_dir=$(mktemp -d)
@@ -118,13 +139,6 @@ package_file=$(npm pack --offline --ignore-scripts --quiet \
   --cache "$package_dir/cache" --pack-destination "$package_dir") &&
 bun run check &&
 BONSAI_PACKAGE_TARBALL="$package_dir/$package_file" bun run test:package
-```
-
-After both checks pass, publish the verified archive. Verify the released
-version with `bonsai version` from a fresh installation.
-
-```sh
-bun publish "$package_dir/$package_file" --access public --tag latest
 ```
 
 The package check compares the included `bun.lock` and licensing records with

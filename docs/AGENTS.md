@@ -8,7 +8,7 @@ GitHub Action adoption (`github-action.md`), design baseline, BDD workflow (`bdd
 
 `usage.md` owns command behavior, configuration, contract and binding examples, and adapter limits. Its optional structural-policy section defines `control-depth-v1` counting and limit semantics. Keep configured enforcement distinct from additive source diagnostics and retained-token accounting.
 
-`maintainers.md` owns checkout verification, contribution terms, and the verified release archive workflow. Keep ordinary npm setup in the README and source-preview instructions in the maintainer guide.
+`maintainers.md` owns checkout verification, source builds, contribution terms, and the verified release archive workflow. Keep ordinary npm setup in the README and source-preview instructions in the maintainer guide.
 
 `product.md` owns Bonsai's purpose, audience, use cases, links to executable contracts, and product-intent pilot evidence. Distinguish the agent rehearsal from the maintainer comparison.
 `agent-workflow.md` owns the consuming agent's request entry, delivery, bounded evidence comparisons, scope decisions, and verification. Keep the existing product and decision records usable from a clean Git worktree.
@@ -19,7 +19,7 @@ The agent workflow, adoption guide, and other selected public references are can
 
 `verification.md` owns concrete supporting-runner configuration, exercised format/runtime versions, quality-floor semantics, snapshot/evidence identities, and their authentication limits.
 
-`releases.md` owns npm Trusted Publishing setup, qualification of the tested archive, and recovery of official release records.
+`releases.md` owns Changesets and release PR setup, npm Trusted Publishing, qualification of the tested archive, and recovery of official release records.
 
 `integrations.md` owns literal domain-step definitions and the bounded Jig binding adapter. Keep independent observations, canonical action identities, contributing definition provenance, static ancestry, and approved-package freshness distinct. Document supported syntax and qualified runtime versions without promising general Cucumber callbacks or arbitrary framework dispatch.
 

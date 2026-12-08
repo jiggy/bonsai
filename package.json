@@ -1,6 +1,6 @@
 {
   "name": "@jigging/bonsai",
-  "version": "0.0.0-alpha.1",
+  "version": "0.0.0-alpha.2",
   "description": "Deliberate growth. Continuous pruning. A contract-rooted code budget gate.",
   "license": "SEE LICENSE IN LICENSE.md",
   "repository": {
@@ -42,8 +42,9 @@
     "typescript": "~5.9.3"
   },
   "devDependencies": {
-    "@types/node": "^24.0.0",
-    "@biomejs/biome": "2.5.12"
+    "@biomejs/biome": "2.5.12",
+    "@changesets/cli": "3.1.0",
+    "@types/node": "^24.0.0"
   },
   "packageManager": "bun@1.4.4",
   "publishConfig": {

@@ -4,6 +4,7 @@ import { collectDomainSteps, type DomainStepDefinition } from './domain-steps.ts
 import { excludedBy } from './exclusions.ts'
 import { InventoryError } from './inventory.ts'
 import type { Config, Contracts } from './model.ts'
+import { isDeclarativeRegistry, registryScopeProblem } from './binding-registry.ts'
 
 /** Project the exact Git tree to the inputs needed to compile its executable plan. */
 export async function collectHistoricalContracts(
@@ -46,7 +47,13 @@ export async function collectHistoricalContracts(
     walk(file)
   }
   const binding = config.bindings
-  if (!files.has(binding)) throw new Error('The binding file must be in maintained inventory')
+  const outsideInventory = !files.has(binding)
+  if (outsideInventory) {
+    if (!/\.[cm]?ts$/.test(binding))
+      throw new Error('Non-TypeScript bindings must be in maintained inventory')
+    if (!['100644', '100755'].includes(entries.get(binding) ?? '') || excluded(binding))
+      throw new Error(`Binding must be a regular, non-excluded project file: ${binding}`)
+  }
   let definitions: DomainStepDefinition[] | undefined
   if (/\.[cm]?ts$/.test(binding)) {
     const ts = (await import('typescript')).default
@@ -59,6 +66,8 @@ export async function collectHistoricalContracts(
     const diagnostics = (source as typeof source & { parseDiagnostics: readonly unknown[] })
       .parseDiagnostics
     if (diagnostics.length) throw new Error(`Invalid TypeScript syntax in ${binding}`)
+    if (outsideInventory && !isDeclarativeRegistry(ts, source))
+      throw new Error(registryScopeProblem)
     const steps = collectDomainSteps(ts, source, binding)
     if (steps.problems.length) throw new Error(steps.problems.join('\n'))
     definitions = steps.definitions

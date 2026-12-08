@@ -4,7 +4,7 @@ Guide pull request review, synchronize skill references, automate formatting, ve
 
 ## Ownership
 
-`pull_request_template.md`, `workflows/ci.yml`, `workflows/npm-publish.yml`, `workflows/pages.yml`, `workflows/action.yml`, `workflows/standalone-rust.yml`, and the development-only `workflows/rust-backend.yml`.
+`pull_request_template.md`, `release.sh`, `release.test.sh`, `workflows/ci.yml`, `workflows/release-version.yml`, `workflows/npm-publish.yml`, `workflows/pages.yml`, `workflows/action.yml`, `workflows/standalone-rust.yml`, and the development-only `workflows/rust-backend.yml`.
 
 `workflows/ci.yml` invokes the reference synchronizer owned by `test/` and publishes its generated patch with formatting changes.
 
@@ -39,7 +39,11 @@ Formatting covers Biome-managed files. Read-only validation installs the pinned 
 
 `test:package` builds the release archive with npm and checks its lockfile and licensing records. Provision npm for packaging in the read-only validation job. The smoke downloads production dependencies into an isolated consumer and fresh Bun cache, disables install scripts, and runs `bunx` without Node, Cargo, or a native override on PATH. Run the package check after unit-test failures unless the job is cancelled so independent package failures remain visible. The ordinary test suite remains network-free.
 
-`ci.yml` supplies the exact tested tarball for a main push. `npm-publish.yml` accepts only a successful current main push of that workflow and downloads the archive from its exact run and attempt. Check the version and integrity before requesting npm OIDC. Recheck main, CI, and the archive after queueing. Publish without a candidate checkout or lifecycle scripts. Record the verified source commit, registry integrity, and first-publication time in the GitHub release. Keep registry publication and repository writes in separate jobs. See [npm release setup](../docs/releases.md).
+`release.sh` checks new release notes against the PR base and regenerates version changes from that base for comparison with the tested tree. Both paths sort whole changelog entries within the new release to make generation independent of directory iteration order. `release-version.yml` prepares a Changesets patch with read-only permissions. Its writer rechecks current main and applies the exact patch from that run to one release PR using the built-in token. It installs no dependencies and runs no candidate scripts.
+
+`release.test.sh` exercises real Changesets generation and verification in a disposable Git repository. Keep coverage for multiple entries, multiline notes, and preserved release history.
+
+`ci.yml` supplies the exact tested tarball for a main push. `npm-publish.yml` accepts only a successful current main push of that workflow and downloads the archive from its exact run and attempt. Check the version and integrity before requesting npm OIDC. Recheck main, CI, and the archive after queueing. Publish without a candidate checkout or lifecycle scripts. The record job polls for public registry metadata within its own deadline. Require the registry digest to match before recording the source commit, digest, and first-publication time in the GitHub release. Keep registry publication and repository writes in separate jobs. See [npm release setup](../docs/releases.md).
 
 `runner-adapters` separately runs `test:runners` with Bun and Node 24 in a read-only job. Its disposable consumer installs pinned framework versions and verifies actual Vitest/Cucumber/Stryker reports, coverage, and skipped-work rejection. Preserve formatted-commit validation and include this job in the reported formatting-commit conclusion. The ordinary suite remains network-free.
 

@@ -5,20 +5,20 @@
     {
       "source": "README.md",
       "destination": "README.md",
-      "sourceSha256": "3e8b7d76045396849207f77042dcaa1485d2483f6ae61f7b5987c9ff8b6c3bed",
-      "outputSha256": "cc78f3197ec37bc8e03a4f1631786f8c07780eeaceef07886a30fdf6978c75a8"
+      "sourceSha256": "d658d94f0f425f6ec2173ef461bdeda5dc4aa81ae957dddf005e59a38c3f3412",
+      "outputSha256": "10a90500866842130961cb84346ec590e9d10938579ba1f7e553a3cc874e4167"
     },
     {
       "source": "docs/agent-workflow.md",
       "destination": "workflow.md",
-      "sourceSha256": "2c2a3aa8efc404bfb4c6587977c1690694b4c42106dafc50c7c342aed6dd3eaa",
-      "outputSha256": "dc8b01403f96c4ff179aa7a05626ff1d109e4b16a40941d979535a07048c721a"
+      "sourceSha256": "500f73f7bb07c61bfddc35b31bd6b86af8b1fb6a2310c2ad6c4665f69b047acc",
+      "outputSha256": "c77c646892325adc2f5eed4c1a61e83df7a600989daca25df2de4fd6fec40144"
     },
     {
       "source": "docs/adoption.md",
       "destination": "adoption.md",
-      "sourceSha256": "fac3c83ea293fab7f0309fbe260010692c42e915ff5c89906b1253664d5c6de6",
-      "outputSha256": "a6d5c41d3ff0f7c6373209b6b643fed265e5e60c42e5c97ac3089edeabd6761f"
+      "sourceSha256": "90d7b1546b45443776f6e3d9c9f11f16b79b3f8405c4a4fb78f9cbfc34d675d5",
+      "outputSha256": "0612707a353fe5360e68df35369217d071813939c61e36ea543b834d5636f278"
     },
     {
       "source": "docs/bdd.md",
@@ -35,8 +35,8 @@
     {
       "source": "docs/usage.md",
       "destination": "usage.md",
-      "sourceSha256": "50662dfdd2ac9ee0e8c7523fe5c84bc78d8503bf6121291cdb579988cb7aed59",
-      "outputSha256": "74f2a2a7aff7a1b011c930f870f0a099d34d680ff550852ba7d7486df954fd2f"
+      "sourceSha256": "7f8ca305c7a20a9a1341e83d0eb34a0c70e1f4541dba56c864fb1b3b9f384b3c",
+      "outputSha256": "2d0abbde0f7a40cd77de951e3e5e312173f92a51f948a1bfb4b51d8c5327d4b3"
     },
     {
       "source": "docs/verification.md",
@@ -53,8 +53,8 @@
     {
       "source": "docs/native-prototype.md",
       "destination": "native-prototype.md",
-      "sourceSha256": "44afe8b15b4972fde4ba2e2c4dca6a5e62fce9307306746036ab5e30bcd0687d",
-      "outputSha256": "3aea506f6b5d708103fee643b12ae554eca54b1da653e23e19645c0b1bca9f14"
+      "sourceSha256": "4dda916f87268f25e1c98aae2a29b84d6cddc583ed77c89198619e8284857898",
+      "outputSha256": "7909243d3dfd37e736335977d59881837dd40c3963e721c7fe2144cb27d340b0"
     },
     {
       "source": "LICENSE.md",

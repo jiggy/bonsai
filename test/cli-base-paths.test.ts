@@ -182,7 +182,7 @@ test('intent base reads exact reviewed inputs and rejects missing or unsupported
   }
 })
 
-test('intent base honors directory exclusions and requires real Git entries for maintained paths', () => {
+test('intent base honors directory exclusions and resolves a shared registry through the Git tree', () => {
   const project = repository()
   try {
     const root = project.physical
@@ -200,7 +200,9 @@ test('intent base honors directory exclusions and requires real Git entries for 
           ...config,
           bindings,
           maintained: [
-            ...config.maintained.map((path: string) => './' + path),
+            ...config.maintained
+              .filter((path: string) => path !== config.bindings)
+              .map((path: string) => './' + path),
             'drafts',
             'drafts/nonexistent.feature',
             'nested',
@@ -220,7 +222,7 @@ test('intent base honors directory exclusions and requires real Git entries for 
     writeConfigAndCommit('./bindings.ts')
     const noncanonical = intent()
     assert.equal(noncanonical.report.code, 'BASE_INCOMPLETE')
-    assert.match(noncanonical.report.error, /binding file must be in maintained inventory/)
+    assert.match(noncanonical.report.error, /Binding must be a regular, non-excluded project file/)
 
     writeConfigAndCommit('bindings.ts', ['alias'])
     const symlink = intent()

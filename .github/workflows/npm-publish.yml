@@ -154,8 +154,9 @@ jobs:
           EXPECTED_INTEGRITY: ${{ needs.qualify.outputs.integrity }}
         run: |
           published=""
-          for _ in 1 2 3 4 5; do
-            manifest=$(curl --silent --show-error --fail --max-time 10 \
+          # npm can accept an upload before its public metadata reflects it.
+          for _ in {1..18}; do
+            manifest=$(curl --silent --show-error --fail --max-time 5 \
               --header 'Cache-Control: no-cache' "$REGISTRY_PACKAGE") || manifest=""
             if published=$(jq -er --arg version "$VERSION" --arg integrity "$EXPECTED_INTEGRITY" '
               select(.versions[$version].dist.integrity == $integrity) |
@@ -163,7 +164,7 @@ jobs:
             ' <<< "$manifest"); then
               break
             fi
-            sleep 3
+            sleep 10
           done
           if [ -z "$published" ]; then
             echo '::error::The registry did not confirm the published archive and timestamp'

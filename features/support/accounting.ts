@@ -5,7 +5,13 @@ import { invoke } from './cli.ts'
 import { project, write } from './project.ts'
 
 type AccountingInput = {
-  case: 'ceiling' | 'duplicate-contracts' | 'selectors' | 'background' | 'compaction'
+  case:
+    | 'ceiling'
+    | 'duplicate-contracts'
+    | 'selectors'
+    | 'background'
+    | 'compaction'
+    | 'external-registry'
   surface?: number
   layout?: 'duplicate' | 'split'
   revision?: 'base' | 'pruned'
@@ -46,6 +52,18 @@ function observations(root: string) {
 
 export function accountingProject(input: AccountingInput) {
   let text = 'Feature: Observe the application\n' + scenario(1)
+  if (input.case === 'external-registry')
+    return project(
+      {
+        'app/handler.ts': handler.replace('./calls.log', '../calls.log'),
+        'operations/observations.feature': text,
+        'bindings.ts':
+          '// Shared registry.\n'.repeat(300) +
+          bindings.replace('./handler.ts', './app/handler.ts'),
+      },
+      policy,
+      { maintained: ['app', 'operations'] },
+    )
   let registry = bindings
   const sources: Record<string, string> = { 'handler.ts': handler, 'bindings.ts': registry }
   if (input.case === 'ceiling') {

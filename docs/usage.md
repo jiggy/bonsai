@@ -390,6 +390,14 @@ All files in the inventory count, including unrooted source, tests, bindings, fe
 
 The inventory is explicit and must be reviewed. Unlisted local TypeScript and JSON imports are detected. An unrelated file outside the inventory is outside the gate's scope. Initialization proposes exclusions for dependencies, lockfiles, local caches, generated outputs, and nested projects; checks use the saved configuration. Documentation counts when included in the maintained scope. Formatting outside literals does not create TypeScript headroom. Source-symbol costs in explanations exclude some statement scaffolding; the authoritative repository total always comes from whole files.
 
+For TypeScript, `bindings` can point to a shared registry outside the
+`maintained` paths. It must be a regular, non-excluded project file containing
+only local imports and a literal `export const actions = { ... }` that refers
+to maintained handlers. Bonsai analyzes and fingerprints it as a verification
+input with zero retained tokens. Include bindings with executable setup or
+other declarations in `maintained`. Python and Rust bindings require inventory
+membership.
+
 ### Optional control-flow nesting limit
 
 A team can enforce a reviewed nesting limit independently of retained-token cost.
@@ -550,11 +558,11 @@ This is a static ancestry approximation. Classes and function bodies are atomic;
 
 Bonsai's internal binding-loader adapter recognizes the exact collector pattern
 that imports a validated project target. Before importing, it checks the selected
-registry's inventory membership and the effective configuration/content fingerprint.
+registry path and the effective configuration/content fingerprint.
 Its evidence includes a matching loading receipt; missing or mismatched receipts
 block acceptance. The recorded boundary grants no ancestry to unrelated handlers
 or exports. This adapter does not authorize arbitrary application runtime imports.
-Fixed Bun/Node child entry points are supported as described below. Try the [checkout example](maintainers.md#try-the-current-source) to see these limits in context.
+See [fixed Bun/Node child entry points](#fixed-child-entry-points) for the supported launch patterns.
 
 The TypeScript production backend uses the pinned tsrs TypeScript 7 checker. A separate
 development oracle uses TypeScript 5.9; shared lexical parsing and graph rules

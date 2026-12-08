@@ -1,0 +1,99 @@
+name: Release versions
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: bonsai-release-version
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    if: github.repository == 'jiggy/bonsai' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      artifact-id: ${{ steps.patch.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - name: Generate the release patch
+        id: generate
+        run: |
+          # A checkout by SHA is detached. Changesets status uses the local base branch.
+          git update-ref refs/heads/main "$GITHUB_SHA"
+          bash .github/release.sh prepare "$RUNNER_TEMP/bonsai-release.patch"
+          if [ -s "$RUNNER_TEMP/bonsai-release.patch" ]; then
+            echo 'pending=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Save the generated patch
+        id: patch
+        if: steps.generate.outputs.pending == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: bonsai-release-patch-${{ github.sha }}-r${{ github.run_id }}-a${{ github.run_attempt }}
+          path: ${{ runner.temp }}/bonsai-release.patch
+          if-no-files-found: error
+          retention-days: 7
+
+  release-pr:
+    needs: generate
+    if: needs.generate.outputs.artifact-id != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Download the patch from this generation job
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          artifact-ids: ${{ needs.generate.outputs.artifact-id }}
+          path: ${{ runner.temp }}/bonsai-release
+          merge-multiple: true
+      - name: Confirm this run still owns the release branch
+        id: current
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [ "$current" = "$GITHUB_SHA" ]; then
+            echo 'current=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'A newer main revision owns the release PR.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      # The writer applies patch data. It installs no dependencies and runs no checkout scripts.
+      - name: Maintain the release pull request
+        id: version
+        if: steps.current.outputs.current == 'true'
+        uses: changesets/action/version@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+        with:
+          script: git apply --index "${{ runner.temp }}/bonsai-release/bonsai-release.patch"
+          commit-message: "chore: version Bonsai"
+          pr-title: Release Bonsai
+          pr-base-branch: main
+          push-with-git-cli: true
+      - name: Link the release pull request
+        if: steps.version.outputs.pr-number != ''
+        env:
+          RELEASE_PR_NUMBER: ${{ steps.version.outputs.pr-number }}
+        run: |
+          printf '%s\n' "Review [Release Bonsai #$RELEASE_PR_NUMBER]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/pull/$RELEASE_PR_NUMBER)." >> "$GITHUB_STEP_SUMMARY"

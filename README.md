@@ -28,9 +28,6 @@ Bonsai creates starter files and leaves your existing files in place. Follow
 - `bonsai explain <file>` shows which examples depend on that file.
 - `bonsai impact <commitment>` shows what could go away if you removed a promise.
 
-The [latest source walkthrough](docs/maintainers.md#try-the-current-source) shows
-both commands on Bonsai itself.
-
 ## Learn more
 
 - [Read a check result and see supported projects](docs/usage.md)

@@ -49,7 +49,7 @@ Choose project-wide coefficients and a feedback deadline from the measured basel
 
 For releases with supporting runners, use [supporting verification](verification.md) to configure the concrete adapters and reviewed coverage or mutation floors under `runners`. Pin framework dependencies and define their test and coverage scope deliberately. Commands share the existing feedback deadline with product verification. Put fresh reports outside maintained inputs; report paths cannot overlap authored inventory. Supporting results grant no ancestry or allowance, and a configured requirement cannot be replaced by an unintegrated passing suite.
 
-**Done:** each maintained path exists, the binding file is included, the scope has no unexplained exclusions, required verification is explicit, and the policy's initial allowance and deadline have a recorded rationale.
+**Done:** each maintained path exists, the binding file is included or qualifies as a [shared TypeScript registry](usage.md#set-the-constraint), the scope has no unexplained exclusions, required verification is explicit, and the policy's initial allowance and deadline have a recorded rationale.
 
 ## 4. Connect one real behavior
 
