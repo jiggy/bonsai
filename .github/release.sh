@@ -11,10 +11,29 @@ cleanup() {
 }
 trap cleanup EXIT
 
+sort_release_notes() {
+  bun - <<'JS'
+const file = Bun.file('CHANGELOG.md')
+const text = await file.text()
+const [current, previous] = text.matchAll(/^## /gm)
+if (!current) throw new Error('Changesets did not generate a release heading.')
+const start = current.index
+const end = previous?.index ?? text.length
+// Changesets indents continuation lines and separates change groups with blank lines.
+const release = text.slice(start, end).split(/(\n{2,})/).map((section) => {
+  if (!section.startsWith('- ')) return section
+  const entries = section.replace(/\n$/, '').split(/\n(?=- )/)
+  return entries.sort().join('\n') + (section.endsWith('\n') ? '\n' : '')
+}).join('')
+await Bun.write(file, text.slice(0, start) + release + text.slice(end))
+JS
+}
+
 generate_version() {
   (
     cd "$1"
     bun "$changeset_cli" version
+    sort_release_notes
     git add --all -- package.json CHANGELOG.md .changeset
   )
 }
