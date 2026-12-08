@@ -35,7 +35,7 @@ jobs:
         run: |
           # A checkout by SHA is detached. Changesets status uses the local base branch.
           git update-ref refs/heads/main "$GITHUB_SHA"
-          bun .github/release.mjs prepare "$RUNNER_TEMP/bonsai-release.patch"
+          bash .github/release.sh prepare "$RUNNER_TEMP/bonsai-release.patch"
           if [ -s "$RUNNER_TEMP/bonsai-release.patch" ]; then
             echo 'pending=true' >> "$GITHUB_OUTPUT"
           fi
