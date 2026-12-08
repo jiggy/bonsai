@@ -15,9 +15,15 @@ type CommitmentState = (typeof states)[number]
 export type IntentConfig = {
   purpose: string
   jobs: Record<string, string>
+  objectives?: Record<string, { outcome: string; metric: string }>
   commitments: Record<
     string,
-    IntentLifecycleFields & { title: string; jobs: string[]; state: CommitmentState }
+    IntentLifecycleFields & {
+      title: string
+      jobs: string[]
+      state: CommitmentState
+      objective?: string
+    }
   >
 } & ({ mode: 'review' } | { mode: 'enforce'; approved: string[]; transition?: string[] })
 
@@ -80,6 +86,15 @@ export function validateIntent(value: unknown): void {
     Object.entries(value.jobs).some(([key, title]) => !id(key) || !text(title))
   )
     throw new Error('Set intent.jobs to job IDs with non-empty descriptions')
+  if (value.objectives !== undefined) {
+    if (!object(value.objectives))
+      throw new Error('Set intent.objectives to an object keyed by objective ID')
+    for (const [key, objective] of Object.entries(value.objectives))
+      if (!id(key) || !object(objective) || !text(objective.outcome) || !text(objective.metric))
+        throw new Error(
+          `Set objective ${JSON.stringify(key)} to a slug with an outcome and metric reference`,
+        )
+  }
   if (!object(value.commitments))
     throw new Error('Set intent.commitments to an object keyed by commitment ID')
   for (const [key, commitment] of Object.entries(value.commitments)) {
@@ -95,6 +110,8 @@ export function validateIntent(value: unknown): void {
       throw new Error(
         `Set commitment ${JSON.stringify(key)} to a slug with a title, job IDs, and a valid state`,
       )
+    if (commitment.objective !== undefined && !id(commitment.objective))
+      throw new Error(`Set intent.commitments.${key}.objective to an objective ID`)
     validateLifecycle(key, commitment)
   }
 }

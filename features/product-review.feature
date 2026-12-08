@@ -11,3 +11,12 @@ Feature: See which commitments need a decision
     When I invoke "check" with {"fixture": "product-review", "limit": 2}
     Then response "exitCode" equals 0
     And response "reviewCommitments" equals ["alternate-pickup", "legacy-pickup"]
+
+  Scenario: Review related experiments together by their shared outcome
+    The pickup team measures missed pickups as a shared objective.
+    A later pickup window has supporting evidence, while a reminder trial is inconclusive.
+    The maintainer needs to see these commitments together to decide what to try next.
+    The older receipt migration still needs its own review, and all current obligations pass.
+    When I invoke "check" with {"fixture": "product-review", "limit": 3, "withObjective": true}
+    Then response "exitCode" equals 0
+    And response "reviewObjectives" equals [{"id":"pickup-completion","commitments":["alternate-pickup","pickup-reminder"]}]

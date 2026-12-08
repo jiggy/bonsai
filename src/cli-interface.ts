@@ -115,7 +115,7 @@ export const commands = {
     summary: 'Check behavior, ancestry, and the retained-code budget',
     usage: 'bonsai check [flags]',
     description:
-      'Runs independent scenarios concurrently in fresh workers, using available CPU capacity and at most one worker per scenario. Use --serial for ordered scenarios sharing application state. Selects native Python analysis for .py bindings, otherwise the Rust TypeScript checker. Rejected or incomplete gates block acceptance. The human report groups experiment and retirement reminders by commitment. Saves an offline .bonsai/report.html after evaluation without changing console output. Use --report PATH to choose another destination or --no-report to skip the file. Phase timings appear in --verbose and --json.',
+      'Runs independent scenarios concurrently in fresh workers, using available CPU capacity and at most one worker per scenario. Use --serial for ordered scenarios sharing application state. Selects native Python analysis for .py bindings, otherwise the Rust TypeScript checker. Rejected or incomplete gates block acceptance. The human report groups experiment and retirement reminders by commitment and optional objective. Saves an offline .bonsai/report.html after evaluation without changing console output. Use --report PATH to choose another destination or --no-report to skip the file. Phase timings appear in --verbose and --json.',
     examples: [
       'bonsai check',
       'bonsai check --root examples/checkout --serial',

@@ -120,6 +120,25 @@ decision rule in that record. Add a UTC `bet.reviewBy` date in `YYYY-MM-DD` form
 if the team has agreed on a deadline. Use `bet.dependsOn` for the commitment
 IDs the experiment builds on.
 
+When several commitments pursue the same outcome, give it a stable ID in
+`intent.objectives` and link to the metric definition. For example, inside
+`intent`:
+
+```json
+{
+  "objectives": {
+    "pickup-completion": {
+      "outcome": "Fewer missed pickups",
+      "metric": "docs/metrics.md#missed-pickups"
+    }
+  }
+}
+```
+
+Set `objective` to `pickup-completion` on each participating commitment. Keep
+each experiment's rule and evidence in its own decision record. The human
+Product review groups the commitments and shows the shared metric reference.
+
 At review, add the observed result, its origin, and its limits to that record.
 Set `bet.evidence.status` to `supported`, `contradicted`, or `inconclusive`,
 use `bet.evidence.source` to point to the record, and summarize relevant
