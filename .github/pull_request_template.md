@@ -24,10 +24,10 @@ enforced scope change, follow the [scope approval checklist](https://github.com/
 and link the reviewed replacement plan. Link the fresh code-owner approval for
 changes to [protected policy](https://github.com/jiggy/bonsai/blob/main/docs/github-action.md#protect-the-reviewed-policy).
 
-For changes that expose or close an experiment, link the decision record. Name
-the outcome, review owner, exposure bounds, and stop or rollback path. At
-closeout, link the findings and decision and name any obligations that delay
-cleanup. [Experiment workflow](https://github.com/jiggy/bonsai/blob/main/docs/agent-workflow.md#release-and-review-a-product-experiment)
+For changes that expose or close an experiment, link the decision record with
+its outcome, measurement definition, and decision rule. Name the review owner,
+exposure bounds, and stop or rollback path. At closeout, link the findings and
+decision and name any obligations that delay cleanup. [Experiment workflow](https://github.com/jiggy/bonsai/blob/main/docs/agent-workflow.md#release-and-review-a-product-experiment)
 
 ## Bonsai impact
 

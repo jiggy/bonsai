@@ -170,16 +170,28 @@ scenarios. Serial verification still requires the approved order.
 
 ### Maintainer comparison
 
+The intended outcome is for maintainers to find consequential obligations
+before deciding whether a change is within scope. Measure minutes from opening
+the pull request to recording the affected obligation with a source and a scope
+decision. Record the time to prepare or update the links separately so the
+comparison includes their upkeep.
+
 Use the existing Git review process on a real pull request with ordinary
 repository access. Give two independent reviewers the same PR material and one
 of them the relevant intent and scenario links. Vary who gets the links across
-cases. Record where each reviewer found the obligation, the scope decision they
-made, their prior familiarity, and the time spent finding evidence, reviewing,
-and preparing or updating the links.
+cases. Record the linked and unlinked observations on the same candidate
+revision, the reviewers' familiarity, and the measured times.
 
-Before the comparison, agree on what would justify the upkeep. A link should
-help catch a material obligation or make the same obligation meaningfully quicker
-to find, while ordinary replacements still receive ordinary engineering review.
-Use those results to decide whether to adopt the links and read-only trace in regular review.
-Review enforcement separately with a consuming team that needs a machine gate
-and can judge the cost of reviewing routine example changes.
+The rule supports using intent links if the linked review catches a confirmed
+material obligation missed by the unlinked review, or reaches the same correct
+scope decision and saves more review time than the links cost to maintain.
+Comparable reviews with neither gain contradict the hypothesis. Treat missing
+measurements, incomparable reviews, or unresolved disagreement about the
+obligation as inconclusive.
+
+The [agent rehearsal](#agent-rehearsal) found the same scope decisions in
+prepared excerpts. It left navigation time and upkeep unmeasured, so the
+finding is inconclusive. Apply the saved rule to fresh maintainer observations
+before deciding whether to establish the commitment. Review enforcement
+separately with a consuming team that needs a machine gate and can judge the
+cost of approving routine example changes.
