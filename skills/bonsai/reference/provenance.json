@@ -5,14 +5,14 @@
     {
       "source": "README.md",
       "destination": "README.md",
-      "sourceSha256": "3e8b7d76045396849207f77042dcaa1485d2483f6ae61f7b5987c9ff8b6c3bed",
-      "outputSha256": "cc78f3197ec37bc8e03a4f1631786f8c07780eeaceef07886a30fdf6978c75a8"
+      "sourceSha256": "d658d94f0f425f6ec2173ef461bdeda5dc4aa81ae957dddf005e59a38c3f3412",
+      "outputSha256": "10a90500866842130961cb84346ec590e9d10938579ba1f7e553a3cc874e4167"
     },
     {
       "source": "docs/agent-workflow.md",
       "destination": "workflow.md",
-      "sourceSha256": "2d5c231e32374ddebd8f6f1dc42d5ef5b7d37cb32fd593e32d14be3c24d8ce63",
-      "outputSha256": "b29a74c9d294f32502efeef28908029bc8ad817ee6323f3f223b86d1f45fe7d6"
+      "sourceSha256": "cc96c91ac760b0c5cb07d060bad9374d7faeeb596cc639c0d6562e8653cac578",
+      "outputSha256": "1a845a3a75c2204fcb68aa2eb5f69c333a56c9a3932fe5d0cfec0c9ede8f42de"
     },
     {
       "source": "docs/adoption.md",
@@ -35,8 +35,8 @@
     {
       "source": "docs/usage.md",
       "destination": "usage.md",
-      "sourceSha256": "1dfd4d4ea51e2b087bb251aaab43c3cbdfe6e21e2ba0f0450c7981df7d50f9fa",
-      "outputSha256": "6058682b6ae427901b2010425ba70fa4609b39f2beb357708e4c87b3beb3b4d6"
+      "sourceSha256": "7f8ca305c7a20a9a1341e83d0eb34a0c70e1f4541dba56c864fb1b3b9f384b3c",
+      "outputSha256": "2d0abbde0f7a40cd77de951e3e5e312173f92a51f948a1bfb4b51d8c5327d4b3"
     },
     {
       "source": "docs/verification.md",
@@ -53,8 +53,8 @@
     {
       "source": "docs/native-prototype.md",
       "destination": "native-prototype.md",
-      "sourceSha256": "44afe8b15b4972fde4ba2e2c4dca6a5e62fce9307306746036ab5e30bcd0687d",
-      "outputSha256": "3aea506f6b5d708103fee643b12ae554eca54b1da653e23e19645c0b1bca9f14"
+      "sourceSha256": "4dda916f87268f25e1c98aae2a29b84d6cddc583ed77c89198619e8284857898",
+      "outputSha256": "7909243d3dfd37e736335977d59881837dd40c3963e721c7fe2144cb27d340b0"
     },
     {
       "source": "LICENSE.md",
