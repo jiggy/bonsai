@@ -15,13 +15,16 @@ Feature: Understand the gate without running the application
   Scenario: Inspect what retiring a pickup commitment would leave unsupported
     A maintainer is planning to withdraw legacy pickup receipts after clients
     migrate. The old client still needs receipts, and both clients need regular
-    ordering. Both handlers use the same status formatter. Inspecting the
-    withdrawal should surface the migration obligation, the receipt handler
-    that would lose ancestry, and the ordering behavior, formatter, and module
-    startup to keep. If the receipt binding is removed while its scenario remains
-    required, the missing connection prevents a withdrawal analysis.
+    ordering. Both handlers use the same status formatter. The alternate pickup
+    experiment declares legacy receipts as a prerequisite and has no shared
+    contracts with them. Inspecting withdrawal should surface the experiment,
+    the migration obligation, the receipt handler that would lose ancestry, and
+    the ordering behavior, formatter, and module startup to keep. If the receipt
+    binding is removed while its scenario remains required, the missing
+    connection prevents a withdrawal analysis.
     When I invoke "impact" with {"commitment": "legacy-pickup"}
     Then response "commitment.obligation" equals "Keep pickup receipts available until legacy clients migrate"
+    And response "dependentCommitments" equals [{"id":"alternate-pickup","state":"experimental"}]
     And response "withdrawnActions" equals ["pickup-receipt"]
     And response "sharedActions" equals ["place-order"]
     And response "components.withoutAncestry" equals ["orders.py#pickup_receipt"]

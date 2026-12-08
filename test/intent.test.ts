@@ -382,7 +382,63 @@ test('human product review uses reviewed intent and keeps retirement guidance re
   }
 })
 
-test('withdrawal shows a wrapped amber obligation and a clean missing-target error', () => {
+test('withdrawal lists live direct dependents from the effective policy in every format', () => {
+  const { root, config, intent, dispose } = productReviewProject()
+  try {
+    const pilot = intent.commitments['alternate-pickup']!
+    const commitments: IntentConfig['commitments'] = {
+      'weekend-pickup': { ...pilot, state: 'established' },
+      ...intent.commitments,
+      'archived-pickup': { ...pilot, state: 'retired' },
+      'regional-pickup': {
+        ...pilot,
+        bet: { ...pilot.bet!, dependsOn: ['alternate-pickup'] },
+      },
+    }
+    write(root, 'bonsai.json', JSON.stringify({ ...config, intent: { ...intent, commitments } }))
+    history(root)
+    write(root, 'bonsai.json', JSON.stringify({ ...config, intent }))
+
+    const args = [
+      'impact',
+      'legacy-pickup',
+      '--root',
+      root,
+      '--intent-base',
+      'HEAD',
+      '--limit',
+      '1',
+    ]
+    const machine = invoke(args)
+    assert.equal(machine.exitCode, 0)
+    assert.deepEqual(machine.dependentCommitments, [
+      { id: 'alternate-pickup', state: 'experimental' },
+      { id: 'weekend-pickup', state: 'established' },
+    ])
+
+    const human = runCli([...args, '--output', 'human'])
+    assert.equal(human.status, 0, human.stderr)
+    assert.match(
+      human.stdout,
+      /Declared dependent commitments\n  alternate-pickup · experimental\n  Showing 1 of 2\./,
+    )
+    assert.doesNotMatch(human.stdout, /weekend-pickup|archived-pickup|regional-pickup/)
+
+    const tabular = runCli([...args, '--plain'])
+    assert.equal(tabular.status, 0, tabular.stderr)
+    assert.deepEqual(
+      tabular.stdout.split('\n').filter((row) => row.startsWith('dependent-commitment\t')),
+      [
+        'dependent-commitment\talternate-pickup\texperimental',
+        'dependent-commitment\tweekend-pickup\testablished',
+      ],
+    )
+  } finally {
+    dispose()
+  }
+})
+
+test('withdrawal shows a wrapped amber obligation, a migration plan, and a clean missing-target error', () => {
   const project = pickupProject()
   try {
     const args = ['impact', 'legacy-pickup', '--root', project.root]
@@ -398,7 +454,7 @@ test('withdrawal shows a wrapped amber obligation and a clean missing-target err
     assert.equal(human.status, 0, human.stderr)
     const plain = stripVTControlCharacters(human.stdout)
     const start = plain.indexOf('Active obligation:')
-    const end = plain.indexOf('Global allowance')
+    const end = plain.indexOf('Migration plan ·')
     assert.ok(start >= 0 && end > start, plain)
     const alert = plain.slice(start, end).trimEnd()
     assert.ok(alert.includes('\n'), alert)
@@ -408,6 +464,10 @@ test('withdrawal shows a wrapped amber obligation and a clean missing-target err
         .filter(({ value }) => /[a-z]/i.test(value))
         .every(({ color }) => color === 33),
       alert,
+    )
+    assert.match(
+      plain.replace(/\s+/g, ' '),
+      /Migration plan · Confirm the last pickup client has moved Global allowance/,
     )
     assert.match(
       plain.replace(/\s+/g, ' '),

@@ -115,9 +115,9 @@ blocks a change that serves the user. An experiment can need robust code from
 day one when people rely on the result. [Experiments and retirement](adoption.md#review-experiments-and-retire-commitments) · [Component review](agent-workflow.md#1-establish-product-intent)
 
 Before withdrawing a promise, a maintainer can inspect its current observations,
-the production components that would lose ancestry, the remaining shared
-behavior, and the projected global allowance. Use that result to choose the
-migration and scope decision. [Withdrawal preview](adoption.md#review-experiments-and-retire-commitments) ·
+the production components that would lose ancestry, shared behavior, directly
+declared dependents, and the projected global allowance. Use that result to
+choose the migration and scope decision. [Withdrawal preview](adoption.md#review-experiments-and-retire-commitments) ·
 [Inspect what retiring a pickup commitment would leave unsupported](../features/inspect.feature)
 
 ## Review pilot

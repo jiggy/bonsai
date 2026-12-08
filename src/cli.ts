@@ -1003,7 +1003,12 @@ async function main(): Promise<void> {
       ceiling: ceiling(projection.surface, config.policy),
       remainingCeiling: ceiling(projection.remainingSurface, config.policy),
     }
-    const groups: [string, string, string[]][] = [
+    const groups: [string, string, (string | string[])[]][] = [
+      [
+        'dependent-commitment',
+        'Declared dependent commitments',
+        impact.dependentCommitments.map(({ id, state }) => [id, state]),
+      ],
       ['withdrawn-action', 'Actions losing their last contract', impact.withdrawnActions],
       ['shared-action', 'Actions with remaining contracts', impact.sharedActions],
       [
@@ -1030,6 +1035,9 @@ async function main(): Promise<void> {
       ...(impact.commitment.obligation
         ? [{ text: `Active obligation: ${impact.commitment.obligation}`, role: 'warning' as const }]
         : []),
+      ...(impact.commitment.retirement
+        ? [{ text: `Migration plan · ${impact.commitment.retirement}`, role: 'detail' as const }]
+        : []),
       {
         text: `Global allowance after withdrawal: ${impact.remainingCeiling} tokens (currently ${impact.ceiling})`,
         role: 'text',
@@ -1043,7 +1051,10 @@ async function main(): Promise<void> {
       if (!entries.length) continue
       const shown = limit ? entries.slice(0, limit) : entries
       lines.push({ text: heading, role: 'text' })
-      for (const entry of shown) lines.push({ text: `  ${entry}`, role: 'detail' })
+      for (const entry of shown) {
+        const detail = typeof entry === 'string' ? entry : entry.join(' · ')
+        lines.push({ text: `  ${detail}`, role: 'detail' })
+      }
       if (shown.length < entries.length)
         lines.push({
           text: `  Showing ${shown.length} of ${entries.length}. Use --limit 0 to show all`,
@@ -1056,7 +1067,9 @@ async function main(): Promise<void> {
         `commitment\t${id}`,
         `profile\t${impact.verificationProfile}`,
         `allowance\t${impact.ceiling}\t${impact.remainingCeiling}`,
-        ...groups.flatMap(([kind, , entries]) => entries.map((entry) => `${kind}\t${entry}`)),
+        ...groups.flatMap(([kind, , entries]) =>
+          entries.map((entry) => [kind, entry].flat().join('\t')),
+        ),
       ],
       lines,
     )

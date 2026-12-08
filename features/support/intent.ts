@@ -73,7 +73,7 @@ Feature: Customer orders
 }
 
 export function inspectImpact({ commitment, unbound }: { commitment: string; unbound?: boolean }) {
-  const fixture = pickupProject()
+  const fixture = productReviewProject()
   try {
     if (unbound)
       write(
@@ -101,6 +101,7 @@ export function productReviewProject() {
           hypothesis: 'A later window improves pickup completion',
           review: 'Compare completed pickups against the usual window',
           reviewBy: '2020-06-30',
+          dependsOn: ['legacy-pickup'],
           evidence: { status: 'contradicted', source: 'Pickup pilot decision record' },
         },
       },

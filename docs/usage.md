@@ -14,7 +14,7 @@ Use the [adoption guide](adoption.md) for your first project, the [CLI reference
 | `bonsai init` | Create local configuration and any missing contract starters |
 | `bonsai check` | Check required behavior, ancestry, and retained size |
 | `bonsai explain <target>` | Show ancestry and relationships without running handlers |
-| `bonsai impact <commitment>` | Preview withdrawal, including shared behavior and the global allowance |
+| `bonsai impact <commitment>` | Preview withdrawal, including declared dependents, shared behavior, and the global allowance |
 | `bonsai config show` | Inspect effective configuration and its origin |
 | `bonsai completion <shell>` | Generate bash, zsh, fish, or PowerShell completions |
 | `bonsai help [command]` | Show help, or capabilities with `--json` |
@@ -248,6 +248,13 @@ and puts decisions before pending details. A retiring commitment shows its
 recorded obligation and migration plan alongside a command to preview
 withdrawal. Treat these entries as review prompts while the executable plan
 governs acceptance.
+
+The withdrawal preview shows any recorded migration plan alongside the
+active obligation. It lists live commitments whose `bet.dependsOn` directly
+names the target, using the effective policy. These declarations are separate
+from the shared contract ancestry shown in the preview. JSON includes
+`dependentCommitments` with each ID and state. Plain output uses
+`dependent-commitment` records with the ID and state in separate columns.
 
 When several assertions fail on one returned response, the human report shows
 that response once for the affected call. This exposes a nested command's error

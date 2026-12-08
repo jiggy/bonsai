@@ -301,8 +301,15 @@ export function withdrawalImpact(config: IntentConfig, snapshot: Snapshot, id: s
     const components = origins.every((check) => withdrawn.has(check)) ? withoutAncestry : shared
     components.push(component.id)
   }
+  const dependentCommitments = Object.keys(config.commitments)
+    .sort()
+    .flatMap((dependent) => {
+      const { state, bet } = config.commitments[dependent]!
+      return state !== 'retired' && bet?.dependsOn?.includes(id) ? [{ id: dependent, state }] : []
+    })
   return {
     commitment: { id, ...commitment },
+    dependentCommitments,
     withdrawnActions: [...affectedActions].filter((action) => !remainingActions.has(action)).sort(),
     sharedActions: [...affectedActions].filter((action) => remainingActions.has(action)).sort(),
     withdrawnObservations: checks.filter((check) => withdrawn.has(check.id)),
