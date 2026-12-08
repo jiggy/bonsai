@@ -76,11 +76,11 @@
         "state": "experimental",
         "bet": {
           "hypothesis": "Intent links help maintainers find consequential obligations during ordinary Git review",
-          "review": "Compare the scope decisions, evidence lookup, and upkeep in a real maintainer review",
+          "review": "Compare scope decisions and review effort during a real maintainer review using docs/product.md#maintainer-comparison",
           "evidence": {
             "status": "inconclusive",
-            "source": "docs/product.md#agent-rehearsal",
-            "limitations": "Two coding agents reviewed prepared excerpts without repository navigation"
+            "source": "docs/product.md#maintainer-comparison",
+            "limitations": "The agent rehearsal used prepared excerpts and left repository navigation time and link upkeep unmeasured"
           }
         }
       }

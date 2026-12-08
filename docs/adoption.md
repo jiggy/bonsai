@@ -114,18 +114,24 @@ is missing or names an unknown commitment.
 ### Review experiments and retire commitments
 
 Set a commitment's `state` to `experimental` for a bounded bet and record its
-`bet.hypothesis` and `bet.review` condition. Add a UTC `bet.reviewBy` date in
-`YYYY-MM-DD` form if the team has agreed on a deadline. Use `bet.dependsOn` for
-the commitment IDs that the experiment builds on. Record the observed result
-in `bet.evidence`, with a `status` of `supported`, `contradicted`, or
-`inconclusive`, a `source`, and any `limitations`. A link to an actual review,
-study, or decision record gives readers the context for the claim.
+`bet.hypothesis`. Put the review condition and a decision record reference in
+`bet.review`. Keep the intended outcome, measurement definition or link, and
+decision rule in that record. Add a UTC `bet.reviewBy` date in `YYYY-MM-DD` form
+if the team has agreed on a deadline. Use `bet.dependsOn` for the commitment
+IDs the experiment builds on.
+
+At review, add the observed result, its origin, and its limits to that record.
+Set `bet.evidence.status` to `supported`, `contradicted`, or `inconclusive`,
+use `bet.evidence.source` to point to the record, and summarize relevant
+limitations in `bet.evidence.limitations`.
 
 A supported result informs the decision to make an `established` commitment.
 Keep the evidence and its limits with the record. Use
 `bonsai explain <target> --verbose` to read the linked commitment’s recorded
 hypothesis, evidence status, source, and any limitations before or after
-graduation. Run `bonsai check` to verify the executable scenarios independently.
+graduation. Use `bonsai config show --json` to find the effective intent when
+starting from a commitment ID. Run `bonsai check` to verify the executable
+scenarios independently.
 
 Use `obligation` to record a continuing responsibility independently of
 experimental results. Set `state` to `retiring` and describe the migration in
@@ -148,21 +154,25 @@ paths must accept valid orders and preserve access to the correct receipt.
 Give the temporary promise to show the receipt its own commitment,
 `legacy-pickup`, alongside the established order behavior.
 
-- **Before exposure.** In one decision record, name the pickup maintainer as
-  reviewer, limit the pilot to signed-in customers at two locations, and keep
-  each customer on the same variant across visits. After two weeks, compare
-  the share of accepted orders with a repeat submission within ten minutes.
+- **Before implementation.** Name the outcome in one decision record. Help
+  customers finish an order without resubmitting it. Define the metric as the
+  share of accepted orders followed by a repeat submission for that order
+  within ten minutes, measured from the order records over two weeks. Name the
+  pickup maintainer as reviewer, limit the pilot to signed-in customers at two
+  locations, and keep each customer on the same variant across visits.
   The team sets a minimum of 200 accepted orders per variant and a reduction
   of two percentage points as its decision thresholds. It treats a smaller
   sample or unreliable exposure records as inconclusive. Monitor receipt
   retrieval failures and switch new orders to the existing path if retrieval
   degrades. Verify shared obligations, the exposure record, and recovery before
   opening the pilot.
-- **At review.** Stop new enrollment. Compare the assigned groups, check that
-  exposure matched the plan, and apply the rule to the order records. Suppose
-  the sample is adequate and the reduction falls below the threshold. Record
-  the contradicted finding, its source, and the limited location coverage in
-  `bet.evidence`. Record the maintainer's withdrawal decision in the same record.
+- **At review.** Stop new enrollment and check that exposure matched the plan.
+  Suppose the order records show a repeat for 24 of 220 accepted orders on
+  the existing path and 21 of 219 on the pilot. The improvement is 1.32
+  percentage points, below the two-point threshold. Append those results and
+  the two-location limit beside the rule. Set `bet.evidence.status` to
+  `contradicted` and point `bet.evidence.source` to the record. Record the
+  maintainer's withdrawal decision there too.
 - **After the decision.** If customers still rely on immediate receipts for
   in-progress pickups, record that obligation and keep the commitment
   `retiring` until those pickups finish. Verify continued access to their

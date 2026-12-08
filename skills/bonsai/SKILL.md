@@ -5,7 +5,7 @@ description: "Act on a fix, replacement, or proposal in a Bonsai project, starti
 
 # Bonsai
 
-For an ordinary request or a trial follow-up, run the request workflow using your tools in the consuming project. Start from the request even if Git is clean. Carry an authorized fix through the actual edit and a fresh project check. For an uncertain proposal, run the bounded comparison you can perform or prepare the trial so it can resume when the missing observation arrives. [Request workflow](./reference/workflow.md#1-establish-product-intent)
+For an ordinary request or a trial follow-up, run the request workflow using your tools in the consuming project. Start from the request even if Git is clean. Carry an authorized fix through the actual edit and a fresh project check. For an uncertain proposal, record the intended outcome, how to observe it, and what result would change the decision. Run the bounded comparison or prepare it to resume from that record when the missing observation arrives. [Request workflow](./reference/workflow.md#1-establish-product-intent)
 
 ## Select the workflow
 
