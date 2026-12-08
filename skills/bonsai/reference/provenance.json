@@ -17,8 +17,8 @@
     {
       "source": "docs/adoption.md",
       "destination": "adoption.md",
-      "sourceSha256": "824ac5f7363134fc33ea1941d1488303d83b61009d5d28b838142a9398f7c713",
-      "outputSha256": "e870d033ac411cc156daa981546de5c2d62ff4e78915a8a9e87a6fb02fd9b076"
+      "sourceSha256": "1f375e3c480aa881425f2104982d64bc55a5286659fb1168e5731e40a1a1978f",
+      "outputSha256": "63b4c773175a718672050a2c0e2ec47b878266fa359848d851c2bc5f0176e08a"
     },
     {
       "source": "docs/bdd.md",
@@ -29,14 +29,14 @@
     {
       "source": "docs/cli.md",
       "destination": "cli.md",
-      "sourceSha256": "5540558ab78c43b453638bf5641df65a79f5d1c96581c20771daf1129f5408e8",
-      "outputSha256": "5540558ab78c43b453638bf5641df65a79f5d1c96581c20771daf1129f5408e8"
+      "sourceSha256": "a4fe6977971eb3555427bed07031cfb609f9457214734993e51d64d741cde62c",
+      "outputSha256": "a4fe6977971eb3555427bed07031cfb609f9457214734993e51d64d741cde62c"
     },
     {
       "source": "docs/usage.md",
       "destination": "usage.md",
-      "sourceSha256": "e690bcb73b260a19bda8eac661488a36b944685b97a56465c43baed444564a66",
-      "outputSha256": "4113e0b2f88936c4dd9190adecf384504cbfa36f72ee1f219c35c12df50868d3"
+      "sourceSha256": "eff0efde31188434480cb2001453de5defb2e0328ec4630582b3fc02cb7381e6",
+      "outputSha256": "381f7e3468cc638fd2f2a217d0508d2c41c8f53bf8621870691b16df2dec04bc"
     },
     {
       "source": "docs/verification.md",

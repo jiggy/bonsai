@@ -12,7 +12,7 @@ Arrange isolated projects and observe Bonsai's public CLI and reusable GitHub Ac
 
 `integrations.ts` arranges publisher vocabulary mapped to separate sample/materials observations and a literal Jig binding route with an explicit project directory. It returns actual check/explain reports and independently reads invocation/context or loading markers. Type-only Jig stand-ins establish static ancestry cases; installed-framework qualification belongs in the explicit network smoke check.
 
-`intent.ts` checks real Python consumers under reviewed policy. It supplies recorded fingerprints for the original order plan, the proposed withdrawal, and the distinct pilot observation. Its replay and independent move examples use a committed Git base. The pickup consumer returns the real withdrawal preview with shared behavior and a continuing obligation.
+`intent.ts` checks real Python consumers under reviewed policy. It supplies recorded fingerprints for the original order plan, the proposed withdrawal, and the distinct pilot observation. Its replay and independent move examples use a committed Git base. The pickup consumer returns the real withdrawal preview with shared behavior, a declared dependent experiment, and a continuing obligation.
 
 Product review observes the commitment IDs visible in the bounded human check. It uses the passing pickup fixture with a recorded experiment and an active retirement obligation.
 

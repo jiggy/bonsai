@@ -167,9 +167,10 @@ Give the temporary promise to show the receipt its own commitment,
   in-progress pickups, record that obligation and keep the commitment
   `retiring` until those pickups finish. Verify continued access to their
   receipts in order history. Use `bonsai impact legacy-pickup --json` to inspect
-  lost and shared observations and ancestry. Verify the replacement against
-  the staged base as applicable. Once the obligation is resolved, reconcile the
-  reviewed plan, mark the commitment `retired`, and remove the pilot path,
+  lost and shared observations, ancestry, and commitments that declare the
+  pilot as a prerequisite. Verify the replacement against the staged base as
+  applicable. Once the obligation is resolved, reconcile the reviewed plan,
+  mark the commitment `retired`, and remove the pilot path,
   enrollment flag, and exclusive tests and support. Keep the ordinary order
   contract and the shared receipt path. Run a fresh gate and report measured
   retained savings alongside the change in global allowance.
