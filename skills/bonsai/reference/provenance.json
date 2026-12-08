@@ -11,8 +11,8 @@
     {
       "source": "docs/agent-workflow.md",
       "destination": "workflow.md",
-      "sourceSha256": "500f73f7bb07c61bfddc35b31bd6b86af8b1fb6a2310c2ad6c4665f69b047acc",
-      "outputSha256": "c77c646892325adc2f5eed4c1a61e83df7a600989daca25df2de4fd6fec40144"
+      "sourceSha256": "b5cf713ab0f5c459dd501347ef88bf678a74bde4f320adf45dc2a7b810dccde3",
+      "outputSha256": "9221f7950bc8bd71689a1df90f20b7cf40ca0460727e533d4368b8ea7373fb58"
     },
     {
       "source": "docs/adoption.md",
