@@ -27,6 +27,7 @@ test('specification bindings preserve public command identities rather than fixt
     [
       ...Object.keys(commands).map((command) => (command === 'config' ? 'config-show' : command)),
       'jiggy/bonsai',
+      'trial-rule',
     ].sort(),
   )
 })

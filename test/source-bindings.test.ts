@@ -89,6 +89,7 @@ test('Bonsai recognizes every action in its formatter-produced own registry', as
     'impact',
     'init',
     'jiggy/bonsai',
+    'trial-rule',
     'version',
   ])
   assert.ok(
