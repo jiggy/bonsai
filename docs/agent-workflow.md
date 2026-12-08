@@ -40,6 +40,14 @@ Choose the smallest system that completes the agreed journey and keep independen
 
 Work from that acceptance example through the missing behavior. Use fixtures to arrange unavailable outside systems and run the real application to produce and observe the outcome. Let the slice expose the need for lower-level contracts and technical tests. Inspect the assembled result before expanding. When a stage fails, repair the smallest responsible boundary and exercise the whole journey again.
 
+### Release and review a product experiment
+
+Use this path when the smallest credible trial requires exposing maintained behavior to users. Reuse the saved comparison rule. Put the review condition and a reference to the existing decision record in `bet.review`. For an ordinary fix or a read-only comparison, follow the applicable request workflow above.
+
+1. **Prepare exposure.** Name the review owner and record the eligible audience, how variants are assigned when relevant, the primary outcome, and the guardrails that would stop the trial. Set exposure and spending bounds where the risk warrants them. Verify the complete candidate and the promises shared across variants. Use the project's release authority and tools to set a safe default, limit exposure, and verify how to stop or roll back.
+2. **Measure the outcome.** Check the measurement path before release. Distinguish intended assignment, actual exposure, user action, and the authoritative outcome when those differ. Use existing analytics and operational monitoring. Keep live traffic, observed spending, and statistical judgments in the decision record. `bonsai check` verifies the candidate's configured obligations independently.
+3. **Review and close.** At the review condition, stop enrollment as planned and apply the saved rule. Record the finding, source, and limitations in `bet.evidence` and the maintainer's decision to establish the promise, authorize a revised trial, or withdraw it in the decision record. Verify any migration while users still rely on the existing behavior. After resolving obligations and obtaining any needed scope approval, remove obsolete variants, flags, and exclusive support. Run a fresh check and record actual retained savings separately from the change in allowance. [Worked lifecycle example](adoption.md#example-review-a-pickup-receipt-pilot)
+
 ## 2. Establish the gate
 
 Locate the project's agent instructions, `bonsai.json`, executable bindings, and existing Bonsai command or CI invocation. Identify the effective policy, maintained inventory, checker version, and base revision used for acceptance.

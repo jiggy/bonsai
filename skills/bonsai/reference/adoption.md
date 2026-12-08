@@ -140,26 +140,39 @@ replacement plan alone cannot withdraw the last scenario covering it. The review
 report identifies unresolved dependencies and experiments with supporting evidence
 that still await a graduation decision.
 
-For a pickup app, start with an experimental commitment to show a receipt and
-agree to review whether it reduces repeat submissions. Record the observed result
-and limitations in `bet.evidence`. If the owner decides to keep the promise,
-change its state to `established`. Keep the reviewed fingerprint and the original
-code if both still serve that promise. Replacing the receipt renderer later
-requires fresh verification of the same observations.
+#### Example: review a pickup receipt pilot
 
-If clients migrate away from receipt pickup, record who still depends on it and
-the migration condition under `retiring`. Use `bonsai impact legacy-pickup --json`
-to inspect which observations and production components would lose their last
-contract connection and which remain shared. Its allowance projection uses the
-same curve and shows current retained cost. Resolve the obligation and review the
-withdrawal before removing those contracts and their exclusive code. Keep the
-ordinary order contract and shared formatter whenever another live commitment
-still uses them.
+In this illustrative trial, the pickup team compares showing a receipt
+immediately after an order with leaving it available in order history. Both
+paths must accept valid orders and preserve access to the correct receipt.
+Give the temporary promise to show the receipt its own commitment,
+`legacy-pickup`, alongside the established order behavior.
 
-Stage the replacement while the commitment remains `retiring` and the old
-plan still passes. Once the migration resolves the obligation, record its
-release under policy review. Verify the replacement against the staged base,
-then reconcile the approved fingerprints and mark the commitment `retired`.
+- **Before exposure.** In one decision record, name the pickup maintainer as
+  reviewer, limit the pilot to signed-in customers at two locations, and keep
+  each customer on the same variant across visits. After two weeks, compare
+  the share of accepted orders with a repeat submission within ten minutes.
+  The team sets a minimum of 200 accepted orders per variant and a reduction
+  of two percentage points as its decision thresholds. It treats a smaller
+  sample or unreliable exposure records as inconclusive. Monitor receipt
+  retrieval failures and switch new orders to the existing path if retrieval
+  degrades. Verify shared obligations, the exposure record, and recovery before
+  opening the pilot.
+- **At review.** Stop new enrollment. Compare the assigned groups, check that
+  exposure matched the plan, and apply the rule to the order records. Suppose
+  the sample is adequate and the reduction falls below the threshold. Record
+  the contradicted finding, its source, and the limited location coverage in
+  `bet.evidence`. Record the maintainer's withdrawal decision in the same record.
+- **After the decision.** If customers still rely on immediate receipts for
+  in-progress pickups, record that obligation and keep the commitment
+  `retiring` until those pickups finish. Verify continued access to their
+  receipts in order history. Use `bonsai impact legacy-pickup --json` to inspect
+  lost and shared observations and ancestry. Verify the replacement against
+  the staged base as applicable. Once the obligation is resolved, reconcile the
+  reviewed plan, mark the commitment `retired`, and remove the pilot path,
+  enrollment flag, and exclusive tests and support. Keep the ordinary order
+  contract and the shared receipt path. Run a fresh gate and report measured
+  retained savings alongside the change in global allowance.
 
 For a protected check using `--serial`, pass `--serial` to `impact` to preview
 against the same ordered approval. Read-only `explain` uses the isolated plan

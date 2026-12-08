@@ -12,6 +12,7 @@ For an ordinary request or a trial follow-up, run the request workflow using you
 Read the linked guide or section for the current task; load other references when that task needs them.
 
 - **Adopt Bonsai:** read [project setup](./reference/adoption.md). Establish the supported scope, real bindings, a passing baseline, and rejection/recovery probes.
+- **Release or review an experiment:** follow [the experiment workflow](./reference/workflow.md#release-and-review-a-product-experiment). Use the saved rule to plan exposure, review the outcome, and carry the decision through cleanup.
 - **Write or review behavior contracts:** read [BDD](./reference/bdd.md). Distinguish stakeholder rules from technical regressions, preserve moved assertions, and review what earns allowance.
 - **Authorize scope** using [adoption and approval](./reference/adoption.md#authorize-product-scope). Read the effective policy before changing an approved contract or running a migration.
 - **Resolve a failed check:** read [verdict recovery](./reference/workflow.md#5-resolve-the-verdict) and [report interpretation](./reference/usage.md#read-a-check-result). Fix incomplete analysis before treating provisional findings as a verified reduction target.
