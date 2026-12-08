@@ -8,7 +8,7 @@ import { assessIntent, authorizedChecks, type IntentConfig } from '../src/intent
 import { invoke } from '../features/support/cli.ts'
 import { project, write } from '../features/support/project.ts'
 import { history } from '../features/support/ancestry.ts'
-import { pickupProject } from '../features/support/intent.ts'
+import { pickupProject, productReviewProject } from '../features/support/intent.ts'
 import { cliEnvironment, runCli } from './cli.ts'
 import { characters } from './terminal.ts'
 
@@ -302,6 +302,83 @@ test('a checkout trial graduates, replaces its implementation, and retires only 
     assert.equal(check('--intent-base', 'HEAD', '--policy', join(root, 'bonsai.json')).exitCode, 0)
   } finally {
     project.dispose()
+  }
+})
+
+test('human product review uses reviewed intent and keeps retirement guidance readable', () => {
+  const { root, config, intent, dispose } = productReviewProject()
+  try {
+    const commitments = {
+      ...intent.commitments,
+      'early-pickup': {
+        title: 'Offer an earlier pickup window',
+        jobs: ['order'],
+        state: 'experimental',
+        bet: {
+          hypothesis: 'An earlier window improves completion',
+          review: 'Compare completed pickups',
+        },
+      },
+    }
+    write(root, 'bonsai.json', JSON.stringify({ ...config, intent: { ...intent, commitments } }))
+    history(root)
+    write(
+      root,
+      'bonsai.json',
+      JSON.stringify({ ...config, intent: { ...intent, commitments: {} } }),
+    )
+
+    const args = ['check', '--root', root, '--intent-base', 'HEAD', '--limit', '2', '--no-report']
+    const human = runCli([...args, '--output', 'human', '--verbose'], {
+      env: cliEnvironment({
+        COLUMNS: '46',
+        TERM: 'xterm-256color',
+        NO_COLOR: '',
+        BONSAI_NO_COLOR: '',
+        FORCE_COLOR: '1',
+      }),
+    })
+    assert.equal(human.status, 0, human.stderr)
+    const plain = stripVTControlCharacters(human.stdout)
+    const unfolded = plain.replace(/\s+/g, ' ')
+    assert.match(unfolded, /Assessed as of \d{4}-\d{2}-\d{2} UTC/)
+    assert.match(unfolded, /alternate-pickup · Review whether to revise or withdraw/)
+    assert.match(unfolded, /Experiment review due 2020-06-30/)
+    assert.match(unfolded, /Evidence contradicts the hypothesis · Pickup pilot decision record/)
+    assert.match(unfolded, /legacy-pickup · Review the retirement plan/)
+    assert.match(unfolded, /Migration plan · Confirm the last pickup client has moved/)
+    assert.match(plain, /^ {4}Next → bonsai impact legacy-pickup .+ --intent-base HEAD$/m)
+    assert.match(unfolded, /1 more review entry/)
+    assert.doesNotMatch(plain, /early-pickup/)
+
+    const start = plain.indexOf('Active obligation ·')
+    const end = plain.indexOf('Migration plan ·')
+    assert.ok(start >= 0 && end > start, plain)
+    const alert = plain.slice(start, end).trimEnd()
+    assert.match(alert, /\n/)
+    assert.match(
+      alert.replace(/\s+/g, ' '),
+      /Keep pickup receipts available until legacy clients migrate/,
+    )
+    assert.ok(
+      characters(human.stdout)
+        .slice(start, start + alert.length)
+        .filter(({ value }) => /[a-z]/i.test(value))
+        .every(({ color }) => color === 33),
+      alert,
+    )
+
+    const machine = invoke(args)
+    assert.equal(machine.exitCode, human.status)
+    assert.equal(machine.decision.ceiling, 1100)
+    assert.equal(machine.decision.surface, 2)
+    assert.deepEqual(
+      machine.snapshot.evidence.checks.map((check: { status: string }) => check.status),
+      ['passed', 'passed'],
+    )
+    assert.equal(machine.snapshot.intent.review['early-pickup'][0].status, 'pending')
+  } finally {
+    dispose()
   }
 })
 

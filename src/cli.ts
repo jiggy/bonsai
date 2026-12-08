@@ -1297,6 +1297,7 @@ async function main(): Promise<void> {
     ? undefined
     : checkReport(candidate, decision, {
         bindings: config.bindings,
+        intent: config.intent,
         verbose: enabled('verbose'),
         limit,
         invocation,

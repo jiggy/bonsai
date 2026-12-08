@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import type { IntentConfig } from '../../src/intent.ts'
 import { history } from './ancestry.ts'
-import { invoke } from './cli.ts'
+import { invoke, runCli } from './cli.ts'
 import { project, write } from './project.ts'
 
 const acceptedOrder = `Scenario: Accept an order with a positive quantity
@@ -84,6 +84,54 @@ export function inspectImpact({ commitment, unbound }: { commitment: string; unb
     return invoke(['impact', commitment, '--root', fixture.root])
   } finally {
     fixture.dispose()
+  }
+}
+
+export function productReviewProject() {
+  const fixture = pickupProject()
+  const intent: IntentConfig = {
+    ...fixture.intent,
+    commitments: {
+      ...fixture.intent.commitments,
+      'alternate-pickup': {
+        title: 'Offer a later pickup window',
+        jobs: ['order'],
+        state: 'experimental',
+        bet: {
+          hypothesis: 'A later window improves pickup completion',
+          review: 'Compare completed pickups against the usual window',
+          reviewBy: '2020-06-30',
+          evidence: { status: 'contradicted', source: 'Pickup pilot decision record' },
+        },
+      },
+    },
+  }
+  write(fixture.root, 'bonsai.json', JSON.stringify({ ...fixture.config, intent }))
+  return { ...fixture, intent }
+}
+
+export function checkProductReview({ limit }: { limit: number }) {
+  const { root, dispose } = productReviewProject()
+  try {
+    const result = runCli([
+      'check',
+      '--root',
+      root,
+      '--output',
+      'human',
+      '--limit',
+      String(limit),
+      '--no-report',
+    ])
+    const review = result.stdout.split('\nProduct review\n')[1]?.split('\n\n')[0] ?? ''
+    return {
+      exitCode: result.status,
+      reviewCommitments: [
+        ...review.matchAll(/^  (?:├─ |└─ |\|- |'- |△ |! )?([a-z][a-z0-9-]*) [·.] /gm),
+      ].map(([, id]) => id),
+    }
+  } finally {
+    dispose()
   }
 }
 

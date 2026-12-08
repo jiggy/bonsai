@@ -90,6 +90,10 @@ Collect live evidence in the systems that run the application and link it from
 the decision record. Established obligations still justify retention while
 people rely on them. [Release and review a product experiment](agent-workflow.md#release-and-review-a-product-experiment)
 
+The human report groups open decisions by commitment, including retirement
+while users are still owed behavior. A maintainer can see the experiment and
+retirement decisions alongside a passing check. [See which commitments need review](../features/product-review.feature)
+
 ```mermaid
 flowchart TD
   Need[Purpose and user needs] --> Bet[Bounded experiment]

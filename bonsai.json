@@ -65,6 +65,11 @@
         "jobs": ["review-change"],
         "state": "established"
       },
+      "product-review": {
+        "title": "See which commitments need a decision in a check report",
+        "jobs": ["review-change"],
+        "state": "established"
+      },
       "intent-navigation": {
         "title": "Try tracing review decisions to product commitments",
         "jobs": ["review-change"],
