@@ -1,5 +1,6 @@
 import type { CheckTiming, Decision, Snapshot, TimingStage } from './model.ts'
 import type { HumanLine } from './cli-interface.ts'
+import type { IntentAssessment, IntentConfig } from './intent.ts'
 import type { LifecycleFinding } from './intent-lifecycle.ts'
 import { checkDiagnostics, type CheckDiagnostic } from './check-diagnostics.ts'
 
@@ -8,6 +9,7 @@ type Options = {
   verbose: boolean
   limit: number
   invocation: (words: string[]) => string
+  intent?: IntentConfig
 }
 const line = (text: string, role: Exclude<HumanLine, string>['role'] = 'text'): HumanLine => ({
   text,
@@ -41,6 +43,65 @@ export function lifecycleMessage(finding: LifecycleFinding) {
     case 'dependency-open':
       return `Review unsettled dependencies · ${finding.dependsOn.join(', ')}`
   }
+}
+
+function productReviewLines(assessment: IntentAssessment, options: Options): HumanLine[] {
+  const { limit, verbose } = options
+  const actionable: HumanLine[][] =
+    assessment.mode === 'review'
+      ? assessment.problems.map((problem) => [line(`  △ ${problem}`, 'warning')])
+      : []
+  const details: HumanLine[][] = []
+  const actions = [
+    ['contradicted', 'Review whether to revise or withdraw'],
+    ['dependency-open', 'Check dependencies before deciding'],
+    ['supported', 'Review whether to establish the commitment'],
+    ['due', 'Review the experiment and collect any missing evidence'],
+  ] as const
+  for (const [id, findings] of Object.entries(assessment.review)) {
+    const commitment = options.intent?.commitments[id]
+    const retiring = commitment?.state === 'retiring' ? commitment : undefined
+    const shown = findings.filter(
+      (item) => verbose || (item.status !== 'pending' && item.status !== 'dependency-scope'),
+    )
+    if (!retiring && !shown.length) continue
+    const action = retiring
+      ? 'Review the retirement plan'
+      : actions.find(([status]) => findings.some((item) => item.status === status))?.[1]
+    const entry: HumanLine[] = [
+      line(
+        `  ${action ? '△ ' : ''}${id} · ${action ?? 'Review details'}`,
+        action ? 'warning' : 'text',
+      ),
+      ...shown.map((item) => line(`    ${lifecycleMessage(item)}`, 'detail')),
+    ]
+    if (retiring) {
+      if (retiring.obligation)
+        entry.push(line(`    Active obligation · ${retiring.obligation}`, 'warning'))
+      if (retiring.retirement)
+        entry.push(line(`    Migration plan · ${retiring.retirement}`, 'detail'))
+      entry.push(line(`    Next → ${options.invocation(['impact', id])}`, 'command'))
+    }
+    if (action) actionable.push(entry)
+    else details.push(entry)
+  }
+  const entries = [...actionable, ...details]
+  if (!entries.length) return []
+  const hidden = limit ? entries.length - limit : 0
+  return [
+    '',
+    line('Product review', 'heading'),
+    line(`  Assessed as of ${assessment.asOf} UTC`, 'detail'),
+    ...bounded(entries, limit).flat(),
+    ...(hidden > 0
+      ? [
+          line(
+            `  ${hidden} more review ${hidden === 1 ? 'entry' : 'entries'}. Use --limit 0 to show all`,
+            'detail',
+          ),
+        ]
+      : []),
+  ]
 }
 
 /** Presentation only: the caller supplies measured facts, including partial failures. */
@@ -290,30 +351,7 @@ export function checkReport(candidate: Snapshot, decision: Decision, options: Op
         : []),
     ]),
   )
-  const lifecycle = candidate.intent
-  if (lifecycle) {
-    const findings = Object.entries(lifecycle.review).flatMap(([commitment, items]) =>
-      items
-        .filter(
-          (item) => verbose || (item.status !== 'pending' && item.status !== 'dependency-scope'),
-        )
-        .map((item) => `${commitment} · ${lifecycleMessage(item)}`),
-    )
-    const advisories = [...(lifecycle.mode === 'review' ? lifecycle.problems : []), ...findings]
-    if (advisories.length)
-      lines.push(
-        '',
-        line('Product review', 'heading'),
-        ...tree(bounded(advisories, limit), 'warning'),
-      )
-    if (limit && advisories.length > limit)
-      lines.push(
-        line(
-          `${advisories.length - limit} more review findings. Use --limit 0 to show all`,
-          'detail',
-        ),
-      )
-  }
+  if (candidate.intent) lines.push(...productReviewLines(candidate.intent, options))
   if (incomplete && (candidate.unrooted.length || decision.requiredReduction)) {
     lines.push('', line('△ Budget and ancestry findings are provisional', 'warning'))
     if (decision.requiredReduction)

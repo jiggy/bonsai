@@ -43,6 +43,10 @@ export async function checkProject(input: Record<string, unknown>) {
       const { checkIntent } = await import('./intent.ts')
       return checkIntent(input as Parameters<typeof checkIntent>[0])
     }
+    case 'product-review': {
+      const { checkProductReview } = await import('./intent.ts')
+      return checkProductReview(input as Parameters<typeof checkProductReview>[0])
+    }
     case 'verification': {
       const { checkVerification } = await import('./verification.ts')
       return checkVerification(input as Parameters<typeof checkVerification>[0])

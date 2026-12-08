@@ -242,6 +242,13 @@ assertion details, and provisional ancestry; `--limit N` bounds displayed entrie
 all facts. `--quiet` preserves errors and repairs while suppressing metrics,
 progress, and retry hints.
 
+The human **Product review** section groups findings by commitment so each
+commitment uses one entry under `--limit`. It shows the UTC assessment date
+and puts decisions before pending details. A retiring commitment shows its
+recorded obligation and migration plan alongside a command to preview
+withdrawal. Treat these entries as review prompts while the executable plan
+governs acceptance.
+
 When several assertions fail on one returned response, the human report shows
 that response once for the affected call. This exposes a nested command's error
 alongside the failed requirements. Its diagnostic preview is limited to 2 KiB

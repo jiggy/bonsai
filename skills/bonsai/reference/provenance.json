@@ -29,14 +29,14 @@
     {
       "source": "docs/cli.md",
       "destination": "cli.md",
-      "sourceSha256": "9187e467729c88ec88844ae8a32a9cb7802c3693657763f2375e9a3b70f6448b",
-      "outputSha256": "9187e467729c88ec88844ae8a32a9cb7802c3693657763f2375e9a3b70f6448b"
+      "sourceSha256": "5540558ab78c43b453638bf5641df65a79f5d1c96581c20771daf1129f5408e8",
+      "outputSha256": "5540558ab78c43b453638bf5641df65a79f5d1c96581c20771daf1129f5408e8"
     },
     {
       "source": "docs/usage.md",
       "destination": "usage.md",
-      "sourceSha256": "7f8ca305c7a20a9a1341e83d0eb34a0c70e1f4541dba56c864fb1b3b9f384b3c",
-      "outputSha256": "2d0abbde0f7a40cd77de951e3e5e312173f92a51f948a1bfb4b51d8c5327d4b3"
+      "sourceSha256": "e690bcb73b260a19bda8eac661488a36b944685b97a56465c43baed444564a66",
+      "outputSha256": "4113e0b2f88936c4dd9190adecf384504cbfa36f72ee1f219c35c12df50868d3"
     },
     {
       "source": "docs/verification.md",
