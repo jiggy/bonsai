@@ -11,20 +11,20 @@
     {
       "source": "docs/agent-workflow.md",
       "destination": "workflow.md",
-      "sourceSha256": "500f73f7bb07c61bfddc35b31bd6b86af8b1fb6a2310c2ad6c4665f69b047acc",
-      "outputSha256": "c77c646892325adc2f5eed4c1a61e83df7a600989daca25df2de4fd6fec40144"
+      "sourceSha256": "9d810cab1003b9a3d60a3046b5d9fd736815a4dc9a485641a75d7fde54f0c0a9",
+      "outputSha256": "afce932a8305542c9904c238cf3b9929111372db78b3e33ad1cc36ef8dae3370"
     },
     {
       "source": "docs/adoption.md",
       "destination": "adoption.md",
-      "sourceSha256": "90d7b1546b45443776f6e3d9c9f11f16b79b3f8405c4a4fb78f9cbfc34d675d5",
-      "outputSha256": "0612707a353fe5360e68df35369217d071813939c61e36ea543b834d5636f278"
+      "sourceSha256": "824ac5f7363134fc33ea1941d1488303d83b61009d5d28b838142a9398f7c713",
+      "outputSha256": "e870d033ac411cc156daa981546de5c2d62ff4e78915a8a9e87a6fb02fd9b076"
     },
     {
       "source": "docs/bdd.md",
       "destination": "bdd.md",
-      "sourceSha256": "25fbdfcf1404ee839c7b1f58170a3a0e4474b7f1be187e8562a0ceabb56d01fd",
-      "outputSha256": "beb1e845a73e2ff2ddc4bcb5fcfb46f62f85d123314ffa5ad15eb3406f85aa0e"
+      "sourceSha256": "d5a3bb55d4f21a14ec69ba2261c8bc2a81750d22efa7d4da7ced4d672a070bc7",
+      "outputSha256": "277cffbe891fa2b5cf05c2813f094561043b4aabfce83b2886293027be3c8a01"
     },
     {
       "source": "docs/cli.md",

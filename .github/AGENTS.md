@@ -20,6 +20,8 @@ When the reviewed configuration enforces product intent, the adapter passes the 
 
 The PR template requires change classification before acceptance examples, distinguishing new or changed product rules, missing meaningful examples, and technical regressions. Refactors can preserve existing promises without adding BDD scenarios. Require explicit destinations for moved assertions, meaningful failure evidence, and separate contract-surface, ceiling, retained-size, and gate-verdict reporting. Link scope approval and protected policy reviews where applicable. Record the exact integrated candidate SHA, its check result, and the reviewed base SHA for protected checks. These prompts support human review.
 
+Changes that expose or close an experiment link its existing decision record for release and closeout review.
+
 Formatting and candidate validation have read-only tokens with no persisted credentials. Only isolated jobs apply patches, push branch updates, report check results, or deploy Pages. PR validation checks the merge result. Required verification includes Bonsai's executable feature contracts; a passing suite does not claim the root retained-code gate passes.
 
 The read-only formatting job formats canonical sources, then runs `sync-skills` and exports both changes, including new and deleted references.

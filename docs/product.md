@@ -78,6 +78,18 @@ accumulates as teams learn which outcomes matter and under which conditions.
 Maintainers act on that evidence by revising commitments deliberately. Each
 commitment can outlive several implementations.
 
+- **Behavioral evidence** shows whether the candidate fulfills its executable
+  promises. Bonsai uses fresh verification, ancestry, and retained size for merge admission.
+- **Operational evidence** shows whether exposure is safe and sustainable. The
+  release owner uses it to set rollout, recovery, and spending limits.
+- **Product evidence** shows whether the behavior helps people achieve the
+  intended outcome. The maintainer uses it to decide whether to keep, revise,
+  or withdraw an experimental promise.
+
+Collect live evidence in the systems that run the application and link it from
+the decision record. Established obligations still justify retention while
+people rely on them. [Release and review a product experiment](agent-workflow.md#release-and-review-a-product-experiment)
+
 ```mermaid
 flowchart TD
   Need[Purpose and user needs] --> Bet[Bounded experiment]

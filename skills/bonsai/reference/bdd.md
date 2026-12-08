@@ -57,7 +57,22 @@ the relevant `test/*.test.ts` integration, compiler, protocol, presentation, or
 performance tests. Both layers can exercise the real CLI. Neither layer is
 defined by its file extension or by whether it launches a subprocess.
 
-Bonsai nevertheless discovers executable contracts by the maintained `.feature`
+For an experiment, verify the obligations that apply across variants and any
+distinct product rule the trial is authorized to deliver. Reuse the same
+public action and observation when both variants fulfill the same promise.
+Keep assignment stability, exposure recording, event delivery, and cost
+enforcement under retries in technical tests unless the outcome itself is a
+reviewed stakeholder promise.
+
+For generated output, specify observable guarantees such as access control,
+required structure, or the user's recovery path when a spending limit is
+reached. Check those guarantees with controlled inputs. For quality that
+varies across outputs, version the prompt, model configuration, and evaluation
+fixtures. Use a supporting runner for repeatable evaluations of recorded
+outputs and a separately budgeted workflow for live evaluations.
+[Supporting verification](verification.md)
+
+Bonsai discovers executable contracts by the maintained `.feature`
 extension, not by directory name. Moving a technical `.feature` file into `test/`
 still makes it count. Keep technical cases as test-source data or generate them
 inside disposable consuming projects; the maintained technical tests and their
