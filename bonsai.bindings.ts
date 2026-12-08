@@ -9,6 +9,7 @@ import {
   generateCompletion,
   showVersion,
 } from './features/support/actions.ts'
+import { trialRule } from './features/support/trial-rule.ts'
 
 export const actions = {
   check: checkProject,
@@ -20,4 +21,5 @@ export const actions = {
   help: showHelp,
   completion: generateCompletion,
   version: showVersion,
+  'trial-rule': trialRule,
 }

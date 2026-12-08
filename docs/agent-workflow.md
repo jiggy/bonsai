@@ -18,9 +18,20 @@ Find the affected user job, current approach or workaround, and the assumption t
 
 Before collecting new results, save the comparison rule in the existing research or decision record, work item, or a resumable local note. Include the current approach and candidate, who or what can be exposed, comparable inputs and the outcome to measure, the bounds and stopping condition, and what result would be **supported**, **contradicted**, or **inconclusive**. Make the evidence source and required observation explicit. If earlier results were already seen, record them as prior evidence and apply the frozen rule to a fresh comparison.
 
+At handoff, record an exact versioned link to the rule or save a separate copy with the installed skill's helper. Resolve `skill_dir` to the directory containing the installed `SKILL.md` and choose a saved path the next session can access.
+
+```sh
+bun "$skill_dir/scripts/trial-rule.ts" save "$rule_file" "$saved_rule"
+bun "$skill_dir/scripts/trial-rule.ts" read "$saved_rule" "$recorded_sha256"
+```
+
+Save creates a new file and prints the SHA-256 to record beside its path, before observations arrive. Read prints the original bytes only when they match the recorded checksum. Both commands keep diagnostics on stderr. A missing, changed, or unreadable copy needs recovery from the original record.
+
 Run the smallest authorized comparison yourself. Use read-only evidence where it can answer the question, or build and exercise the alternative on matched inputs in a disposable copy. Keep the maintained candidate and approved plan outside the trial. Save commands, inputs, revisions or source links, and actual outcomes, including failures and conflicting results. Label controlled or local results as rehearsal and limit the finding to what they show.
 
-If the decision depends on an unavailable human observation, prepare the materials and trial procedure, run any dry run you can, and save the exact task, evidence to return, and review condition. Report the missing input and where to resume. Ask only for the observation or permission the trial needs. When results arrive, reopen the saved rule, append the observations with their provenance and limitations, and apply that rule. A materially different question or method belongs in a separate trial. Draft the supported, contradicted, or inconclusive finding and the next decision in the same record, keeping the rule and results available for review.
+If the decision depends on an unavailable human observation, prepare the materials and trial procedure, run any dry run you can, and save the exact task, evidence to return, and review condition. Report the missing input and where to resume. Ask only for the observation or permission the trial needs.
+
+On resumption, retrieve the rule at the recorded revision or run the helper's read command with the checksum from the handoff. If the working rule changed, record the discrepancy and apply the saved rule. If the original cannot be verified, keep the finding inconclusive and record what needs recovery. Append the observations with their provenance and limitations, the finding, and the next decision to the same record. A materially different question or method belongs in a separate trial.
 
 ### Decide whether to change a promise
 

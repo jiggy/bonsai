@@ -5,6 +5,10 @@ fixes actionable through fresh verification and let trials resume from their
 recorded decision rule. Canonical guidance lives in `docs/agent-workflow.md` and
 `docs/adoption.md`.
 
+`bonsai/scripts/trial-rule.ts` saves exact bytes to a new file and verifies them
+against the checksum from the handoff. The installed helper uses Bun and Node
+built-ins and runs without the source checkout or checker.
+
 Keep agent setup on the project's configured checker or the published npm
 package. Source builds belong in the maintainer guide.
 

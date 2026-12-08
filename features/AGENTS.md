@@ -8,6 +8,8 @@ Specify the developer outcomes and domain rules that make Bonsai useful, through
 
 Root `bonsai.bindings.ts` connects stable public command identities to `support/actions.ts`.
 
+`trial-rule.feature` covers recovery of an agreed decision rule and withholding an unverified copy during a handoff. Its `trial-rule` action exercises the installed skill helper.
+
 `inspect.feature` covers following executable obligations to a commitment, user job, and product purpose during change review, with existing obligations still visible when an intent link is unknown.
 
 `authorize-scope.feature` specifies effective intent authorization, continued execution of authored examples, same-pair withdrawal, continuing obligations, protected replay, independent feature moves, and the marginal capacity of an approved trial. Its independent scenarios have their own feature group. `inspect.feature` keeps due experiment reviews separate from current checkout obligations and covers withdrawal impact while shared behavior stays supported.
