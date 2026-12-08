@@ -111,8 +111,58 @@ export function productReviewProject() {
   return { ...fixture, intent }
 }
 
-export function checkProductReview({ limit }: { limit: number }) {
-  const { root, dispose } = productReviewProject()
+export function objectiveReviewProject() {
+  const fixture = pickupProject()
+  const intent: IntentConfig = {
+    ...fixture.intent,
+    objectives: {
+      'pickup-completion': {
+        outcome: 'Fewer missed pickups',
+        metric: 'https://example.invalid/pickup',
+      },
+    },
+    commitments: {
+      ...fixture.intent.commitments,
+      'alternate-pickup': {
+        title: 'Offer a later pickup window',
+        jobs: ['order'],
+        state: 'experimental',
+        objective: 'pickup-completion',
+        bet: {
+          hypothesis: 'A later window improves pickup completion',
+          review: 'Compare completed pickups against the usual window',
+          evidence: { status: 'supported', source: 'Pickup window decision record' },
+        },
+      },
+      'pickup-reminder': {
+        title: 'Send a pickup reminder',
+        jobs: ['order'],
+        state: 'experimental',
+        objective: 'pickup-completion',
+        bet: {
+          hypothesis: 'A reminder helps customers complete their pickup',
+          review: 'Compare completed pickups with and without a reminder',
+          evidence: {
+            status: 'inconclusive',
+            source: 'Pickup reminder decision record',
+            limitations: 'Too few customers received the reminder',
+          },
+        },
+      },
+    },
+  }
+  write(fixture.root, 'bonsai.json', JSON.stringify({ ...fixture.config, intent }))
+  return { ...fixture, intent }
+}
+
+export function checkProductReview({
+  limit,
+  withObjective,
+}: {
+  limit: number
+  withObjective?: boolean
+}) {
+  const { root, dispose } = withObjective ? objectiveReviewProject() : productReviewProject()
   try {
     const result = runCli([
       'check',
@@ -130,6 +180,14 @@ export function checkProductReview({ limit }: { limit: number }) {
       reviewCommitments: [
         ...review.matchAll(/^  (?:├─ |└─ |\|- |'- |△ |! )?([a-z][a-z0-9-]*) [·.] /gm),
       ].map(([, id]) => id),
+      reviewObjectives: review.split(/(?=^  \S)/m).flatMap((section) => {
+        const heading = /^  Objective ([a-z][a-z0-9-]*) [·.] /.exec(section)
+        if (!heading) return []
+        const commitments = [...section.matchAll(/^    (?:△ |! )?([a-z][a-z0-9-]*) [·.] /gm)].map(
+          ([, id]) => id,
+        )
+        return [{ id: heading[1], commitments }]
+      }),
     }
   } finally {
     dispose()

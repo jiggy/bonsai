@@ -4,11 +4,15 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { stripVTControlCharacters } from 'node:util'
 import { compileContracts } from '../src/contracts.ts'
-import { assessIntent, authorizedChecks, type IntentConfig } from '../src/intent.ts'
+import { assessIntent, authorizedChecks, type IntentConfig, validateIntent } from '../src/intent.ts'
 import { invoke } from '../features/support/cli.ts'
 import { project, write } from '../features/support/project.ts'
 import { history } from '../features/support/ancestry.ts'
-import { pickupProject, productReviewProject } from '../features/support/intent.ts'
+import {
+  objectiveReviewProject,
+  pickupProject,
+  productReviewProject,
+} from '../features/support/intent.ts'
 import { cliEnvironment, runCli } from './cli.ts'
 import { characters } from './terminal.ts'
 
@@ -377,6 +381,108 @@ test('human product review uses reviewed intent and keeps retirement guidance re
       ['passed', 'passed'],
     )
     assert.equal(machine.snapshot.intent.review['early-pickup'][0].status, 'pending')
+  } finally {
+    dispose()
+  }
+})
+
+test('objective metadata validates optional definitions and references', () => {
+  assert.doesNotThrow(() => validateIntent(review))
+  const objectives = { completion: { outcome: 'More pickups completed', metric: 'metrics.md' } }
+  assert.doesNotThrow(() => validateIntent({ ...review, objectives }))
+  assert.throws(() => validateIntent({ ...review, objectives: [] }), /intent\.objectives/)
+  assert.throws(
+    () => validateIntent({ ...review, objectives: { 'bad id': objectives.completion } }),
+    /objective.*bad id/,
+  )
+  assert.throws(
+    () =>
+      validateIntent({
+        ...review,
+        objectives: { completion: { outcome: 'More pickups', metric: ' ' } },
+      }),
+    /metric reference/,
+  )
+  assert.throws(
+    () =>
+      validateIntent({
+        ...review,
+        commitments: { checkout: { ...review.commitments.checkout, objective: 4 } },
+      }),
+    /intent\.commitments\.checkout\.objective/,
+  )
+})
+
+test('objective grouping uses the reviewed policy and preserves approved verification', () => {
+  const { root, config, intent, dispose } = objectiveReviewProject()
+  try {
+    const args = ['check', '--root', root, '--no-report']
+    const baseline = invoke(args)
+    assert.equal(baseline.exitCode, 0)
+    const approved = baseline.snapshot.intent.cases.map(
+      (entry: { fingerprint: string }) => entry.fingerprint,
+    )
+    const enforced = { ...intent, mode: 'enforce', approved }
+    write(root, 'bonsai.json', JSON.stringify({ ...config, intent: enforced }))
+    history(root)
+    write(
+      root,
+      'bonsai.json',
+      JSON.stringify({ ...config, intent: { ...enforced, objectives: {} } }),
+    )
+
+    const reviewedArgs = [...args, '--intent-base', 'HEAD']
+    const human = runCli([...reviewedArgs, '--output', 'human', '--limit', '3'], {
+      env: cliEnvironment({
+        COLUMNS: '60',
+        TERM: 'xterm-256color',
+        NO_COLOR: '',
+        BONSAI_NO_COLOR: '',
+        FORCE_COLOR: '1',
+      }),
+    })
+    assert.equal(human.status, 0, human.stderr)
+    const plain = stripVTControlCharacters(human.stdout)
+    const unfolded = plain.replace(/\s+/g, ' ')
+    assert.match(unfolded, /Objective pickup-completion · Fewer missed pickups/)
+    assert.match(unfolded, /Metric definition · https:\/\/example\.invalid\/pickup/)
+    assert.match(unfolded, /pickup-reminder · Review what evidence is still needed/)
+    assert.match(unfolded, /Evidence inconclusive · Pickup reminder decision record/)
+    assert.match(unfolded, /Evidence limits · Too few customers received the reminder/)
+    const start = plain.indexOf('alternate-pickup · Review whether')
+    const end = plain.indexOf('Evidence supports the hypothesis')
+    assert.ok(start >= 0 && end > start, plain)
+    const alert = plain.slice(start, end).trimEnd()
+    assert.match(alert, /\n/)
+    assert.ok(
+      characters(human.stdout)
+        .slice(start, start + alert.length)
+        .filter(({ value }) => /[a-z]/i.test(value))
+        .every(({ color }) => color === 33),
+      alert,
+    )
+
+    const limited = runCli([...reviewedArgs, '--output', 'human', '--limit', '2'])
+    assert.equal(limited.status, 0, limited.stderr)
+    assert.match(limited.stdout, /legacy-pickup · Review the retirement plan/)
+    assert.doesNotMatch(limited.stdout, /pickup-reminder/)
+    assert.match(limited.stdout, /1 more review entry/)
+
+    const ungrouped = runCli([...args, '--output', 'human'])
+    assert.equal(ungrouped.status, 0, ungrouped.stderr)
+    assert.match(ungrouped.stdout, /Unknown objective · pickup-completion/)
+    assert.doesNotMatch(ungrouped.stdout, /Objective pickup-completion/)
+    assert.match(ungrouped.stdout, /Required checks: 2 \/ 2 passed/)
+    const grouped = invoke(reviewedArgs)
+    assert.equal(grouped.exitCode, 0)
+    assert.equal(grouped.decision.surface, baseline.decision.surface)
+    assert.equal(grouped.decision.ceiling, baseline.decision.ceiling)
+    assert.equal(grouped.snapshot.evidence.checks.length, 2)
+    assert.ok(
+      grouped.snapshot.evidence.checks.every(
+        (check: { status: string }) => check.status === 'passed',
+      ),
+    )
   } finally {
     dispose()
   }

@@ -41,7 +41,8 @@ function check(root: string) {
       cwd: root,
       encoding: 'utf8',
       timeout: 75000,
-      maxBuffer: 16 * 1024 * 1024,
+      // Capture the complete root graph and observation evidence.
+      maxBuffer: 32 * 1024 * 1024,
       env: {
         ...process.env,
         BONSAI_ROOT: undefined,

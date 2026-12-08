@@ -244,10 +244,13 @@ progress, and retry hints.
 
 The human **Product review** section groups findings by commitment so each
 commitment uses one entry under `--limit`. It shows the UTC assessment date
-and puts decisions before pending details. A retiring commitment shows its
-recorded obligation and migration plan alongside a command to preview
-withdrawal. Treat these entries as review prompts while the executable plan
-governs acceptance.
+and selects decisions ahead of pending details. Commitments with the same
+declared objective appear together under its outcome and metric reference.
+The group includes pending experiments, with recorded inconclusive evidence
+and any limits. An unknown objective ID appears as a review advisory. A
+retiring commitment shows its recorded obligation and migration plan alongside
+a command to preview withdrawal. Treat these entries as review prompts while
+the executable plan governs acceptance.
 
 The withdrawal preview shows any recorded migration plan alongside the
 active obligation. It lists live commitments whose `bet.dependsOn` directly

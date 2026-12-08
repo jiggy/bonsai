@@ -94,6 +94,10 @@ The human report groups open decisions by commitment, including retirement
 while users are still owed behavior. A maintainer can see the experiment and
 retirement decisions alongside a passing check. [See which commitments need review](../features/product-review.feature)
 
+An optional objective puts experiments aimed at the same outcome in one place.
+Reviewers can see the shared metric definition and the separate decisions that
+each experiment's findings call for. [Configure a shared objective](adoption.md#review-experiments-and-retire-commitments)
+
 ```mermaid
 flowchart TD
   Need[Purpose and user needs] --> Bet[Bounded experiment]

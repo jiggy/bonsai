@@ -46,12 +46,13 @@ export function lifecycleMessage(finding: LifecycleFinding) {
 }
 
 function productReviewLines(assessment: IntentAssessment, options: Options): HumanLine[] {
-  const { limit, verbose } = options
-  const actionable: HumanLine[][] =
+  const { limit, verbose, intent } = options
+  const objectives = new Map(Object.entries(intent?.objectives ?? {}))
+  const actionable: { objective?: string; lines: HumanLine[] }[] =
     assessment.mode === 'review'
-      ? assessment.problems.map((problem) => [line(`  △ ${problem}`, 'warning')])
+      ? assessment.problems.map((problem) => ({ lines: [line(`  △ ${problem}`, 'warning')] }))
       : []
-  const details: HumanLine[][] = []
+  const details: typeof actionable = []
   const actions = [
     ['contradicted', 'Review whether to revise or withdraw'],
     ['dependency-open', 'Check dependencies before deciding'],
@@ -59,40 +60,75 @@ function productReviewLines(assessment: IntentAssessment, options: Options): Hum
     ['due', 'Review the experiment and collect any missing evidence'],
   ] as const
   for (const [id, findings] of Object.entries(assessment.review)) {
-    const commitment = options.intent?.commitments[id]
+    const commitment = intent?.commitments[id]
     const retiring = commitment?.state === 'retiring' ? commitment : undefined
+    const reference = commitment?.objective
+    const objective = reference && objectives.has(reference) ? reference : undefined
+    const unknownObjective = reference && !objective && commitment?.state !== 'retired'
     const shown = findings.filter(
-      (item) => verbose || (item.status !== 'pending' && item.status !== 'dependency-scope'),
+      (item) =>
+        verbose ||
+        (item.status === 'pending' ? objective !== undefined : item.status !== 'dependency-scope'),
     )
-    if (!retiring && !shown.length) continue
+    if (!retiring && !shown.length && !unknownObjective) continue
     const action = retiring
       ? 'Review the retirement plan'
-      : actions.find(([status]) => findings.some((item) => item.status === status))?.[1]
-    const entry: HumanLine[] = [
+      : (actions.find(([status]) => findings.some((item) => item.status === status))?.[1] ??
+        (unknownObjective ? 'Review the objective link' : undefined))
+    const indent = objective ? '    ' : '  '
+    const detail = indent + '  '
+    const pending = objective && shown.some((item) => item.status === 'pending')
+    const lines: HumanLine[] = [
       line(
-        `  ${action ? '△ ' : ''}${id} · ${action ?? 'Review details'}`,
+        `${indent}${action ? '△ ' : ''}${id} · ${action ?? (pending ? 'Review what evidence is still needed' : 'Review details')}`,
         action ? 'warning' : 'text',
       ),
-      ...shown.map((item) => line(`    ${lifecycleMessage(item)}`, 'detail')),
+      ...shown.map((item) => line(`${detail}${lifecycleMessage(item)}`, 'detail')),
     ]
+    if (unknownObjective) lines.push(line(`${detail}Unknown objective · ${reference}`, 'warning'))
+    const evidence = commitment?.bet?.evidence
+    if (objective && evidence?.status === 'inconclusive')
+      lines.push(line(`${detail}Evidence inconclusive · ${evidence.source}`, 'detail'))
+    if (objective && evidence?.limitations)
+      lines.push(line(`${detail}Evidence limits · ${evidence.limitations}`, 'detail'))
     if (retiring) {
       if (retiring.obligation)
-        entry.push(line(`    Active obligation · ${retiring.obligation}`, 'warning'))
+        lines.push(line(`${detail}Active obligation · ${retiring.obligation}`, 'warning'))
       if (retiring.retirement)
-        entry.push(line(`    Migration plan · ${retiring.retirement}`, 'detail'))
-      entry.push(line(`    Next → ${options.invocation(['impact', id])}`, 'command'))
+        lines.push(line(`${detail}Migration plan · ${retiring.retirement}`, 'detail'))
+      lines.push(line(`${detail}Next → ${options.invocation(['impact', id])}`, 'command'))
     }
+    const entry = { objective, lines }
     if (action) actionable.push(entry)
     else details.push(entry)
   }
   const entries = [...actionable, ...details]
   if (!entries.length) return []
   const hidden = limit ? entries.length - limit : 0
+  const groups = new Map<string, HumanLine[]>()
+  const sections: HumanLine[][] = []
+  for (const { objective, lines } of bounded(entries, limit)) {
+    if (!objective) {
+      sections.push(lines)
+      continue
+    }
+    let group = groups.get(objective)
+    if (!group) {
+      const { outcome, metric } = objectives.get(objective)!
+      group = [
+        line(`  Objective ${objective} · ${outcome}`),
+        line(`    Metric definition · ${metric}`, 'detail'),
+      ]
+      groups.set(objective, group)
+      sections.push(group)
+    }
+    group.push(...lines)
+  }
   return [
     '',
     line('Product review', 'heading'),
     line(`  Assessed as of ${assessment.asOf} UTC`, 'detail'),
-    ...bounded(entries, limit).flat(),
+    ...sections.flat(),
     ...(hidden > 0
       ? [
           line(
