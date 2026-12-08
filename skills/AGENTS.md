@@ -1,6 +1,10 @@
 # Skill references
 
-`bonsai/SKILL.md` routes agents to the canonical intent, delivery, and gate workflows.
+`bonsai/SKILL.md` starts the consuming agent's request workflow. Keep routine
+fixes actionable through fresh verification and let trials resume from their
+recorded decision rule. Canonical guidance lives in `docs/agent-workflow.md` and
+`docs/adoption.md`.
+
 Keep agent setup on the project's configured checker or the published npm
 package. Source builds belong in the maintainer guide.
 
