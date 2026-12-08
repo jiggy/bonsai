@@ -29,7 +29,10 @@ Read the linked guide or section for the current task; load other references whe
 
 Find the project's instructions and existing gate command before making changes.
 Preserve its root, base, policy, inventory, required observations, and supporting checks.
-Run it before and after the change. Without a project wrapper, start with:
+Run it before and after the change. Use the project's configured checker or an
+installed Bonsai release. If the CLI is missing, follow the
+[npm setup](./reference/adoption.md#2-establish-a-reproducible-checker).
+Without a project wrapper, start with:
 
 ```sh
 bonsai check --json

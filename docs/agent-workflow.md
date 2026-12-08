@@ -48,7 +48,7 @@ Check the installed version with `bonsai version` and `bonsai --help`. Use the [
 
 ## 3. Measure the starting point
 
-Run the project's gate with JSON output. If no wrapper exists, run Bonsai from the consuming project's root:
+Run the project's gate with JSON output. If no wrapper exists, run the installed Bonsai release from the consuming project's root:
 
 ```sh
 bonsai check --json

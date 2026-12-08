@@ -55,29 +55,14 @@ bun add --global @jigging/bonsai --force
 bonsai check --verbose
 ```
 
-For a source checkout, use `bun install --frozen-lockfile` instead of the global
-reinstall. Help and version never start or install a native checker.
+Help and version never start or install a native checker.
 
 ### Local build on Intel macOS
 
 Installing dependencies again cannot supply an unpublished `darwin-x64` package.
-Build the exact tsrs release matching Bonsai's pinned SDK, using Rustup and Xcode
-Command Line Tools. From your project directory:
-
-```sh
-mkdir -p .bonsai
-git clone --depth 1 --branch v0.18.0 https://github.com/oxc-project/tsrs.git .bonsai/tsrs
-cd .bonsai/tsrs
-TSRS_TS_VERSION=7.1.0-dev.20260930.4 cargo build --locked --release -p tsrs_cli --bin tsrs
-export BONSAI_NATIVE_BINARY="$PWD/target/release/tsrs"
-cd ../..
-"$BONSAI_NATIVE_BINARY" --version
-bonsai check --verbose
-```
-
-Rustup selects the source checkout's pinned Rust 1.99.1 toolchain. The binary
-embeds its standard libraries. Keep the `BONSAI_NATIVE_BINARY` export in the
-terminal running Bonsai; setting `TSRS_BINARY` has no effect on Bonsai's worker.
+Set `BONSAI_NATIVE_BINARY` to an approved local binary that matches Bonsai's SDK.
+The [maintainer build guide](https://github.com/jiggy/bonsai/blob/main/docs/maintainers.md#build-the-compiler-for-intel-macos)
+records the source revision and build settings.
 CI runs installation regressions on real Intel and Apple Silicon macOS runners,
 including a compiled Intel binary that completes native analysis and verification.
 

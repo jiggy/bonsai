@@ -562,7 +562,7 @@ registry path and the effective configuration/content fingerprint.
 Its evidence includes a matching loading receipt; missing or mismatched receipts
 block acceptance. The recorded boundary grants no ancestry to unrelated handlers
 or exports. This adapter does not authorize arbitrary application runtime imports.
-Fixed Bun/Node child entry points are supported as described below. Try the [checkout example](maintainers.md#try-the-current-source) to see these limits in context.
+See [fixed Bun/Node child entry points](#fixed-child-entry-points) for the supported launch patterns.
 
 The TypeScript production backend uses the pinned tsrs TypeScript 7 checker. A separate
 development oracle uses TypeScript 5.9; shared lexical parsing and graph rules
