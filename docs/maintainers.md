@@ -109,8 +109,9 @@ consuming projects.
 
 ## Publishing
 
-Set the release version in `package.json`. Build the archive with npm, then
-validate its contents and install that same file with Bun:
+[Changesets and the release workflows](releases.md) generate the version and
+publish the tested archive. To rehearse packaging locally, build the archive
+with npm, then validate its contents and install that same file with Bun:
 
 ```sh
 package_dir=$(mktemp -d)
@@ -118,13 +119,6 @@ package_file=$(npm pack --offline --ignore-scripts --quiet \
   --cache "$package_dir/cache" --pack-destination "$package_dir") &&
 bun run check &&
 BONSAI_PACKAGE_TARBALL="$package_dir/$package_file" bun run test:package
-```
-
-After both checks pass, publish the verified archive. Verify the released
-version with `bonsai version` from a fresh installation.
-
-```sh
-bun publish "$package_dir/$package_file" --access public --tag latest
 ```
 
 The package check compares the included `bun.lock` and licensing records with

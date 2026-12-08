@@ -33,6 +33,9 @@ new product scope. State any deliberate policy change separately.
 
 ## Validation
 
+Include a Changesets note for changes to shipped behavior. See the
+[release workflow](https://github.com/jiggy/bonsai/blob/main/docs/releases.md).
+
 List commands and results, including relevant skips or unresolved limitations.
 Record the full commit SHA of the exact integrated candidate and link the
 matching check job or saved report. Record the reviewed base SHA when the check

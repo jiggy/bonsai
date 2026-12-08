@@ -19,7 +19,7 @@ The agent workflow, adoption guide, and other selected public references are can
 
 `verification.md` owns concrete supporting-runner configuration, exercised format/runtime versions, quality-floor semantics, snapshot/evidence identities, and their authentication limits.
 
-`releases.md` owns npm Trusted Publishing setup, qualification of the tested archive, and recovery of official release records.
+`releases.md` owns Changesets and release PR setup, npm Trusted Publishing, qualification of the tested archive, and recovery of official release records.
 
 `integrations.md` owns literal domain-step definitions and the bounded Jig binding adapter. Keep independent observations, canonical action identities, contributing definition provenance, static ancestry, and approved-package freshness distinct. Document supported syntax and qualified runtime versions without promising general Cucumber callbacks or arbitrary framework dispatch.
 
