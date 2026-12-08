@@ -279,6 +279,11 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run format:check
       - run: bun run check:skills
+      - name: Check release intent and generated versions
+        if: github.event_name == 'pull_request'
+        env:
+          RELEASE_BASE: ${{ github.event.pull_request.base.sha }}
+        run: bun .github/release.mjs check "$RELEASE_BASE"
       - run: bun run check
       - name: Install pinned Rust for the complete authored contracts
         run: rustup toolchain install 1.86.0 --profile minimal --component rust-analyzer --component rust-src

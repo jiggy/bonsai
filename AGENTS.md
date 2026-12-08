@@ -31,8 +31,9 @@ development snapshots are not automatically official releases. Never replace
 published release contents or revoke earlier valid permissions. Keep public
 licensing summaries aligned with the adoption and project-specific prices.
 
-The [npm release workflow](docs/releases.md) publishes the verified archive of a
-successful current main push through npm Trusted Publishing.
+Record changes to shipped behavior as Changesets notes in `.changeset/`. Release
+automation generates the version and changelog, and the [npm release workflow](docs/releases.md)
+publishes the verified archive of a successful current main push.
 
 Until the first mature release, the root retained-code allowance overrun is not a
 development delivery blocker. Continue measuring and reporting the actual verdict;
@@ -146,7 +147,7 @@ Default section order:
 
 ## Child DOX Index
 
-The root owns the reusable `action.yml` manifest, package metadata, runtime dependencies, environment setup, repository-wide contracts, and the legacy `native/README.md` migration note.
+The root owns the reusable `action.yml` manifest, package metadata, runtime dependencies, Changesets configuration and notes, environment setup, repository-wide contracts, and the legacy `native/README.md` migration note.
 
 The root `bonsai.json` uses review-mode intent for representative self-hosted promises. Keep those commitment IDs aligned with the product use cases and tagged feature contracts.
 
