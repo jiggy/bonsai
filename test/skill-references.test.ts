@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
 import {
   cp,
   lstat,
@@ -106,13 +105,10 @@ test('bundles standalone references without changing examples or adding maintena
       await readFile(join(output, referenceSources[source])),
       await readFile(join(root, source)),
     )
-  const provenance = JSON.parse(await readFile(join(output, 'provenance.json'), 'utf8'))
-  assert.deepEqual(Object.keys(provenance), ['version', 'repository', 'files'])
-  for (const file of provenance.files) {
-    const hash = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex')
-    assert.equal(file.sourceSha256, hash(await readFile(join(root, file.source))))
-    assert.equal(file.outputSha256, hash(await readFile(join(output, file.destination))))
-  }
+  assert.deepEqual(
+    (await snapshot(output)).map(([path]) => path).sort(),
+    Object.values(referenceSources).sort(),
+  )
   const detached = join(root, 'installed')
   await cp(join(root, 'skills/bonsai'), detached, { recursive: true })
   await rm(join(root, 'docs'), { recursive: true })
@@ -147,6 +143,52 @@ test('check is read-only and repeated synchronization is stable', async (t) => {
   assert.deepEqual(await syncSkills({ root, check: true }), [])
 })
 
+test('independent source edits merge without generated checksum conflicts or drift', async (t) => {
+  const root = await fixture(t)
+  const path = 'docs/adoption.md'
+  const source =
+    '# Adoption\n\nBefore planning.\n\n' +
+    Array.from({ length: 12 }, (_, index) => `Unchanged guidance ${index}.\n`).join('\n') +
+    '\nBefore execution.\n'
+  await put(root, path, source)
+  await syncSkills({ root })
+  const git = (...args: string[]) =>
+    execFileSync(
+      'git',
+      [
+        '-C',
+        root,
+        '-c',
+        'user.name=Bonsai Test',
+        '-c',
+        'user.email=test@example.invalid',
+        '-c',
+        'commit.gpgsign=false',
+        ...args,
+      ],
+      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 10000 },
+    ).trim()
+  git('init', '-q', '-b', 'main')
+  git('add', '--all')
+  git('commit', '-qm', 'Base references')
+  const base = git('rev-parse', 'HEAD')
+  for (const topic of ['planning', 'execution']) {
+    git('checkout', '-qb', topic, base)
+    await put(root, path, source.replace(`Before ${topic}.`, `After ${topic}.`))
+    await syncSkills({ root })
+    git('add', '--all')
+    git('commit', '-qm', `Update ${topic} guidance`)
+  }
+  git('merge', '--no-edit', 'planning')
+  const combined = source
+    .replace('Before planning.', 'After planning.')
+    .replace('Before execution.', 'After execution.')
+  assert.equal(await readFile(join(root, path), 'utf8'), combined)
+  assert.equal(await readFile(join(root, 'skills/bonsai/reference/adoption.md'), 'utf8'), combined)
+  assert.equal(git('status', '--porcelain'), '')
+  assert.deepEqual(await syncSkills({ root, check: true }), [])
+})
+
 test('repairs missing and edited references and removes stale output without touching authored files', async (t) => {
   const root = await fixture(t)
   await syncSkills({ root })
@@ -155,7 +197,11 @@ test('repairs missing and edited references and removes stale output without tou
   await rm(join(output, 'adoption.md'))
   await writeFile(join(output, 'README.md'), 'An incorrect installed copy.\n')
   await put(output, 'obsolete/guide.md', 'Stale reference.\n')
-  await syncSkills({ root })
+  await put(output, 'provenance.json', 'Obsolete checksum metadata.\n')
+  await assert.rejects(syncSkills({ root, check: true }), /provenance\.json/)
+  const changed = await syncSkills({ root })
+  assert.ok(changed.includes('skills/bonsai/reference/provenance.json'))
+  await assert.rejects(lstat(join(output, 'provenance.json')), { code: 'ENOENT' })
   assert.deepEqual(await snapshot(output), expected)
   await assert.rejects(lstat(join(output, 'obsolete')), { code: 'ENOENT' })
   assert.equal(
