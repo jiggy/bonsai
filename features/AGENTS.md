@@ -14,7 +14,7 @@ Root `bonsai.bindings.ts` connects stable public command identities to `support/
 
 `report.feature` covers saving checks for later HTML inspection, retaining rejected or incomplete decisions and clean machine-readable output, default report generation, and the report opt-out for read-only projects.
 
-`product-review.feature` covers distinct experimental and retirement decisions in a bounded passing report, related experiments by shared outcome, and recovery of past findings by objective after pruning a variant.
+`product-review.feature` covers distinct experimental and retirement decisions in a bounded passing report, related experiments by shared outcome, operational guardrail review despite supporting product evidence, and recovery of past findings by objective after pruning a variant.
 
 `integrations.feature` covers publisher-authored domain requirements, independently required deliverables, preserved context and invocation obligations, and read-only ancestry through a selected named command route without justifying unrelated flows.
 

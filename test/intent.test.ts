@@ -414,7 +414,7 @@ test('objective metadata validates optional definitions and references', () => {
   )
 })
 
-test('objective grouping uses the reviewed policy and preserves approved verification', () => {
+test('objective grouping uses reviewed guardrails and preserves approved verification', () => {
   const { root, config, intent, dispose } = objectiveReviewProject()
   try {
     const args = ['check', '--root', root, '--no-report']
@@ -424,7 +424,25 @@ test('objective grouping uses the reviewed policy and preserves approved verific
       (entry: { fingerprint: string }) => entry.fingerprint,
     )
     const enforced = { ...intent, mode: 'enforce', approved }
-    write(root, 'bonsai.json', JSON.stringify({ ...config, intent: enforced }))
+    const trial = intent.commitments['alternate-pickup']!
+    const reviewed = {
+      ...enforced,
+      commitments: {
+        ...intent.commitments,
+        'alternate-pickup': {
+          ...trial,
+          bet: {
+            ...trial.bet!,
+            guardrail: {
+              status: 'breached',
+              summary: 'The cost per completed pickup exceeded the pilot limit',
+              source: 'decisions/pickup-window-cost.md',
+            },
+          },
+        },
+      },
+    }
+    write(root, 'bonsai.json', JSON.stringify({ ...config, intent: reviewed }))
     history(root)
     write(
       root,
@@ -450,10 +468,15 @@ test('objective grouping uses the reviewed policy and preserves approved verific
     assert.match(unfolded, /pickup-reminder · Review what evidence is still needed/)
     assert.match(unfolded, /Evidence inconclusive · Pickup reminder decision record/)
     assert.match(unfolded, /Evidence limits · Too few customers received the reminder/)
-    const start = plain.indexOf('alternate-pickup · Review whether')
-    const end = plain.indexOf('Evidence supports the hypothesis')
+    assert.match(
+      unfolded,
+      /alternate-pickup · Review the operational guardrail before deciding Evidence supports the hypothesis · Pickup window decision record/,
+    )
+    assert.doesNotMatch(unfolded, /Review whether to establish the commitment/)
+    const start = plain.indexOf('Operational guardrail breached')
+    const end = plain.indexOf('decisions/pickup-window-cost.md', start)
     assert.ok(start >= 0 && end > start, plain)
-    const alert = plain.slice(start, end).trimEnd()
+    const alert = plain.slice(start, end + 'decisions/pickup-window-cost.md'.length)
     assert.match(alert, /\n/)
     assert.ok(
       characters(human.stdout)
@@ -477,6 +500,8 @@ test('objective grouping uses the reviewed policy and preserves approved verific
     assert.equal(ungrouped.status, 0, ungrouped.stderr)
     assert.match(ungrouped.stdout, /Unknown objective · pickup-completion/)
     assert.doesNotMatch(ungrouped.stdout, /Objective pickup-completion/)
+    assert.match(ungrouped.stdout, /Review whether to establish the commitment/)
+    assert.doesNotMatch(ungrouped.stdout, /Operational guardrail breached/)
     assert.match(ungrouped.stdout, /Required checks: 2 \/ 2 passed/)
     const grouped = invoke(reviewedArgs)
     assert.equal(grouped.exitCode, 0)

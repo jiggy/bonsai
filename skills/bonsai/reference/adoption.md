@@ -152,6 +152,13 @@ Set `bet.evidence.status` to `supported`, `contradicted`, or `inconclusive`,
 use `bet.evidence.source` to point to the record, and summarize relevant
 limitations in `bet.evidence.limitations`.
 
+Use the optional `bet.guardrail` when an operational finding matters to the
+decision. Give it a `status` of `met`, `breached`, or `inconclusive`, a short
+`summary`, and a `source` pointing to the existing record. For example, a trial
+can support a pickup-completion hypothesis while breaching the agreed cost per
+pickup. Record both findings so the maintainer can decide whether to revise the
+trial. Keep measurements and other guardrails in the existing record.
+
 A supported result informs the decision to make an `established` commitment.
 Keep the evidence and its limits with the record. Use
 `bonsai explain <target> --verbose` to read the linked commitment’s recorded

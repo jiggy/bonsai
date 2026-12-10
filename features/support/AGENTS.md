@@ -15,6 +15,7 @@ Arrange isolated projects and observe Bonsai's public CLI and reusable GitHub Ac
 `intent.ts` checks real Python consumers under reviewed policy. It supplies recorded fingerprints for the original order plan, the proposed withdrawal, and the distinct pilot observation. Its replay and independent move examples use a committed Git base. The pickup consumer returns the real withdrawal preview with shared behavior, a declared dependent experiment, and a continuing obligation.
 
 Product review observes the commitment IDs and objective groups visible in the bounded human check. It uses passing pickup fixtures with recorded experiments and an active retirement obligation.
+The guardrail example observes the selected commitment's rendered review entry with supporting product evidence and a breached operational limit.
 Withdrawal uses authored flag references to distinguish a shared rollout control from a separate declared prerequisite.
 Objective history observes the real read-only CLI response from retained intent and decision notes, with the old variant and its executable contracts absent.
 
