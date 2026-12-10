@@ -112,7 +112,12 @@ async function markdownLinks(text: string, rewrite: (target: string) => string |
   return lines.join('')
 }
 
-async function referenceFiles(root: string, skillPath: string, sources: Record<string, string>, provenance: boolean) {
+async function referenceFiles(
+  root: string,
+  skillPath: string,
+  sources: Record<string, string>,
+  provenance: boolean,
+) {
   const inputs = new Map(
     await Promise.all(
       inventory(root, [...Object.keys(sources), skillPath]).map(
@@ -148,8 +153,7 @@ async function referenceFiles(root: string, skillPath: string, sources: Record<s
               ),
             )
           const stat = await inspect(root, linked)
-          const bundled =
-            sources[linked] ?? (linked === skillPath ? '../SKILL.md' : undefined)
+          const bundled = sources[linked] ?? (linked === skillPath ? '../SKILL.md' : undefined)
           if (bundled) return encodePath(posix(relative(dirname(destination), bundled))) + suffix
           const kind = stat.isDirectory() ? 'tree' : 'blob'
           return `${repository}/${kind}/main/${encodePath(linked)}${suffix}`
@@ -159,10 +163,11 @@ async function referenceFiles(root: string, skillPath: string, sources: Record<s
     files.set(destination, output)
     records.push({ source, destination, sourceSha256: digest(bytes), outputSha256: digest(output) })
   }
-  if (provenance) files.set(
-    'provenance.json',
-    Buffer.from(JSON.stringify({ version: 1, repository, files: records }, null, 2) + '\n'),
-  )
+  if (provenance)
+    files.set(
+      'provenance.json',
+      Buffer.from(JSON.stringify({ version: 1, repository, files: records }, null, 2) + '\n'),
+    )
   const skill = inputs.get(skillPath)
   if (!skill) throw new Error(`Expected a regular source file: ${skillPath}`)
   await markdownLinks(decode(skill, skillPath), async (target) => {
@@ -217,20 +222,26 @@ export async function syncSkills({
   check?: boolean
 } = {}) {
   root = resolve(root)
-  const plans = await Promise.all([
-    { name: 'bonsai', sources: referenceSources, provenance: true },
-    { name: 'experience-design', sources: experienceSources, provenance: false },
-  ].map(async ({ name, sources, provenance }) => {
-    const outputPath = `skills/${name}/reference`
-    const files = await referenceFiles(root, `skills/${name}/SKILL.md`, sources, provenance)
-    const existing = await existingFiles(root, outputPath)
-    const removed = [...existing.keys()].filter((path) => !files.has(path))
-    const updated = [...files.keys()].filter((path) => !existing.get(path)?.equals(files.get(path)!))
-    return { outputPath, files, removed, updated }
-  }))
-  const changes = plans.flatMap(({ outputPath, removed, updated }) =>
-    [...removed, ...updated].map((path) => `${outputPath}/${path}`),
-  ).sort()
+  const plans = await Promise.all(
+    [
+      { name: 'bonsai', sources: referenceSources, provenance: true },
+      { name: 'experience-design', sources: experienceSources, provenance: false },
+    ].map(async ({ name, sources, provenance }) => {
+      const outputPath = `skills/${name}/reference`
+      const files = await referenceFiles(root, `skills/${name}/SKILL.md`, sources, provenance)
+      const existing = await existingFiles(root, outputPath)
+      const removed = [...existing.keys()].filter((path) => !files.has(path))
+      const updated = [...files.keys()].filter(
+        (path) => !existing.get(path)?.equals(files.get(path)!),
+      )
+      return { outputPath, files, removed, updated }
+    }),
+  )
+  const changes = plans
+    .flatMap(({ outputPath, removed, updated }) =>
+      [...removed, ...updated].map((path) => `${outputPath}/${path}`),
+    )
+    .sort()
   if (check) {
     if (changes.length)
       throw new Error(
