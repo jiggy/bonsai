@@ -110,11 +110,7 @@ async function markdownLinks(text: string, rewrite: (target: string) => string |
   return lines.join('')
 }
 
-async function referenceFiles(
-  root: string,
-  skillPath: string,
-  sources: Record<string, string>,
-) {
+async function referenceFiles(root: string, skillPath: string, sources: Record<string, string>) {
   const inputs = new Map(
     await Promise.all(
       inventory(root, [...Object.keys(sources), skillPath]).map(
