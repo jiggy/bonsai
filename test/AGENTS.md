@@ -180,3 +180,5 @@ Malformed native-batch controls cover missing/surplus identifier-position, node-
 Feature scheduling controls prefer newly idle groups over overlapping busy groups. Live start barriers check initial and continued cross-file progress while every action and authored observation remains required; single-file action priority, state isolation, cancellation, and reporting-order controls remain intact.
 
 Python test-module controls classify root/package-local/case-variant conftest.py, test.py, and tests.py as test support, keep their bytes charged, and block production/binding imports before initialization. A live raw-runner mutation and trusted initializer marker prove the attack probe before requiring no marker or evidence from the actual CLI in either profile.
+
+The skill-reference suite preserves each public skill's standalone license notices; experience-design shares current first-party Bonsai terms without checker or runtime dependencies.

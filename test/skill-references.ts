@@ -6,8 +6,6 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { inventory } from '../src/inventory.ts'
 
 const repository = 'https://github.com/jiggy/bonsai'
-const outputPath = 'skills/bonsai/reference'
-const skillPath = 'skills/bonsai/SKILL.md'
 export const referenceSources: Record<string, string> = {
   'README.md': 'README.md',
   'docs/agent-workflow.md': 'workflow.md',
@@ -18,6 +16,12 @@ export const referenceSources: Record<string, string> = {
   'docs/verification.md': 'verification.md',
   'docs/github-action.md': 'github-action.md',
   'docs/native-prototype.md': 'native-prototype.md',
+  'LICENSE.md': 'LICENSE.md',
+  'LICENSES.md': 'LICENSES.md',
+  'PRICING.md': 'PRICING.md',
+  'LICENSE-ACTION': 'LICENSE-ACTION',
+}
+const experienceSources: Record<string, string> = {
   'LICENSE.md': 'LICENSE.md',
   'LICENSES.md': 'LICENSES.md',
   'PRICING.md': 'PRICING.md',
@@ -108,17 +112,17 @@ async function markdownLinks(text: string, rewrite: (target: string) => string |
   return lines.join('')
 }
 
-async function referenceFiles(root: string) {
+async function referenceFiles(root: string, skillPath: string, sources: Record<string, string>, provenance: boolean) {
   const inputs = new Map(
     await Promise.all(
-      inventory(root, [...Object.keys(referenceSources), skillPath]).map(
+      inventory(root, [...Object.keys(sources), skillPath]).map(
         async (source) => [source, await sourceBytes(root, source)] as const,
       ),
     ),
   )
   const files = new Map<string, Buffer>()
   const records = []
-  for (const [source, destination] of Object.entries(referenceSources)) {
+  for (const [source, destination] of Object.entries(sources)) {
     const bytes = inputs.get(source)
     if (!bytes) throw new Error(`Expected a regular source file: ${source}`)
     let output = bytes
@@ -145,7 +149,7 @@ async function referenceFiles(root: string) {
             )
           const stat = await inspect(root, linked)
           const bundled =
-            referenceSources[linked] ?? (linked === skillPath ? '../SKILL.md' : undefined)
+            sources[linked] ?? (linked === skillPath ? '../SKILL.md' : undefined)
           if (bundled) return encodePath(posix(relative(dirname(destination), bundled))) + suffix
           const kind = stat.isDirectory() ? 'tree' : 'blob'
           return `${repository}/${kind}/main/${encodePath(linked)}${suffix}`
@@ -155,7 +159,7 @@ async function referenceFiles(root: string) {
     files.set(destination, output)
     records.push({ source, destination, sourceSha256: digest(bytes), outputSha256: digest(output) })
   }
-  files.set(
+  if (provenance) files.set(
     'provenance.json',
     Buffer.from(JSON.stringify({ version: 1, repository, files: records }, null, 2) + '\n'),
   )
@@ -178,7 +182,7 @@ async function referenceFiles(root: string) {
   return files
 }
 
-async function existingFiles(root: string): Promise<Map<string, Buffer>> {
+async function existingFiles(root: string, outputPath: string): Promise<Map<string, Buffer>> {
   try {
     if (!(await inspect(root, outputPath)).isDirectory())
       throw new Error('Expected a reference directory')
@@ -213,11 +217,20 @@ export async function syncSkills({
   check?: boolean
 } = {}) {
   root = resolve(root)
-  const files = await referenceFiles(root)
-  const existing = await existingFiles(root)
-  const removed = [...existing.keys()].filter((path) => !files.has(path))
-  const updated = [...files.keys()].filter((path) => !existing.get(path)?.equals(files.get(path)!))
-  const changes = [...removed, ...updated].map((path) => `${outputPath}/${path}`).sort()
+  const plans = await Promise.all([
+    { name: 'bonsai', sources: referenceSources, provenance: true },
+    { name: 'experience-design', sources: experienceSources, provenance: false },
+  ].map(async ({ name, sources, provenance }) => {
+    const outputPath = `skills/${name}/reference`
+    const files = await referenceFiles(root, `skills/${name}/SKILL.md`, sources, provenance)
+    const existing = await existingFiles(root, outputPath)
+    const removed = [...existing.keys()].filter((path) => !files.has(path))
+    const updated = [...files.keys()].filter((path) => !existing.get(path)?.equals(files.get(path)!))
+    return { outputPath, files, removed, updated }
+  }))
+  const changes = plans.flatMap(({ outputPath, removed, updated }) =>
+    [...removed, ...updated].map((path) => `${outputPath}/${path}`),
+  ).sort()
   if (check) {
     if (changes.length)
       throw new Error(
@@ -225,11 +238,13 @@ export async function syncSkills({
       )
     return changes
   }
-  // Validate the complete source and output tree before changing generated files.
-  await mkdir(join(root, outputPath), { recursive: true })
-  for (const path of removed) await rm(join(root, outputPath, path))
-  await removeEmptyDirectories(join(root, outputPath))
-  for (const path of updated) await writeFile(join(root, outputPath, path), files.get(path)!)
+  // Validate both complete source and output trees before changing generated files.
+  for (const { outputPath, files, removed, updated } of plans) {
+    await mkdir(join(root, outputPath), { recursive: true })
+    for (const path of removed) await rm(join(root, outputPath, path))
+    await removeEmptyDirectories(join(root, outputPath))
+    for (const path of updated) await writeFile(join(root, outputPath, path), files.get(path)!)
+  }
   return changes
 }
 

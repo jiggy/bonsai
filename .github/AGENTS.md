@@ -100,3 +100,5 @@ Workflow lint and GitHub Actions. Website changes also require `bun run website:
 ## Child DOX Index
 
 None. This file owns the full subtree.
+
+The read-only verification job validates both portable skills using the catalog's commit-pinned generic validator after the local freshness check. The formatting patch covers both generated reference directories. Optional main-only `notify-skills.yml` calls the catalog notifier without checkout or repository-token authority; missing `SKILLS_DISPATCH_TOKEN` leaves hourly reconciliation available.

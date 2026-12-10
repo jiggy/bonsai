@@ -65,8 +65,8 @@
     {
       "source": "LICENSES.md",
       "destination": "LICENSES.md",
-      "sourceSha256": "d10eb9d5bf3c4a78dad33a52f87c78b6fec7db1d0ea5f0a6fb2316fe101eaa6a",
-      "outputSha256": "8fc9c3d316b7d80ab12463bbd56fd3411fed5b13b1a8b962155dd15417c8cfbc"
+      "sourceSha256": "f30fb08489cec1d1ce0a3f7b0661921f55197c4bd00bfcc1c8077ba52ff9bf59",
+      "outputSha256": "08680ee752b4242aad82ffb139a2e126d9afd9b0b5a680c641c12c86a3d985cd"
     },
     {
       "source": "PRICING.md",

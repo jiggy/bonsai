@@ -1,6 +1,7 @@
 ---
 name: experience-design
 description: Guide consequential choices about what people understand, decide, do, or recover from. Use when an unresolved choice could change someone's next step in a journey, screen, component, or interaction.
+license: See reference/LICENSE.md
 ---
 
 # Experience design
