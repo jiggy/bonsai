@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto'
 import type { Stats } from 'node:fs'
 import { lstat, mkdir, readdir, readFile, rm, rmdir, writeFile } from 'node:fs/promises'
 import { dirname, join, relative, resolve, sep } from 'node:path'
@@ -28,7 +27,6 @@ const experienceSources: Record<string, string> = {
   'LICENSE-ACTION': 'LICENSE-ACTION',
 }
 const posix = (path: string) => path.split(sep).join('/')
-const digest = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex')
 const encodePath = (path: string) => path.split('/').map(encodeURIComponent).join('/')
 const external = (target: string) => /^(?:[a-z][a-z0-9+.-]*:|#|\/\/)/i.test(target)
 
@@ -116,7 +114,6 @@ async function referenceFiles(
   root: string,
   skillPath: string,
   sources: Record<string, string>,
-  provenance: boolean,
 ) {
   const inputs = new Map(
     await Promise.all(
@@ -126,7 +123,6 @@ async function referenceFiles(
     ),
   )
   const files = new Map<string, Buffer>()
-  const records = []
   for (const [source, destination] of Object.entries(sources)) {
     const bytes = inputs.get(source)
     if (!bytes) throw new Error(`Expected a regular source file: ${source}`)
@@ -161,13 +157,7 @@ async function referenceFiles(
       )
     }
     files.set(destination, output)
-    records.push({ source, destination, sourceSha256: digest(bytes), outputSha256: digest(output) })
   }
-  if (provenance)
-    files.set(
-      'provenance.json',
-      Buffer.from(JSON.stringify({ version: 1, repository, files: records }, null, 2) + '\n'),
-    )
   const skill = inputs.get(skillPath)
   if (!skill) throw new Error(`Expected a regular source file: ${skillPath}`)
   await markdownLinks(decode(skill, skillPath), async (target) => {
@@ -224,11 +214,11 @@ export async function syncSkills({
   root = resolve(root)
   const plans = await Promise.all(
     [
-      { name: 'bonsai', sources: referenceSources, provenance: true },
-      { name: 'experience-design', sources: experienceSources, provenance: false },
-    ].map(async ({ name, sources, provenance }) => {
+      { name: 'bonsai', sources: referenceSources },
+      { name: 'experience-design', sources: experienceSources },
+    ].map(async ({ name, sources }) => {
       const outputPath = `skills/${name}/reference`
-      const files = await referenceFiles(root, `skills/${name}/SKILL.md`, sources, provenance)
+      const files = await referenceFiles(root, `skills/${name}/SKILL.md`, sources)
       const existing = await existingFiles(root, outputPath)
       const removed = [...existing.keys()].filter((path) => !files.has(path))
       const updated = [...files.keys()].filter(
