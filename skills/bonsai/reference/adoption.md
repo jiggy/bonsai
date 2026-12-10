@@ -138,6 +138,8 @@ When several commitments pursue the same outcome, give it a stable ID in
 Set `objective` to `pickup-completion` on each participating commitment. Keep
 each experiment's rule and evidence in its own decision record. The human
 Product review groups the commitments and shows the shared metric reference.
+Use `bonsai explain objective pickup-completion` to see established and retired
+experiments for that outcome before designing a new trial.
 
 At review, add the observed result, its origin, and its limits to that record.
 Set `bet.evidence.status` to `supported`, `contradicted`, or `inconclusive`,
@@ -156,6 +158,8 @@ Use `obligation` to record a continuing responsibility independently of
 experimental results. Set `state` to `retiring` and describe the migration in
 `retirement` while users are still owed the behavior. Mark it `retired` after
 resolving the active obligation and withdrawing its scope through review.
+Keep the retired intent entry, objective link, and decision record so the
+finding stays discoverable after pruning.
 A commitment shared with another live promise can still be traced through that
 promise. A due date calls for review, and the approved checks remain in force.
 

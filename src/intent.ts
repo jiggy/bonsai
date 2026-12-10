@@ -275,6 +275,20 @@ export function authorizedChecks(intent: IntentAssessment) {
   return new Set(intent.cases.flatMap((entry) => (entry.authorized ? entry.checks : [])))
 }
 
+export function objectiveHistory(intent: IntentConfig | undefined, id: string) {
+  if (!intent?.objectives || !Object.hasOwn(intent.objectives, id)) return
+  const { outcome, metric } = intent.objectives[id]!
+  const experiments = Object.keys(intent.commitments)
+    .sort()
+    .flatMap((commitment) => {
+      const { objective, title, state, bet } = intent.commitments[commitment]!
+      if (objective !== id || !bet || (state !== 'established' && state !== 'retired')) return []
+      const { hypothesis, review, evidence } = bet
+      return [{ id: commitment, title, state, hypothesis, review, evidence }]
+    })
+  return { objective: { id, outcome, metric }, experiments }
+}
+
 export function withdrawalImpact(config: IntentConfig, snapshot: Snapshot, id: string) {
   const commitment = commitmentFor(config, id)
   if (!commitment) return

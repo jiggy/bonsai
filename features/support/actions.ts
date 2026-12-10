@@ -94,6 +94,10 @@ export async function inspectConfiguration(input: Record<string, unknown>) {
 }
 
 export async function explainComponent(input: Record<string, unknown>) {
+  if (input.fixture === 'objective-history') {
+    const { explainObjective } = await import('./intent.ts')
+    return explainObjective(input as Parameters<typeof explainObjective>[0])
+  }
   if (input.fixture === 'integrations') {
     const { explainIntegrations } = await import('./integrations.ts')
     return explainIntegrations(input as Parameters<typeof explainIntegrations>[0])

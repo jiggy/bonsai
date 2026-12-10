@@ -194,6 +194,75 @@ export function checkProductReview({
   }
 }
 
+export function objectiveHistoryProject() {
+  const fixture = project({
+    'decisions/pickup-reminder.md':
+      'The trial was inconclusive. Too few customers received the reminder. The team retired it when the pilot ended.\n',
+    'decisions/pickup-window.md':
+      'More orders were picked up with a later window. The team established the later window.\n',
+  })
+  const intent: IntentConfig = {
+    mode: 'review',
+    purpose: 'Help customers collect their orders',
+    jobs: { order: 'Pick up an order' },
+    objectives: {
+      'pickup-completion': {
+        outcome: 'Fewer missed pickups',
+        metric: 'docs/metrics.md#missed-pickups',
+      },
+    },
+    commitments: {
+      'pickup-window': {
+        title: 'Offer a later pickup window',
+        jobs: ['order'],
+        objective: 'pickup-completion',
+        state: 'established',
+        bet: {
+          hypothesis: 'A later window improves pickup completion',
+          review: 'Compare pickup windows',
+          evidence: { status: 'supported', source: 'decisions/pickup-window.md' },
+        },
+      },
+      'pickup-reminder': {
+        title: 'Send a pickup reminder',
+        jobs: ['order'],
+        objective: 'pickup-completion',
+        state: 'retired',
+        bet: {
+          hypothesis: 'Reminders improve pickup completion',
+          review: 'Compare completed pickups',
+          evidence: {
+            status: 'inconclusive',
+            source: 'decisions/pickup-reminder.md',
+            limitations: 'Too few customers received the reminder',
+          },
+        },
+      },
+      'pickup-calendar': {
+        title: 'Share pickup times on a calendar',
+        jobs: ['order'],
+        objective: 'pickup-completion',
+        state: 'experimental',
+        bet: {
+          hypothesis: 'A calendar improves pickup completion',
+          review: 'Compare missed pickups with the existing scheduling flow',
+        },
+      },
+    },
+  }
+  write(fixture.root, 'bonsai.json', JSON.stringify({ ...fixture.config, intent }))
+  return { ...fixture, intent }
+}
+
+export function explainObjective({ objective }: { objective: string }) {
+  const { root, dispose } = objectiveHistoryProject()
+  try {
+    return invoke(['explain', 'objective', objective, '--root', root])
+  } finally {
+    dispose()
+  }
+}
+
 export function checkIntent(input: {
   change?: 'weakened' | 'move' | 'obligation' | 'replay' | 'trial'
 }) {

@@ -98,6 +98,12 @@ An optional objective puts experiments aimed at the same outcome in one place.
 Reviewers can see the shared metric definition and the separate decisions that
 each experiment's findings call for. [Configure a shared objective](adoption.md#review-experiments-and-retire-commitments)
 
+Before proposing another trial, a maintainer can look up an objective's past
+experiments and recover their findings, limitations, and decision records.
+A retired inconclusive trial still records what the team could establish,
+even after the variant's code and contracts have been removed.
+[Find what earlier trials taught after pruning a variant](../features/product-review.feature)
+
 ```mermaid
 flowchart TD
   Need[Purpose and user needs] --> Bet[Bounded experiment]

@@ -9,6 +9,7 @@ GitHub Action adoption (`github-action.md`), design baseline, BDD workflow (`bdd
 `usage.md` owns command behavior, configuration, contract and binding examples, and adapter limits. Its optional structural-policy section defines `control-depth-v1` counting and limit semantics. Keep configured enforcement distinct from additive source diagnostics and retained-token accounting.
 
 Document grouped human Product review entries, optional shared objectives, UTC dates, and retirement guidance against the effective policy, with advisory review distinct from gate acceptance.
+Document objective history lookup from effective intent and how to keep findings discoverable after pruning an experiment.
 Document direct declared dependents separately from shared ancestry in the withdrawal preview. Show the recorded migration plan beside the obligation.
 
 `maintainers.md` owns checkout verification, source builds, contribution terms, and the verified release archive workflow. Keep ordinary npm setup in the README and source-preview instructions in the maintainer guide.
