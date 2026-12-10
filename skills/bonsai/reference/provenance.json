@@ -11,14 +11,14 @@
     {
       "source": "docs/agent-workflow.md",
       "destination": "workflow.md",
-      "sourceSha256": "ebd79da012011c4f43ca69ab479776158f335b3cf5400b84ec946db765e2dca7",
-      "outputSha256": "d249902ffebf3cd3b59e952e31146689ba3cf4923c036c7129ce85c8809fd067"
+      "sourceSha256": "8a161c469e7b15ca80c9b5c6351ee083b30c482ce32c13e58579a9ca1b83959a",
+      "outputSha256": "797f5837c7ec47ed9653a0b5f717c8ab20c8737003da068e5c23683bab4c97d5"
     },
     {
       "source": "docs/adoption.md",
       "destination": "adoption.md",
-      "sourceSha256": "c02ff2bebec3b8be4194df81e4962c4a4b30889de626f4071e832a9fc4e8e515",
-      "outputSha256": "31ab8a0d85d15439406cf743df0834fef65d06c57f8eb04e6518dd507c1c8f5a"
+      "sourceSha256": "c11a121104a5347fe1c2599fff85129bc74ad16b377c4e6c3ac194468493fc86",
+      "outputSha256": "36a7015468bca18d9f1ca60495ae4514758cfb89317c7faf9028164c237eb153"
     },
     {
       "source": "docs/bdd.md",
@@ -29,14 +29,14 @@
     {
       "source": "docs/cli.md",
       "destination": "cli.md",
-      "sourceSha256": "33c584d791a1215757397f7f76338d625191dc71c9b30f4b54f9fb717078115c",
-      "outputSha256": "33c584d791a1215757397f7f76338d625191dc71c9b30f4b54f9fb717078115c"
+      "sourceSha256": "ad7b9cdd8b16046032fb663a867c1a1c63dde2a58c72c5cc61660e8f67fbfe25",
+      "outputSha256": "ad7b9cdd8b16046032fb663a867c1a1c63dde2a58c72c5cc61660e8f67fbfe25"
     },
     {
       "source": "docs/usage.md",
       "destination": "usage.md",
-      "sourceSha256": "73032741eccbf623013e9b12b5e21a837b3a2282f41a499406fa8c301a5f93b7",
-      "outputSha256": "18f9c20779cb1d53efb392d7d9627f22c9d4466ea7e66b9ed2357ec19876cd35"
+      "sourceSha256": "95466a0d358ac9f4366b54098cf706c5caec5128a4bd7ec2c7cc99017faca7fa",
+      "outputSha256": "e5be2d065aa321c69b39cf1d218134ba4e4a35935cae1c9871a8428cd81430cd"
     },
     {
       "source": "docs/verification.md",

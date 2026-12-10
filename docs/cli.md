@@ -169,7 +169,7 @@ Preview the impact of withdrawing a product commitment
 USAGE
   bonsai impact <commitment> [flags]
 
-Shows which observations and production ancestry would be lost and what other commitments still support. Lists live commitments that declare the target as a direct prerequisite and shows any recorded migration plan. Reports the projected global allowance while keeping all retained costs. Use --serial to match an ordered approval plan. Reads the current graph without running handlers or approving withdrawal.
+Shows which observations and production ancestry would be lost and what other commitments still support. Lists declared dependents, any migration plan, and a recorded rollout flag with its other live declarations. Reports the projected global allowance while keeping all retained costs. Use --serial to match an ordered approval plan. Reads the current graph without running handlers or approving withdrawal.
 
 EXAMPLES
   $ bonsai impact legacy-pickup

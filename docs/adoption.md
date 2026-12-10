@@ -120,6 +120,12 @@ decision rule in that record. Add a UTC `bet.reviewBy` date in `YYYY-MM-DD` form
 if the team has agreed on a deadline. Use `bet.dependsOn` for the commitment
 IDs the experiment builds on.
 
+If exposure uses a feature flag, set `bet.flag` to its stable key or URL, such
+as `checkout-production/pickup-receipts`.
+Use the same reference for commitments sharing the control and qualify keys
+when the same name can occur in multiple environments. Keep rollout settings
+and live usage in the feature management system.
+
 When several commitments pursue the same outcome, give it a stable ID in
 `intent.objectives` and link to the metric definition. For example, inside
 `intent`:
@@ -200,13 +206,16 @@ Give the temporary promise to show the receipt its own commitment,
   in-progress pickups, record that obligation and keep the commitment
   `retiring` until those pickups finish. Verify continued access to their
   receipts in order history. Use `bonsai impact legacy-pickup --json` to inspect
-  lost and shared observations, ancestry, and commitments that declare the
-  pilot as a prerequisite. Verify the replacement against the staged base as
-  applicable. Once the obligation is resolved, reconcile the reviewed plan,
-  mark the commitment `retired`, and remove the pilot path,
-  enrollment flag, and exclusive tests and support. Keep the ordinary order
-  contract and the shared receipt path. Run a fresh gate and report measured
-  retained savings alongside the change in global allowance.
+  lost and shared observations, ancestry, commitments that declare the
+  pilot as a prerequisite, and other live declarations of the rollout flag.
+  If email receipts share that flag, close the pilot treatment while retaining
+  the control and settings those receipts still need. Verify the replacement
+  against the staged base as applicable. Once the obligation is resolved,
+  reconcile the reviewed plan, mark the commitment `retired`, and remove the
+  pilot path, its obsolete flag settings, and exclusive tests and support.
+  Keep the ordinary order contract and the shared receipt path. Run a fresh
+  gate and report measured retained savings alongside the change in global
+  allowance.
 
 For a protected check using `--serial`, pass `--serial` to `impact` to preview
 against the same ordered approval. Read-only `explain` uses the isolated plan

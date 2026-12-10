@@ -17,14 +17,17 @@ Feature: Understand the gate without running the application
     migrate. The old client still needs receipts, and both clients need regular
     ordering. Both handlers use the same status formatter. The alternate pickup
     experiment declares legacy receipts as a prerequisite and has no shared
-    contracts with them. Inspecting withdrawal should surface the experiment,
-    the migration obligation, the receipt handler that would lose ancestry, and
-    the ordering behavior, formatter, and module startup to keep. If the receipt
-    binding is removed while its scenario remains required, the missing
-    connection prevents a withdrawal analysis.
+    contracts with them. Email receipts declare the same rollout flag as the
+    legacy receipt trial and are still offered. The maintainer needs that
+    declaration before changing the flag. The preview should also surface the
+    dependent experiment, the migration obligation, the receipt handler that
+    would lose ancestry, and the ordering behavior, formatter, and module
+    startup to keep. If the receipt binding is removed while its scenario
+    remains required, the missing connection prevents a withdrawal analysis.
     When I invoke "impact" with {"commitment": "legacy-pickup"}
     Then response "commitment.obligation" equals "Keep pickup receipts available until legacy clients migrate"
     And response "dependentCommitments" equals [{"id":"alternate-pickup","state":"experimental"}]
+    And response "rolloutFlag" equals {"reference":"checkout-production/pickup-receipts","otherCommitments":[{"id":"email-receipts","state":"established"}]}
     And response "withdrawnActions" equals ["pickup-receipt"]
     And response "sharedActions" equals ["place-order"]
     And response "components.withoutAncestry" equals ["orders.py#pickup_receipt"]

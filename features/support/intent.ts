@@ -89,10 +89,29 @@ export function inspectImpact({ commitment, unbound }: { commitment: string; unb
 
 export function productReviewProject() {
   const fixture = pickupProject()
+  const flag = 'checkout-production/pickup-receipts'
   const intent: IntentConfig = {
     ...fixture.intent,
     commitments: {
       ...fixture.intent.commitments,
+      'legacy-pickup': {
+        ...fixture.intent.commitments['legacy-pickup']!,
+        bet: {
+          hypothesis: 'Printed receipts help legacy clients collect orders',
+          review: 'Compare completed pickups during the legacy receipt trial',
+          flag,
+        },
+      },
+      'email-receipts': {
+        title: 'Send pickup receipts by email',
+        jobs: ['order'],
+        state: 'established',
+        bet: {
+          hypothesis: 'Email receipts help customers collect orders',
+          review: 'Compare completed pickups during the email receipt trial',
+          flag,
+        },
+      },
       'alternate-pickup': {
         title: 'Offer a later pickup window',
         jobs: ['order'],

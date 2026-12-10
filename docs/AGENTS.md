@@ -11,6 +11,7 @@ GitHub Action adoption (`github-action.md`), design baseline, BDD workflow (`bdd
 Document grouped human Product review entries, optional shared objectives, UTC dates, and retirement guidance against the effective policy, with advisory review distinct from gate acceptance.
 Document objective history lookup from effective intent and how to keep findings discoverable after pruning an experiment.
 Document direct declared dependents separately from shared ancestry in the withdrawal preview. Show the recorded migration plan beside the obligation.
+Document optional rollout flag references and shared declarations as review inputs for the existing release workflow.
 
 `maintainers.md` owns checkout verification, source builds, contribution terms, and the verified release archive workflow. Keep ordinary npm setup in the README and source-preview instructions in the maintainer guide.
 
