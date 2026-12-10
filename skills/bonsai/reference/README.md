@@ -33,7 +33,7 @@ Bonsai creates starter files and leaves your existing files in place. Follow
 - [Read a check result and see supported projects](usage.md)
 - [Keep track of what your app promises](https://github.com/jiggy/bonsai/blob/main/docs/product.md)
 - [Check pull requests with GitHub Actions](github-action.md)
-- [Guide a coding agent](../SKILL.md) with `npx skills add jiggy/bonsai`
+- [Guide a coding agent](../SKILL.md) with `npx skills add jiggy/bonsai` and select `bonsai`. For experience decisions, projects can also select the standalone [experience-design skill](https://github.com/jiggy/bonsai/blob/main/skills/experience-design/SKILL.md).
 - [Work on Bonsai or publish a release](https://github.com/jiggy/bonsai/blob/main/docs/maintainers.md)
 
 Bonsai is source available under [Bread License 1.0](LICENSE.md). See

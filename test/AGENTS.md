@@ -23,7 +23,7 @@ Assert outputs, streams, exit codes, and candidate behavior. Check presentation 
 `explanation-human.test.ts` checks static paths, output limits, and amber warnings across wrapped intent findings. Verbose explanations preserve recorded evidence through graduation, while ordinary explanations remain concise. Enforcing explanations retain authored paths, selected observations, and the read-only exit status even when the reviewed plan rejects the scope. `html-report-client.test.ts` checks effective intent, authority and lifecycle findings, and escaping in saved settings.
 
 `intent.test.ts` also covers objective metadata, human Product review grouping and ordering, effective policy selection, amber wrapping, and the contextual withdrawal command. Withdrawal output checks distinguish live direct dependents from retired and indirect ones, preserve complete machine records under a human limit, and show the recorded migration plan.
-Objective history checks cover effective reviewed intent, missing evidence, empty and missing objectives, and complete machine records under a human limit.
+Objective history checks cover effective reviewed intent, optional evidence and guardrails, plain record compatibility, wrapped warning color, empty and missing objectives, and complete machine records under a human limit.
 Product review checks cover guardrail validation and reviewed-policy selection, wrapped amber findings, and independent executable verification.
 Withdrawal flag checks cover effective-policy selection, other live declarations, complete machine records, and amber wrapped alerts.
 
