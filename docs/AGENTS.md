@@ -17,7 +17,7 @@ Document optional rollout flag references and shared declarations as review inpu
 `maintainers.md` owns checkout verification, source builds, contribution terms, and the verified release archive workflow. Keep ordinary npm setup in the README and source-preview instructions in the maintainer guide.
 
 `product.md` owns Bonsai's purpose, audience, use cases, links to executable contracts, and the maintainer comparison's measure, decision rule, and evidence. Distinguish the agent rehearsal from the maintainer comparison.
-`agent-workflow.md` owns the consuming agent's request entry, delivery, outcome measurement and bounded evidence comparisons, experiment exposure and closeout, scope decisions, and verification. Keep the existing product and decision records usable from a clean Git worktree.
+`agent-workflow.md` owns the consuming agent's request entry, early experience-design handoff, delivery, outcome measurement and bounded evidence comparisons, experiment exposure and closeout, scope decisions, and verification. Keep experience-design guidance selection with the consuming project. Keep the existing product and decision records usable from a clean Git worktree.
 `adoption.md` owns first-time project setup, intent review and enforcement, the lifecycle walkthrough, withdrawal preview, protected transitions, and rejection/recovery checks.
 The agent workflow, adoption guide, and other selected public references are canonical inputs to the installed Bonsai skill. Update them before synchronizing references.
 

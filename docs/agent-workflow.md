@@ -6,6 +6,14 @@ Deliver required product behavior within the project's retained-code allowance. 
 
 Start with the outcome in the request, even when Git is clean. In a Git checkout, run `git status --short --branch` and `git rev-parse HEAD` to establish the worktree and revision. Read the local instructions and product direction. Find the project's gate in scripts or CI and the relevant promise in its intent configuration, feature prose, or reviewed decisions. Use `bonsai config show --json` with the gate's root, base, and policy options when the effective config is unclear. Follow only the relevant source evidence, such as a cited issue, scenario, handler, or prior finding. Identify whose job the request serves, what outcome is owed, and what authority the request or a prior review grants. [Bonsai's product intent](product.md)
 
+### Shape the user experience
+
+Shape consequential changes to what a person understands, decides, or sees after acting before choosing a delivery slice or executable examples. This applies within already-authorized work. For a routine fix with an established path and outcome, use the ordinary fix workflow.
+
+Follow the consuming project's chosen experience-design guidance, such as a skill or a local guide. If the project has designated none, walk through the affected transition in a few sentences inline. Start with what the person knows on arrival, describe what the product shows to support their next decision, and say what they see after acting. Include any important rejection or recovery.
+
+Use the resulting design to choose a complete slice and identify agreed, observable product promises for executable examples. Treat predictions about how people interpret or respond to the experience as hypotheses. Use the proposal workflow when a decision depends on those reactions. Keep scope decisions in the existing approval process.
+
 ### Deliver behavior already owed
 
 Trace the reported outcome through the executable example and handler. Use `bonsai explain <file-or-component> --json` when the path or obligation is unclear. In review mode, a missing or unknown intent link is advisory. If the scenario, handler, and existing product direction establish the promise, proceed and report the gap. In enforce mode use the effective approved plan and resolve any blocking link or plan mismatch through the existing review process.
@@ -40,7 +48,7 @@ For retirement or migration, identify affected users, data, and dependencies. Ve
 
 Choose the smallest system that completes the agreed journey and keep independently changing parts replaceable. Agree on examples of successful delivery and important rejection or recovery cases whose meaning survives a replacement implementation. Identify the real application boundary, outside-world arrangements, and observable deliverables.
 
-Work from that acceptance example through the missing behavior. Use fixtures to arrange unavailable outside systems and run the real application to produce and observe the outcome. Let the slice expose the need for lower-level contracts and technical tests. Inspect the assembled result before expanding. When a stage fails, repair the smallest responsible boundary and exercise the whole journey again.
+Work from that acceptance example through the missing behavior. Use fixtures to arrange unavailable outside systems and run the real application to produce and observe the outcome. Let the slice expose the need for lower-level contracts and technical tests. Inspect the assembled result before expanding. Revisit any transition you shaped, from what the person knows on arrival through their decision and the visible outcome. When a stage fails, repair the smallest responsible boundary and exercise the whole journey again.
 
 ### Release and review a product experiment
 
