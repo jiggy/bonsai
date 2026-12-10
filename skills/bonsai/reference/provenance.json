@@ -5,8 +5,8 @@
     {
       "source": "README.md",
       "destination": "README.md",
-      "sourceSha256": "1c174ef6d13011c20b3bcf8d7b801fb20e17ed68372c88de9d0fb1afb60c0821",
-      "outputSha256": "261f463a0249bc6cde9d3a621e9be3b765b8d1e0084571fb82504b6ff1516391"
+      "sourceSha256": "89a5a2a419843de118f7c7077cd37d72590506d427c5c309335cc94a2b6af47c",
+      "outputSha256": "ca827dfc76ba393ae6bc7bbee2f223e282a2fa10813aa7b1a9ac7c99124697e6"
     },
     {
       "source": "docs/agent-workflow.md",
@@ -17,8 +17,8 @@
     {
       "source": "docs/adoption.md",
       "destination": "adoption.md",
-      "sourceSha256": "3f419f4ee484e101c30a00dbafdb9c6891c86c30b7f41a95509d18555bdcb890",
-      "outputSha256": "5d2ade00354cc0ccf66629ef49ec60cfaa9e1f69c92dd8cb24cdf6e26934cc6c"
+      "sourceSha256": "29a76e34017505d2c559af0ef1ffa3d5087ad35d431eafe4996d6cc75131ab7e",
+      "outputSha256": "3b2845c4fc1ae25834a01420d15dd6d8bdb4fd41eb7b5b069341c2f1d9d12f91"
     },
     {
       "source": "docs/bdd.md",

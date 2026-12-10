@@ -353,10 +353,10 @@ Add a project command that preserves the checker's exit status and an agent-inst
 Install the skill with the standard installer:
 
 ```sh
-npx skills add jiggy/bonsai
+npx skills add jiggy/bonsai --skill bonsai
 ```
 
-Select `bonsai` and use its actual installed location and the real project command in the instruction pointer. The installer includes `SKILL.md` and its local `reference/` directory. Projects can also select `experience-design` if they want the standalone router. Installing skills and installing the Bonsai executable are separate steps.
+Use the skill's actual installed location and the real project command in the instruction pointer. The installer includes `SKILL.md` and its local `reference/` directory. To install the standalone router independently, use `npx skills add jiggy/bonsai --skill experience-design`. Installing skills and installing the Bonsai executable are separate steps.
 
 Point agents to the reviewed product promises and effective gate. Keep the project's design and verification guidance available for consequential choices. Use [BDD](bdd.md) to decide which observations express product obligations and verify them at the actual boundary. Record changes in allowance separately from retained-code savings.
 
