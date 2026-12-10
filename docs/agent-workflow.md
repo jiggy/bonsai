@@ -12,7 +12,7 @@ Shape consequential changes to what a person understands, decides, or sees after
 
 Follow the consuming project's chosen experience-design guidance, such as a skill or a local guide. If the project has designated none, walk through the affected transition in a few sentences inline. Start with what the person knows on arrival, describe what the product shows to support their next decision, and say what they see after acting. Include any important rejection or recovery.
 
-Use the resulting design to choose a complete slice and identify agreed, observable product promises for executable examples. Treat predictions about how people interpret or respond to the experience as hypotheses. Use the proposal workflow when a decision depends on those reactions. Keep scope decisions in the existing approval process.
+Use the resulting design to choose a complete slice and identify agreed, observable product promises for executable examples. Treat predictions about how people interpret or respond to the experience as hypotheses. Use the proposal workflow when a decision depends on those reactions. Keep scope decisions in the existing approval process. [Worked rescheduling contract](bdd.md#show-what-a-reschedule-changes)
 
 ### Deliver behavior already owed
 

@@ -165,6 +165,55 @@ The three examples above retain one `place-order`/`status` pair and every concre
 obligation. Existing contracts need no migration. See
 [adoption](adoption.md) for setup.
 
+## Show what a reschedule changes
+
+A reminder shows the customer their current appointment time. When they
+choose a replacement, they need to understand which booking changes
+before committing. If the confirmation reply is lost, they need to know which
+appointment is booked before trying again. Turn these decisions from the
+[experience walkthrough](agent-workflow.md#shape-the-user-experience) into
+observable examples.
+
+```gherkin
+Feature: Reschedule a confirmed appointment
+  Scenario: Review the replacement before confirming
+    Given my appointment is Thursday at 10:00
+    When I review a replacement for Friday at 14:00
+    Then I see my current appointment and the proposed time together
+    And I am told that confirming replaces Thursday at 10:00 with Friday at 14:00
+
+  Scenario Outline: Resolve a lost reply before offering a retry
+    Given I confirmed a move from Thursday at 10:00 to Friday at 14:00 and the reply was lost
+    When the application is checking the result with the booking service
+    Then I see that the change is being checked
+    And I cannot submit the change again
+    When the booking service confirms <result>
+    Then I see <booked time> as my booked appointment
+    And <next action>
+    Examples:
+      | result                   | booked time       | next action                       |
+      | the move was saved       | Friday at 14:00   | I can return without reconfirming |
+      | the move was not applied | Thursday at 10:00 | I can retry the change            |
+```
+
+In the recovery example, the service confirms the outcome of the original
+request. Seeing the old slot while that request is still pending leaves its
+outcome unknown. Arrange the lost reply in test support and observe the actual
+booked time and available actions through the product. Replay and duplicate
+request handling can have their own technical regressions.
+
+Connect these stakeholder examples to your application's public actions and
+observations. Use Bonsai's invocation and response steps or the
+[literal domain-step adapter](integrations.md) where the supported boundary
+exposes those outcomes. Exercise the assembled interaction in the project's
+UI suite when that is where the outcomes are observable.
+[Supporting runners](verification.md) can supply compatible execution evidence.
+
+When comparing two presentations, keep the same promises and canonical
+action–observation pairs across variants. Observe whether customers understand
+the consequence or feel confident after recovery through user research or a
+bounded trial.
+
 ## Implement and verify the agreed rule
 
 For new behavior, author the acceptance example before implementation. Observe
