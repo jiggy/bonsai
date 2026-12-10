@@ -5,6 +5,7 @@ export type IntentLifecycleFields = {
     review: string
     reviewBy?: string
     dependsOn?: string[]
+    flag?: string
     evidence?: {
       status: 'supported' | 'contradicted' | 'inconclusive'
       source: string
@@ -55,6 +56,10 @@ export function validateLifecycle(id: string, commitment: Record<string, unknown
     (!Array.isArray(bet.dependsOn) || ![...bet.dependsOn].every(commitmentId))
   )
     throw new Error(`Set ${path}.bet.dependsOn to a list of commitment IDs`)
+  if (bet.flag !== undefined && (typeof bet.flag !== 'string' || !/^[^\s\p{Cc}]+$/u.test(bet.flag)))
+    throw new Error(
+      `Set ${path}.bet.flag to a flag key or URL without spaces or control characters`,
+    )
   const { evidence } = bet
   if (
     evidence !== undefined &&

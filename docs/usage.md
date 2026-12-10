@@ -15,7 +15,7 @@ Use the [adoption guide](adoption.md) for your first project, the [CLI reference
 | `bonsai check` | Check required behavior, ancestry, and retained size |
 | `bonsai explain <target>` | Show ancestry and relationships without running handlers |
 | `bonsai explain objective <id>` | Look up earlier experiments by their shared outcome |
-| `bonsai impact <commitment>` | Preview withdrawal, including declared dependents, shared behavior, and the global allowance |
+| `bonsai impact <commitment>` | Preview withdrawal, including declared dependents, rollout flag references, and shared behavior |
 | `bonsai config show` | Inspect effective configuration and its origin |
 | `bonsai completion <shell>` | Generate bash, zsh, fish, or PowerShell completions |
 | `bonsai help [command]` | Show help, or capabilities with `--json` |
@@ -279,6 +279,16 @@ names the target, using the effective policy. These declarations are separate
 from the shared contract ancestry shown in the preview. JSON includes
 `dependentCommitments` with each ID and state. Plain output uses
 `dependent-commitment` records with the ID and state in separate columns.
+
+When the reviewed commitment has a `bet.flag` key or URL, the preview shows that
+reference and other live commitments that declare the same exact value in the
+effective intent. These are authored declarations. Check actual flag usage
+and change exposure through the existing release tools.
+
+JSON includes `rolloutFlag.reference` and `rolloutFlag.otherCommitments`, with ID
+and state for each match. Plain output adds `rollout-flag` with the reference
+and `rollout-flag-commitment` records with ID and state. The human list honors
+`--limit`. Commitments without a flag reference omit these details.
 
 When several assertions fail on one returned response, the human report shows
 that response once for the affected call. This exposes a nested command's error

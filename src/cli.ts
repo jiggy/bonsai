@@ -1063,7 +1063,14 @@ async function main(): Promise<void> {
       ceiling: ceiling(projection.surface, config.policy),
       remainingCeiling: ceiling(projection.remainingSurface, config.policy),
     }
+    const flag = impact.rolloutFlag
+    const sharedFlag = Boolean(flag?.otherCommitments.length)
     const groups: [string, string, (string | string[])[]][] = [
+      [
+        'rollout-flag-commitment',
+        'Other commitments declaring this flag',
+        flag?.otherCommitments.map(({ id, state }) => [id, state]) ?? [],
+      ],
       [
         'dependent-commitment',
         'Declared dependent commitments',
@@ -1098,6 +1105,14 @@ async function main(): Promise<void> {
       ...(impact.commitment.retirement
         ? [{ text: `Migration plan · ${impact.commitment.retirement}`, role: 'detail' as const }]
         : []),
+      ...(flag
+        ? [
+            {
+              text: `${sharedFlag ? '△ Shared rollout flag declaration' : 'Declared rollout flag'} · ${flag.reference}`,
+              role: sharedFlag ? ('warning' as const) : ('text' as const),
+            },
+          ]
+        : []),
       {
         text: `Global allowance after withdrawal: ${impact.remainingCeiling} tokens (currently ${impact.ceiling})`,
         role: 'text',
@@ -1127,6 +1142,7 @@ async function main(): Promise<void> {
         `commitment\t${id}`,
         `profile\t${impact.verificationProfile}`,
         `allowance\t${impact.ceiling}\t${impact.remainingCeiling}`,
+        ...(flag ? [`rollout-flag\t${flag.reference}`] : []),
         ...groups.flatMap(([kind, , entries]) =>
           entries.map((entry) => [kind, entry].flat().join('\t')),
         ),

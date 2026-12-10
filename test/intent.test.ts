@@ -613,14 +613,17 @@ test('objective history distinguishes a known empty objective from a missing one
   }
 })
 
-test('withdrawal lists live direct dependents from the effective policy in every format', () => {
+test('withdrawal lists direct dependents and shared flag declarations from the effective policy', () => {
   const { root, config, intent, dispose } = productReviewProject()
   try {
     const pilot = intent.commitments['alternate-pickup']!
+    const legacy = intent.commitments['legacy-pickup']!
+    const flag = legacy.bet!.flag!
+    const sharedPilot = { ...pilot, bet: { ...pilot.bet!, flag } }
     const commitments: IntentConfig['commitments'] = {
-      'weekend-pickup': { ...pilot, state: 'established' },
+      'weekend-pickup': { ...sharedPilot, state: 'established' },
       ...intent.commitments,
-      'archived-pickup': { ...pilot, state: 'retired' },
+      'archived-pickup': { ...sharedPilot, state: 'retired' },
       'regional-pickup': {
         ...pilot,
         bet: { ...pilot.bet!, dependsOn: ['alternate-pickup'] },
@@ -628,7 +631,21 @@ test('withdrawal lists live direct dependents from the effective policy in every
     }
     write(root, 'bonsai.json', JSON.stringify({ ...config, intent: { ...intent, commitments } }))
     history(root)
-    write(root, 'bonsai.json', JSON.stringify({ ...config, intent }))
+    const workingFlag = `${flag}-working-copy`
+    write(
+      root,
+      'bonsai.json',
+      JSON.stringify({
+        ...config,
+        intent: {
+          ...intent,
+          commitments: {
+            ...intent.commitments,
+            'legacy-pickup': { ...legacy, bet: { ...legacy.bet!, flag: workingFlag } },
+          },
+        },
+      }),
+    )
 
     const args = [
       'impact',
@@ -646,14 +663,51 @@ test('withdrawal lists live direct dependents from the effective policy in every
       { id: 'alternate-pickup', state: 'experimental' },
       { id: 'weekend-pickup', state: 'established' },
     ])
+    assert.deepEqual(machine.rolloutFlag, {
+      reference: flag,
+      otherCommitments: [
+        { id: 'email-receipts', state: 'established' },
+        { id: 'weekend-pickup', state: 'established' },
+      ],
+    })
+    const working = invoke(['impact', 'legacy-pickup', '--root', root])
+    assert.equal(working.exitCode, 0)
+    assert.deepEqual(working.rolloutFlag, { reference: workingFlag, otherCommitments: [] })
+    assert.equal(machine.remainingCeiling, working.remainingCeiling)
+    assert.deepEqual(machine.components, working.components)
 
-    const human = runCli([...args, '--output', 'human'])
+    const human = runCli([...args, '--output', 'human'], {
+      env: cliEnvironment({
+        COLUMNS: '40',
+        TERM: 'xterm-256color',
+        NO_COLOR: '',
+        FORCE_COLOR: '1',
+      }),
+    })
     assert.equal(human.status, 0, human.stderr)
+    const plain = stripVTControlCharacters(human.stdout)
     assert.match(
-      human.stdout,
+      plain,
       /Declared dependent commitments\n  alternate-pickup · experimental\n  Showing 1 of 2\./,
     )
-    assert.doesNotMatch(human.stdout, /weekend-pickup|archived-pickup|regional-pickup/)
+    assert.match(
+      plain,
+      /Other commitments declaring this flag\n  email-receipts · established\n  Showing 1 of 2\./,
+    )
+    assert.doesNotMatch(plain, /weekend-pickup|archived-pickup|regional-pickup/)
+    const start = plain.indexOf('△ Shared rollout flag declaration')
+    const end = plain.indexOf('Global allowance', start)
+    assert.ok(start >= 0 && end > start, plain)
+    const alert = plain.slice(start, end).trimEnd()
+    assert.ok(alert.includes('\n'), alert)
+    assert.ok(alert.includes(flag), alert)
+    assert.ok(
+      characters(human.stdout)
+        .slice(start, start + alert.length)
+        .filter(({ value }) => /[a-z]/i.test(value))
+        .every(({ color }) => color === 33),
+      alert,
+    )
 
     const tabular = runCli([...args, '--plain'])
     assert.equal(tabular.status, 0, tabular.stderr)
@@ -662,6 +716,14 @@ test('withdrawal lists live direct dependents from the effective policy in every
       [
         'dependent-commitment\talternate-pickup\texperimental',
         'dependent-commitment\tweekend-pickup\testablished',
+      ],
+    )
+    assert.deepEqual(
+      tabular.stdout.split('\n').filter((row) => row.startsWith('rollout-flag')),
+      [
+        `rollout-flag\t${flag}`,
+        'rollout-flag-commitment\temail-receipts\testablished',
+        'rollout-flag-commitment\tweekend-pickup\testablished',
       ],
     )
   } finally {

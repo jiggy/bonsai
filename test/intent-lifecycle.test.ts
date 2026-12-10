@@ -22,6 +22,7 @@ test('validates authored lifecycle fields and retains experiment evidence after 
     state: 'established',
     bet: {
       ...bet,
+      flag: 'https://flags.example.invalid/checkout/pickup-receipts',
       evidence: { status: 'supported', source: 'Pickup order log', limitations: 'Two stores' },
     },
   }
@@ -45,6 +46,11 @@ test('validates authored lifecycle fields and retains experiment evidence after 
     [{ ...bet, reviewBy: '2025-02-29' }, /reviewBy/],
     [{ ...bet, reviewBy: '2024-02-29T00:00:00Z' }, /reviewBy/],
     [{ ...bet, dependsOn: ['Not an ID'] }, /dependsOn/],
+    [{ ...bet, flag: [] }, /bet\.flag/],
+    [{ ...bet, flag: '' }, /bet\.flag/],
+    [{ ...bet, flag: 'production\tpilot' }, /bet\.flag/],
+    [{ ...bet, flag: 'pilot\n' }, /bet\.flag/],
+    [{ ...bet, flag: 'pilot\u001b[33m' }, /bet\.flag/],
     [{ ...bet, evidence: { status: 'contradicted', source: '' } }, /evidence/],
     [{ ...bet, evidence: { status: 'approved', source: 'Notes' } }, /evidence/],
   ] as const

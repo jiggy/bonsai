@@ -24,6 +24,7 @@ Assert outputs, streams, exit codes, and candidate behavior. Check presentation 
 
 `intent.test.ts` also covers objective metadata, human Product review grouping and ordering, effective policy selection, amber wrapping, and the contextual withdrawal command. Withdrawal output checks distinguish live direct dependents from retired and indirect ones, preserve complete machine records under a human limit, and show the recorded migration plan.
 Objective history checks cover effective reviewed intent, missing evidence, empty and missing objectives, and complete machine records under a human limit.
+Withdrawal flag checks cover effective-policy selection, other live declarations, complete machine records, and amber wrapped alerts.
 
 `intent.test.ts` checks scope fingerprints, isolated and serial order, replacement-plan replay, ongoing obligations, and full retained cost for parallel changes integrated under one ceiling. The disposable checkout links trial, graduation, implementation replacement, withdrawal preview, protected retirement, and pruning while preserving shared behavior. Keep the impact warning amber through wrapped text. `intent-lifecycle.test.ts` checks authored lifecycle validation, UTC review boundaries, dependency findings, and supported bets awaiting a decision. `contract-numbers.test.ts` exercises lossless authored numeric input and expected values, including native Python approval and execution profiles.
 
