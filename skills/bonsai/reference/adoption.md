@@ -184,45 +184,63 @@ that still await a graduation decision.
 
 #### Example: review a pickup receipt pilot
 
-In this illustrative trial, the pickup team compares showing a receipt
-immediately after an order with leaving it available in order history. Both
-paths must accept valid orders and preserve access to the correct receipt.
-Give the temporary promise to show the receipt its own commitment,
-`legacy-pickup`, alongside the established order behavior.
+In this illustrative trial, the pickup team wants customers to finish checkout
+without resubmitting their order. Use the existing handoff to shape both
+versions of the journey before choosing the executable examples.
+[Shape the user experience](workflow.md#shape-the-user-experience)
+Show the items, total, and pickup location before asking customers to place the
+order. Confirm acceptance and show where to find the receipt before offering
+the next step. Both paths must accept valid orders and preserve access to the
+correct receipt in order history. The pilot also displays it immediately. Give
+that temporary promise its own commitment, `legacy-pickup`, alongside the
+established order behavior.
 
-- **Before implementation.** Name the outcome in one decision record. Help
-  customers finish an order without resubmitting it. Define the metric as the
-  share of accepted orders followed by a repeat submission for that order
-  within ten minutes, measured from the order records over two weeks. Name the
-  pickup maintainer as reviewer, limit the pilot to signed-in customers at two
-  locations, and keep each customer on the same variant across visits.
-  The team sets a minimum of 200 accepted orders per variant and a reduction
-  of two percentage points as its decision thresholds. It treats a smaller
-  sample or unreliable exposure records as inconclusive. Monitor receipt
-  retrieval failures and switch new orders to the existing path if retrieval
-  degrades. Verify shared obligations, the exposure record, and recovery before
-  opening the pilot.
+- **Before implementation.** In one decision record, name the pickup maintainer
+  as reviewer and define the metric as the share of accepted orders followed by
+  a repeat submission for that order within ten minutes. Limit the two-week
+  pilot to signed-in customers at two locations and keep each customer's
+  assignment stable across visits. Require at least 200 accepted orders per
+  variant and a reduction of at least two percentage points to support the
+  hypothesis. Treat a smaller sample or unreliable exposure records as
+  inconclusive. Monitor receipt retrieval failures and switch new orders to the
+  existing path if they breach the agreed limit. Verify the shared obligations,
+  exposure recording, and recovery before opening the pilot.
 - **At review.** Stop new enrollment and check that exposure matched the plan.
-  Suppose the order records show a repeat for 24 of 220 accepted orders on
-  the existing path and 21 of 219 on the pilot. The improvement is 1.32
-  percentage points, below the two-point threshold. Append those results and
-  the two-location limit beside the rule. Set `bet.evidence.status` to
-  `contradicted` and point `bet.evidence.source` to the record. Record the
-  maintainer's withdrawal decision there too.
+  Use the order records to establish which orders were accepted. Match each to
+  the confirmation actually shown and wait for the full ten-minute follow-up
+  before tallying repeats. Suppose there was a repeat for 24 of 220 accepted
+  orders on the existing path and 21 of 219 on the pilot. The improvement is
+  1.32 percentage points, below the two-point threshold. Append these
+  illustrative results and the two-location limit beside the rule. Set
+  `bet.evidence.status` to `contradicted`, summarize the limit in
+  `bet.evidence.limitations`, and point `bet.evidence.source` to the record.
+  Suppose retrieval failures stayed within the agreed limit. Record the `met`
+  finding, summary, and source in `bet.guardrail`. In the check's human
+  **Product review**, the maintainer reads both findings from the effective
+  intent and records the decision to pursue withdrawal. The gate verdict
+  follows the executable obligations and configured policy.
 - **After the decision.** If customers still rely on immediate receipts for
-  in-progress pickups, record that obligation and keep the commitment
-  `retiring` until those pickups finish. Verify continued access to their
-  receipts in order history. Use `bonsai impact legacy-pickup --json` to inspect
-  lost and shared observations, ancestry, commitments that declare the
-  pilot as a prerequisite, and other live declarations of the rollout flag.
-  If email receipts share that flag, close the pilot treatment while retaining
-  the control and settings those receipts still need. Verify the replacement
-  against the staged base as applicable. Once the obligation is resolved,
-  reconcile the reviewed plan, mark the commitment `retired`, and remove the
-  pilot path, its obsolete flag settings, and exclusive tests and support.
-  Keep the ordinary order contract and the shared receipt path. Run a fresh
-  gate and report measured retained savings alongside the change in global
-  allowance.
+  in-progress pickups, record the obligation and keep the commitment `retiring`
+  with its approved checks until those pickups finish. Verify continued access
+  in order history. Run `bonsai impact legacy-pickup --json` with the gate's
+  settings to review lost and shared observations and ancestry, declared
+  dependents, other live flag declarations, and the projected global allowance.
+  Check actual flag use. If email receipts share that flag, close the pilot
+  treatment to new orders and retain the control and settings those receipts
+  need. Once the obligation is resolved, withdraw the pilot's scope through the
+  [reviewed plan transition](#authorize-product-scope) where required. Mark the
+  commitment `retired` and remove the pilot path, obsolete flag settings, and
+  exclusive tests and support. Keep the ordinary order contract and shared
+  receipt path.
+- **After cleanup.** Use `bonsai check --base REVISION` from the Git root to
+  compare with the reviewed revision that still contains the pilot. Use the same
+  checker version, inventory rules, and budget coefficients for both snapshots.
+  Confirm deletions in the diff and report the measured retained-token change
+  separately from the change to the single global ceiling. If the comparison
+  differs from the project's authorized check, run that check fresh on the final
+  candidate. Keep the retired intent entry, decision record, and any objective
+  link. With the link, `bonsai explain objective pickup-completion` can recover
+  the finding from the effective intent before a related trial.
 
 For a protected check using `--serial`, pass `--serial` to `impact` to preview
 against the same ordered approval. Read-only `explain` uses the isolated plan

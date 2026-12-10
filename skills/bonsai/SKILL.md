@@ -7,6 +7,8 @@ description: "Act on a fix, replacement, or proposal in a Bonsai project, starti
 
 For an ordinary request or a trial follow-up, run the request workflow using your tools in the consuming project. Start from the request even if Git is clean. Carry an authorized fix through the actual edit and a fresh project check. For an uncertain proposal, record the intended outcome, how to observe it, and what result would change the decision. Run the bounded comparison or prepare it to resume from that record when the missing observation arrives. [Request workflow](./reference/workflow.md#1-establish-product-intent)
 
+Shape consequential changes to what a person understands, decides, or sees after acting before choosing a slice or executable examples. [Shape the user experience](./reference/workflow.md#shape-the-user-experience)
+
 ## Select the workflow
 
 Read the linked guide or section for the current task; load other references when that task needs them.
