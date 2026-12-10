@@ -1,7 +1,7 @@
 import type { CheckTiming, Decision, Snapshot, TimingStage } from './model.ts'
 import type { HumanLine } from './cli-interface.ts'
 import type { IntentAssessment, IntentConfig } from './intent.ts'
-import type { LifecycleFinding } from './intent-lifecycle.ts'
+import type { LifecycleFinding, OperationalGuardrail } from './intent-lifecycle.ts'
 import { checkDiagnostics, type CheckDiagnostic } from './check-diagnostics.ts'
 
 type Options = {
@@ -15,6 +15,14 @@ const line = (text: string, role: Exclude<HumanLine, string>['role'] = 'text'): 
   text,
   role,
 })
+
+export function guardrailLine(guardrail: OperationalGuardrail, indent: string) {
+  return line(
+    `${indent}Operational guardrail ${guardrail.status} · ${guardrail.summary} · ${guardrail.source}`,
+    guardrail.status === 'met' ? 'detail' : 'warning',
+  )
+}
+
 const bounded = <T>(items: T[], limit: number) => (limit ? items.slice(0, limit) : items)
 const tree = (
   items: string[],
@@ -95,13 +103,7 @@ function productReviewLines(assessment: IntentAssessment, options: Options): Hum
       lines.push(line(`${detail}Evidence inconclusive · ${evidence.source}`, 'detail'))
     if (showPending && evidence?.limitations)
       lines.push(line(`${detail}Evidence limits · ${evidence.limitations}`, 'detail'))
-    if (guardrail)
-      lines.push(
-        line(
-          `${detail}Operational guardrail ${guardrail.status} · ${guardrail.summary} · ${guardrail.source}`,
-          needsGuardrailReview ? 'warning' : 'detail',
-        ),
-      )
+    if (guardrail) lines.push(guardrailLine(guardrail, detail))
     if (retiring) {
       if (retiring.obligation)
         lines.push(line(`${detail}Active obligation · ${retiring.obligation}`, 'warning'))

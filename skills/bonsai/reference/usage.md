@@ -274,7 +274,9 @@ History is advisory. The lookup reads configuration without analyzing source,
 running scenarios, or fetching evidence. An objective with no recorded past
 experiments returns an empty result and exits 0. An unknown objective exits
 4 and points to the effective configuration. Human output obeys `--limit`.
-JSON returns the objective and complete `experiments` array. Plain output uses
+Human and JSON output include any saved operational guardrail with its status,
+summary, and source. JSON returns the objective and complete `experiments` array.
+Plain output uses
 `objective` records with ID, outcome, and metric, then `experiment` records
 with ID, state, title, hypothesis, review, evidence status, source, and
 limitations. Text columns use JSON string escaping within each tab-separated

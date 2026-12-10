@@ -1,3 +1,9 @@
+export type OperationalGuardrail = {
+  status: 'met' | 'breached' | 'inconclusive'
+  summary: string
+  source: string
+}
+
 export type IntentLifecycleFields = {
   obligation?: string
   bet?: {
@@ -11,11 +17,7 @@ export type IntentLifecycleFields = {
       source: string
       limitations?: string
     }
-    guardrail?: {
-      status: 'met' | 'breached' | 'inconclusive'
-      summary: string
-      source: string
-    }
+    guardrail?: OperationalGuardrail
   }
   retirement?: string
 }

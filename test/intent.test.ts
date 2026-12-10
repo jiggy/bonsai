@@ -518,11 +518,16 @@ test('objective grouping uses reviewed guardrails and preserves approved verific
   }
 })
 
-test('objective history uses the selected policy and limits only the human view', () => {
+test('objective history uses the selected findings and limits only the human view', () => {
   const { root, config, intent, dispose } = objectiveHistoryProject()
   try {
     const window = intent.commitments['pickup-window']!
     const metric = 'decisions/metrics.md#completed\tpickups'
+    const guardrail = {
+      status: 'breached' as const,
+      summary: 'Cost per completed pickup exceeded the agreed operating limit',
+      source: 'decisions/window-cost.md',
+    }
     const reviewed: IntentConfig = {
       ...intent,
       objectives: {
@@ -531,7 +536,7 @@ test('objective history uses the selected policy and limits only the human view'
       },
       commitments: {
         ...intent.commitments,
-        'pickup-window': { ...window, bet: { ...window.bet!, evidence: undefined } },
+        'pickup-window': { ...window, bet: { ...window.bet!, evidence: undefined, guardrail } },
         'ordinary-pickup': { ...window, bet: undefined },
       },
     }
@@ -549,21 +554,30 @@ test('objective history uses the selected policy and limits only the human view'
       ['pickup-reminder', 'pickup-window'],
     )
     assert.equal(report.experiments[1].evidence, undefined)
-    assert.equal(invoke(query).experiments[1].evidence.status, 'supported')
+    assert.equal(report.experiments[0].guardrail, undefined)
+    assert.deepEqual(report.experiments[1].guardrail, guardrail)
+    const current = invoke(query).experiments[1]
+    assert.equal(current.evidence.status, 'supported')
+    assert.equal(current.guardrail, undefined)
 
     const tabular = runCli([...args, '--plain'])
     assert.equal(tabular.status, 0, tabular.stderr)
     assert.equal(tabular.stderr, '')
-    const [objective, retired, established] = tabular.stdout.trimEnd().split('\n')
+    const records = tabular.stdout.replace(/\n$/, '').split('\n')
+    assert.equal(records.length, 3)
+    const [objective, retired, established] = records
     assert.equal(
       objective,
       'objective\tpickup-completion\tFewer missed pickups\tdecisions/metrics.md#completed\\tpickups',
     )
     assert.deepEqual(retired?.split('\t').slice(0, 3), ['experiment', 'pickup-reminder', 'retired'])
-    assert.deepEqual(established?.split('\t').slice(0, 3), [
+    assert.deepEqual(established?.split('\t'), [
       'experiment',
       'pickup-window',
       'established',
+      window.title,
+      window.bet!.hypothesis,
+      window.bet!.review,
     ])
 
     const limited = runCli([...args, '--output', 'human'])
@@ -573,10 +587,34 @@ test('objective history uses the selected policy and limits only the human view'
     assert.match(limited.stdout, /Evidence limits · Too few customers received the reminder/)
     assert.match(limited.stdout, /Showing 1 of 2/)
     assert.doesNotMatch(limited.stdout, /pickup-window/)
-    const all = runCli([...args, '--output', 'human', '--limit', '0'])
+    const all = runCli([...args, '--output', 'human', '--limit', '0'], {
+      env: cliEnvironment({
+        COLUMNS: '60',
+        TERM: 'xterm-256color',
+        NO_COLOR: '',
+        BONSAI_NO_COLOR: '',
+        FORCE_COLOR: '1',
+      }),
+    })
     assert.equal(all.status, 0, all.stderr)
-    assert.match(all.stdout, /pickup-window · established/)
-    assert.match(all.stdout, /No finding recorded/)
+    const plain = stripVTControlCharacters(all.stdout)
+    assert.match(plain, /pickup-window · established/)
+    assert.match(plain, /No finding recorded/)
+    const start = plain.indexOf('Operational guardrail breached')
+    const end = plain.indexOf(guardrail.source, start) + guardrail.source.length
+    const alert = plain.slice(start, end)
+    assert.match(alert, /\n/)
+    assert.equal(
+      alert.replace(/\s+/g, ' '),
+      `Operational guardrail breached · ${guardrail.summary} · ${guardrail.source}`,
+    )
+    assert.ok(
+      characters(all.stdout)
+        .slice(start, end)
+        .filter(({ value }) => /[a-z]/i.test(value))
+        .every(({ color }) => color === 33),
+      alert,
+    )
   } finally {
     dispose()
   }

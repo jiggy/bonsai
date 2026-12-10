@@ -38,7 +38,7 @@
   "bindings": "bonsai.bindings.ts",
   "intent": {
     "mode": "review",
-    "purpose": "Keep the behavior a team promises within the code it can maintain",
+    "purpose": "Help teams learn which behavior is worth keeping, honor the promises they make, and limit the code they maintain",
     "jobs": {
       "review-change": "Decide which promises a proposed change must preserve",
       "deliver-behavior": "Deliver agreed behavior within the reviewed allowance",

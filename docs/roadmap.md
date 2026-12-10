@@ -5,6 +5,20 @@ for development. Continue reporting the actual root verdict and retained cost;
 do not change inventory, coefficients, obligations, or deadlines to turn it into
 a pass. Prioritize correctness and usable verification before self-host pruning.
 
+### Exit stabilization
+
+Use the saved full-root report for an exact revision to rank retained cost by
+owning area. Track evidence completion and feedback time from the same run.
+Prioritize removing duplication and unjustified scope by measured savings and
+the obligations each change preserves. Treat missing evidence and timeouts as
+their own work even when the measured inventory also exceeds the ceiling.
+
+The mature-release target is a fresh, complete root pass on the release revision
+and a full committed archive under the reviewed inventory, size, and feedback
+policy. Require every configured observation and no unrooted production. At
+that transition, update the stabilization regression to require actual acceptance.
+Verify the packed consumer separately as part of release qualification.
+
 ## 1. Harden the first adapter
 
 Bonsai's own `.feature` contracts execute through the real CLI against the

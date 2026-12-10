@@ -283,8 +283,8 @@ export function objectiveHistory(intent: IntentConfig | undefined, id: string) {
     .flatMap((commitment) => {
       const { objective, title, state, bet } = intent.commitments[commitment]!
       if (objective !== id || !bet || (state !== 'established' && state !== 'retired')) return []
-      const { hypothesis, review, evidence } = bet
-      return [{ id: commitment, title, state, hypothesis, review, evidence }]
+      const { hypothesis, review, evidence, guardrail } = bet
+      return [{ id: commitment, title, state, hypothesis, review, evidence, guardrail }]
     })
   return { objective: { id, outcome, metric }, experiments }
 }

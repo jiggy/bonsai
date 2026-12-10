@@ -1,10 +1,10 @@
 # Bonsai product intent
 
-Bonsai helps teams keep the behavior they promise while limiting the code they
-have to maintain. Its initial audience is repository maintainers who decide what
-a project supports and developers who change it, including those working with
-coding agents. The CLI and GitHub Action bring the same contract and allowance
-checks into the team's Git workflow. [Design](design.md) · [Supported scope](usage.md#limits-and-next-steps)
+Bonsai helps teams learn which behavior is worth keeping, honor the promises
+they make, and limit the code they maintain. It serves maintainers who decide
+what a project supports and developers who change it, including those working
+with coding agents. The CLI and GitHub Action bring the same contract and
+allowance checks into the team's Git workflow. [Design](design.md) · [Supported scope](usage.md#limits-and-next-steps)
 
 Use the executable obligations to evaluate replacements and keep the code
 understandable at the level where a maintainer needs to change it. Make only the
@@ -103,7 +103,8 @@ Reviewers can see the shared metric definition and the separate decisions that
 each experiment's findings call for. [Configure a shared objective](adoption.md#review-experiments-and-retire-commitments)
 
 Before proposing another trial, a maintainer can look up an objective's past
-experiments and recover their findings, limitations, and decision records.
+experiments and recover their product and operational findings, limitations,
+and linked decision records.
 A retired inconclusive trial still records what the team could establish,
 even after the variant's code and contracts have been removed.
 [Find what earlier trials taught after pruning a variant](../features/product-review.feature)

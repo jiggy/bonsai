@@ -23,7 +23,14 @@ import {
   type CommandName,
 } from './cli-interface.ts'
 import { completion } from './cli-completion.ts'
-import { checkReport, duration, lifecycleMessage, timingLines, withTiming } from './check-report.ts'
+import {
+  checkReport,
+  duration,
+  guardrailLine,
+  lifecycleMessage,
+  timingLines,
+  withTiming,
+} from './check-report.ts'
 import { Timer } from './timing.ts'
 import type { HumanLine } from './cli-interface.ts'
 
@@ -840,17 +847,20 @@ async function main(): Promise<void> {
         { text: `  Metric definition · ${objective.metric}`, role: 'detail' },
         '',
         { text: 'Past experiments', role: 'heading' },
-        ...shown.flatMap<HumanLine>(({ id, state, title, hypothesis, review, evidence }) => [
-          `  ${id} · ${state} · ${title}`,
-          { text: `    Hypothesis · ${hypothesis}`, role: 'detail' },
-          { text: `    Review · ${review}`, role: 'detail' },
-          evidence
-            ? { text: `    Evidence ${evidence.status} · ${evidence.source}`, role: 'detail' }
-            : { text: '    No finding recorded', role: 'detail' },
-          ...(evidence?.limitations
-            ? [{ text: `    Evidence limits · ${evidence.limitations}`, role: 'detail' as const }]
-            : []),
-        ]),
+        ...shown.flatMap<HumanLine>(
+          ({ id, state, title, hypothesis, review, evidence, guardrail }) => [
+            `  ${id} · ${state} · ${title}`,
+            { text: `    Hypothesis · ${hypothesis}`, role: 'detail' },
+            { text: `    Review · ${review}`, role: 'detail' },
+            evidence
+              ? { text: `    Evidence ${evidence.status} · ${evidence.source}`, role: 'detail' }
+              : { text: '    No finding recorded', role: 'detail' },
+            ...(evidence?.limitations
+              ? [{ text: `    Evidence limits · ${evidence.limitations}`, role: 'detail' as const }]
+              : []),
+            ...(guardrail ? [guardrailLine(guardrail, '    ')] : []),
+          ],
+        ),
         ...(experiments.length ? [] : ['  No established or retired experiments recorded']),
         ...(shown.length < experiments.length
           ? [`  Showing ${shown.length} of ${experiments.length}. Use --limit 0 to show all`]

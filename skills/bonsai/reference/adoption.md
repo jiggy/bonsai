@@ -145,7 +145,15 @@ Set `objective` to `pickup-completion` on each participating commitment. Keep
 each experiment's rule and evidence in its own decision record. The human
 Product review groups the commitments and shows the shared metric reference.
 Use `bonsai explain objective pickup-completion` to see established and retired
-experiments for that outcome before designing a new trial.
+experiments for that outcome before designing a new trial. The lookup includes
+saved product and operational findings. Follow the links for the full decisions.
+
+A commitment can outlast several trials. Give each trial a stable identity in
+the linked decision record and append its findings, limitations, and resulting
+decision before updating the current `bet`. When a trial depends on an earlier
+one, record what it relies on, such as a prior finding, a deployed capability,
+an operating guarantee, or an authorization decision. A supported hypothesis
+can coexist with an unmet operating limit.
 
 At review, add the observed result, its origin, and its limits to that record.
 Set `bet.evidence.status` to `supported`, `contradicted`, or `inconclusive`,
@@ -199,25 +207,27 @@ established order behavior.
   as reviewer and define the metric as the share of accepted orders followed by
   a repeat submission for that order within ten minutes. Limit the two-week
   pilot to signed-in customers at two locations and keep each customer's
-  assignment stable across visits. Require at least 200 accepted orders per
-  variant and a reduction of at least two percentage points to support the
-  hypothesis. Treat a smaller sample or unreliable exposure records as
-  inconclusive. Monitor receipt retrieval failures and switch new orders to the
-  existing path if they breach the agreed limit. Verify the shared obligations,
-  exposure recording, and recovery before opening the pilot.
+  assignment stable across visits. Plan to review after at least 200 accepted
+  orders per variant. Continue investing only if the observed reduction is at
+  least two percentage points. Separately assess whether the comparison can
+  distinguish a meaningful effect from noise, accounting for repeat customers
+  and unreliable exposure records. Monitor receipt retrieval failures and
+  switch new orders to the existing path if they breach the agreed limit. Verify
+  the shared obligations, exposure recording, and recovery before opening the pilot.
 - **At review.** Stop new enrollment and check that exposure matched the plan.
   Use the order records to establish which orders were accepted. Match each to
   the confirmation actually shown and wait for the full ten-minute follow-up
   before tallying repeats. Suppose there was a repeat for 24 of 220 accepted
   orders on the existing path and 21 of 219 on the pilot. The improvement is
-  1.32 percentage points, below the two-point threshold. Append these
-  illustrative results and the two-location limit beside the rule. Set
-  `bet.evidence.status` to `contradicted`, summarize the limit in
+  1.32 percentage points, below the threshold for continued investment. The
+  observed difference still leaves substantial uncertainty about the effect.
+  Save the counts, uncertainty, and two-location limit beside the continuation
+  rule. Set `bet.evidence.status` to `inconclusive`, summarize the limits in
   `bet.evidence.limitations`, and point `bet.evidence.source` to the record.
   Suppose retrieval failures stayed within the agreed limit. Record the `met`
   finding, summary, and source in `bet.guardrail`. In the check's human
   **Product review**, the maintainer reads both findings from the effective
-  intent and records the decision to pursue withdrawal. The gate verdict
+  intent and records the decision to pursue withdrawal under the continuation rule. The gate verdict
   follows the executable obligations and configured policy.
 - **After the decision.** If customers still rely on immediate receipts for
   in-progress pickups, record the obligation and keep the commitment `retiring`
@@ -346,9 +356,9 @@ Install the skill with the standard installer:
 npx skills add jiggy/bonsai
 ```
 
-Use the installed skill's actual location and the real project command in the instruction pointer. The installer includes `SKILL.md` and its local `reference/` directory. Installing this skill and installing the Bonsai executable are separate steps.
+Select `bonsai` and use its actual installed location and the real project command in the instruction pointer. The installer includes `SKILL.md` and its local `reference/` directory. Projects can also select `experience-design` if they want the standalone router. Installing skills and installing the Bonsai executable are separate steps.
 
-State the governing BDD rule in the project's agent instructions: choose a complete user journey and its smallest useful delivery slice before decomposing it; drive implementation from its acceptance examples and inspect the assembled result before expanding. Reviewed product promises determine the allowance. Test mechanics and supporting test counts do not qualify promises. Require meaningful failure evidence, preservation of technical regressions in the appropriate tests, full verification after refactoring, and separate reporting of allowance changes and code savings. Keep existing product promises unless the task authorizes their change. A failing budget calls for code reduction, not invented promises.
+Point agents to the reviewed product promises and effective gate. Keep the project's design and verification guidance available for consequential choices. Use [BDD](bdd.md) to decide which observations express product obligations and verify them at the actual boundary. Record changes in allowance separately from retained-code savings.
 
 For initial adoption, run without `--base` until the base revision contains the project-root configuration and contracts. Subsequently, `--base <revision>` requires `--root` to be the Git repository root and uses the base's policy and inventory by default. Ensure that revision is available in local and CI checkouts. Treat additions to the maintained inventory as explicit scope changes; a candidate edit alone does not change the base inventory.
 

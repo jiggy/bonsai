@@ -87,7 +87,7 @@ The human Product review section selects commitments under `--limit` before grou
 
 Product review reads the optional operational guardrail for experimental commitments from effective intent. Breached and inconclusive guardrails give the next review prompt while keeping product findings visible in the same entry. Gate evaluation and machine check reports remain independent of this presentation.
 
-`explain objective <id>` reads established and retired experiments with bets from effective intent before source collection. Keep evidence status distinct from lifecycle state. Return a complete machine lookup, bound human entries with `--limit`, and report an unknown objective with exit 4. Product review links to the lookup with the same policy context.
+`explain objective <id>` reads established and retired experiments with bets from effective intent before source collection. Human and JSON output include recorded product and operational findings. Preserve existing plain records, bound only the human entries with `--limit`, and report an unknown objective with exit 4. Product review links to the lookup with the same policy context.
 
 `historical-contracts.ts` compiles the protected Git revision’s maintained features and literal binding metadata for `--intent-base`. Apply the live inventory's exclusion checks at each directory before descending. Keep archived project dependency installation and handler execution out of this path. The current candidate still requires full analysis and independent evidence. Existing `--base` retains its source and budget comparison semantics.
 
