@@ -31,6 +31,14 @@ test('validates authored lifecycle fields and retains experiment evidence after 
   assert.doesNotThrow(() =>
     validateLifecycle('checkout', { state: 'experimental', bet: { ...bet, reviewBy: undefined } }),
   )
+  const guardrail = { summary: 'Cost per order stayed within the cap', source: 'Pilot cost log' }
+  for (const status of ['met', 'breached', 'inconclusive'])
+    assert.doesNotThrow(() =>
+      validateLifecycle('checkout', {
+        state: 'experimental',
+        bet: { ...bet, guardrail: { ...guardrail, status } },
+      }),
+    )
   assert.throws(
     () => validateLifecycle('checkout', { ...retiring, state: 'retired' }),
     /obligation/,
@@ -53,6 +61,9 @@ test('validates authored lifecycle fields and retains experiment evidence after 
     [{ ...bet, flag: 'pilot\u001b[33m' }, /bet\.flag/],
     [{ ...bet, evidence: { status: 'contradicted', source: '' } }, /evidence/],
     [{ ...bet, evidence: { status: 'approved', source: 'Notes' } }, /evidence/],
+    [{ ...bet, guardrail: { ...guardrail, status: 'pass' } }, /bet\.guardrail/],
+    [{ ...bet, guardrail: { status: 'breached', source: 'Log' } }, /bet\.guardrail/],
+    [{ ...bet, guardrail: { ...guardrail, status: 'breached', source: ' ' } }, /bet\.guardrail/],
   ] as const
   for (const [invalid, error] of invalidBets)
     assert.throws(

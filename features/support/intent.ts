@@ -177,12 +177,32 @@ export function objectiveReviewProject() {
 export function checkProductReview({
   limit,
   withObjective,
+  withGuardrail,
+  commitment,
 }: {
   limit: number
   withObjective?: boolean
+  withGuardrail?: boolean
+  commitment?: string
 }) {
-  const { root, dispose } = withObjective ? objectiveReviewProject() : productReviewProject()
+  const { root, config, intent, dispose } = withObjective
+    ? objectiveReviewProject()
+    : productReviewProject()
   try {
+    if (withGuardrail) {
+      const trial = intent.commitments['alternate-pickup']!
+      trial.bet = {
+        hypothesis: 'A later window improves pickup completion',
+        review: 'Compare completed pickups',
+        evidence: { status: 'supported', source: 'decisions/window.md' },
+        guardrail: {
+          status: 'breached',
+          summary: 'Cost per pickup exceeded the limit',
+          source: 'decisions/window-cost.md',
+        },
+      }
+      write(root, 'bonsai.json', JSON.stringify({ ...config, intent }))
+    }
     const result = runCli([
       'check',
       '--root',
@@ -194,12 +214,22 @@ export function checkProductReview({
       '--no-report',
     ])
     const review = result.stdout.split('\nProduct review\n')[1]?.split('\n\n')[0] ?? ''
+    const sections = review.split(/(?=^  \S)/m)
     return {
       exitCode: result.status,
+      reviewEntry: commitment
+        ? sections
+            .find(
+              (section) => /^  (?:△ |! )?([a-z][a-z0-9-]*) [·.] /.exec(section)?.[1] === commitment,
+            )
+            ?.trim()
+            .replace(/^[△!] /, '')
+            .replace(/\s+/g, ' ')
+        : undefined,
       reviewCommitments: [
         ...review.matchAll(/^  (?:├─ |└─ |\|- |'- |△ |! )?([a-z][a-z0-9-]*) [·.] /gm),
       ].map(([, id]) => id),
-      reviewObjectives: review.split(/(?=^  \S)/m).flatMap((section) => {
+      reviewObjectives: sections.flatMap((section) => {
         const heading = /^  Objective ([a-z][a-z0-9-]*) [·.] /.exec(section)
         if (!heading) return []
         const commitments = [...section.matchAll(/^    (?:△ |! )?([a-z][a-z0-9-]*) [·.] /gm)].map(

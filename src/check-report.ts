@@ -62,22 +62,26 @@ function productReviewLines(assessment: IntentAssessment, options: Options): Hum
   for (const [id, findings] of Object.entries(assessment.review)) {
     const commitment = intent?.commitments[id]
     const retiring = commitment?.state === 'retiring' ? commitment : undefined
+    const guardrail = commitment?.state === 'experimental' ? commitment.bet?.guardrail : undefined
+    const needsGuardrailReview = guardrail && guardrail.status !== 'met'
     const reference = commitment?.objective
     const objective = reference && objectives.has(reference) ? reference : undefined
     const unknownObjective = reference && !objective && commitment?.state !== 'retired'
+    const showPending = objective !== undefined || guardrail !== undefined
     const shown = findings.filter(
       (item) =>
-        verbose ||
-        (item.status === 'pending' ? objective !== undefined : item.status !== 'dependency-scope'),
+        verbose || (item.status === 'pending' ? showPending : item.status !== 'dependency-scope'),
     )
-    if (!retiring && !shown.length && !unknownObjective) continue
+    if (!retiring && !shown.length && !unknownObjective && !guardrail) continue
     const action = retiring
       ? 'Review the retirement plan'
-      : (actions.find(([status]) => findings.some((item) => item.status === status))?.[1] ??
-        (unknownObjective ? 'Review the objective link' : undefined))
+      : needsGuardrailReview
+        ? 'Review the operational guardrail before deciding'
+        : (actions.find(([status]) => findings.some((item) => item.status === status))?.[1] ??
+          (unknownObjective ? 'Review the objective link' : undefined))
     const indent = objective ? '    ' : '  '
     const detail = indent + '  '
-    const pending = objective && shown.some((item) => item.status === 'pending')
+    const pending = showPending && shown.some((item) => item.status === 'pending')
     const lines: HumanLine[] = [
       line(
         `${indent}${action ? '△ ' : ''}${id} · ${action ?? (pending ? 'Review what evidence is still needed' : 'Review details')}`,
@@ -87,10 +91,17 @@ function productReviewLines(assessment: IntentAssessment, options: Options): Hum
     ]
     if (unknownObjective) lines.push(line(`${detail}Unknown objective · ${reference}`, 'warning'))
     const evidence = commitment?.bet?.evidence
-    if (objective && evidence?.status === 'inconclusive')
+    if (showPending && evidence?.status === 'inconclusive')
       lines.push(line(`${detail}Evidence inconclusive · ${evidence.source}`, 'detail'))
-    if (objective && evidence?.limitations)
+    if (showPending && evidence?.limitations)
       lines.push(line(`${detail}Evidence limits · ${evidence.limitations}`, 'detail'))
+    if (guardrail)
+      lines.push(
+        line(
+          `${detail}Operational guardrail ${guardrail.status} · ${guardrail.summary} · ${guardrail.source}`,
+          needsGuardrailReview ? 'warning' : 'detail',
+        ),
+      )
     if (retiring) {
       if (retiring.obligation)
         lines.push(line(`${detail}Active obligation · ${retiring.obligation}`, 'warning'))

@@ -21,6 +21,16 @@ Feature: See which commitments need a decision
     Then response "exitCode" equals 0
     And response "reviewObjectives" equals [{"id":"pickup-completion","commitments":["alternate-pickup","pickup-reminder"]}]
 
+  Scenario: Review an operational breach even when the trial helped customers
+    The later pickup window improved pickup completion in the pilot.
+    The recorded cost per pickup exceeded the agreed limit.
+    The maintainer needs to review the guardrail before deciding what to keep.
+    The result supporting the hypothesis and the source of the cost finding must
+    both be visible, and the executable promises still pass.
+    When I invoke "check" with {"fixture": "product-review", "limit": 1, "withGuardrail": true, "commitment": "alternate-pickup"}
+    Then response "exitCode" equals 0
+    And response "reviewEntry" equals "alternate-pickup · Review the operational guardrail before deciding Evidence supports the hypothesis · decisions/window.md · Compare completed pickups Operational guardrail breached · Cost per pickup exceeded the limit · decisions/window-cost.md"
+
   Scenario: Find what earlier trials taught after pruning a variant
     The pickup team is considering another trial to improve pickup completion.
     A reminder trial was retired after too few customers received the reminder.

@@ -11,6 +11,11 @@ export type IntentLifecycleFields = {
       source: string
       limitations?: string
     }
+    guardrail?: {
+      status: 'met' | 'breached' | 'inconclusive'
+      summary: string
+      source: string
+    }
   }
   retirement?: string
 }
@@ -60,7 +65,7 @@ export function validateLifecycle(id: string, commitment: Record<string, unknown
     throw new Error(
       `Set ${path}.bet.flag to a flag key or URL without spaces or control characters`,
     )
-  const { evidence } = bet
+  const { evidence, guardrail } = bet
   if (
     evidence !== undefined &&
     (!object(evidence) ||
@@ -72,6 +77,18 @@ export function validateLifecycle(id: string, commitment: Record<string, unknown
   )
     throw new Error(
       `Set ${path}.bet.evidence to a support status, source, and optional limitations`,
+    )
+  if (
+    guardrail !== undefined &&
+    (!object(guardrail) ||
+      (guardrail.status !== 'met' &&
+        guardrail.status !== 'breached' &&
+        guardrail.status !== 'inconclusive') ||
+      !text(guardrail.summary) ||
+      !text(guardrail.source))
+  )
+    throw new Error(
+      `Set ${path}.bet.guardrail to a met, breached, or inconclusive status with a summary and source`,
     )
 }
 

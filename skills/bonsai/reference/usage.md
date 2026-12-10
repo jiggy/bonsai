@@ -249,6 +249,13 @@ and selects decisions ahead of pending details. Commitments with the same
 declared objective appear together under its outcome and metric reference.
 The group includes pending experiments, with recorded inconclusive evidence
 and any limits. Its next command looks up past experiments for that objective.
+For experimental commitments, an optional `bet.guardrail` shows an operational
+status, summary, and source alongside the product finding. A breach or
+inconclusive guardrail prompts a review before the maintainer decides what to
+keep, even when the product hypothesis is supported. Bonsai reads the finding
+from effective intent for this advisory and uses executable verification and
+configured policy for gate acceptance.
+
 An unknown objective ID appears as a review advisory. A
 retiring commitment shows its recorded obligation and migration plan alongside
 a command to preview withdrawal. Treat these entries as review prompts while
