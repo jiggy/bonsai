@@ -9,6 +9,7 @@ import { invoke } from '../features/support/cli.ts'
 import { project, write } from '../features/support/project.ts'
 import { history } from '../features/support/ancestry.ts'
 import {
+  objectiveHistoryProject,
   objectiveReviewProject,
   pickupProject,
   productReviewProject,
@@ -465,6 +466,10 @@ test('objective grouping uses the reviewed policy and preserves approved verific
     const limited = runCli([...reviewedArgs, '--output', 'human', '--limit', '2'])
     assert.equal(limited.status, 0, limited.stderr)
     assert.match(limited.stdout, /legacy-pickup · Review the retirement plan/)
+    assert.match(
+      limited.stdout,
+      /Next → bonsai explain objective pickup-completion --root .* --intent-base HEAD/,
+    )
     assert.doesNotMatch(limited.stdout, /pickup-reminder/)
     assert.match(limited.stdout, /1 more review entry/)
 
@@ -482,6 +487,126 @@ test('objective grouping uses the reviewed policy and preserves approved verific
       grouped.snapshot.evidence.checks.every(
         (check: { status: string }) => check.status === 'passed',
       ),
+    )
+  } finally {
+    dispose()
+  }
+})
+
+test('objective history uses the selected policy and limits only the human view', () => {
+  const { root, config, intent, dispose } = objectiveHistoryProject()
+  try {
+    const window = intent.commitments['pickup-window']!
+    const metric = 'decisions/metrics.md#completed\tpickups'
+    const reviewed: IntentConfig = {
+      ...intent,
+      objectives: {
+        ...intent.objectives,
+        'pickup-completion': { ...intent.objectives!['pickup-completion']!, metric },
+      },
+      commitments: {
+        ...intent.commitments,
+        'pickup-window': { ...window, bet: { ...window.bet!, evidence: undefined } },
+        'ordinary-pickup': { ...window, bet: undefined },
+      },
+    }
+    write(root, 'bonsai.json', JSON.stringify({ ...config, intent: reviewed }))
+    history(root)
+    write(root, 'bonsai.json', JSON.stringify({ ...config, intent }))
+
+    const query = ['explain', 'objective', 'pickup-completion', '--root', root]
+    const args = [...query, '--intent-base', 'HEAD', '--limit', '1']
+    const report = invoke(args)
+    assert.equal(report.exitCode, 0)
+    assert.equal(report.objective.metric, metric)
+    assert.deepEqual(
+      report.experiments.map(({ id }: { id: string }) => id),
+      ['pickup-reminder', 'pickup-window'],
+    )
+    assert.equal(report.experiments[1].evidence, undefined)
+    assert.equal(invoke(query).experiments[1].evidence.status, 'supported')
+
+    const tabular = runCli([...args, '--plain'])
+    assert.equal(tabular.status, 0, tabular.stderr)
+    assert.equal(tabular.stderr, '')
+    const [objective, retired, established] = tabular.stdout.trimEnd().split('\n')
+    assert.equal(
+      objective,
+      'objective\tpickup-completion\tFewer missed pickups\tdecisions/metrics.md#completed\\tpickups',
+    )
+    assert.deepEqual(retired?.split('\t').slice(0, 3), ['experiment', 'pickup-reminder', 'retired'])
+    assert.deepEqual(established?.split('\t').slice(0, 3), [
+      'experiment',
+      'pickup-window',
+      'established',
+    ])
+
+    const limited = runCli([...args, '--output', 'human'])
+    assert.equal(limited.status, 0, limited.stderr)
+    assert.match(limited.stdout, /pickup-reminder · retired/)
+    assert.match(limited.stdout, /Evidence inconclusive · decisions\/pickup-reminder.md/)
+    assert.match(limited.stdout, /Evidence limits · Too few customers received the reminder/)
+    assert.match(limited.stdout, /Showing 1 of 2/)
+    assert.doesNotMatch(limited.stdout, /pickup-window/)
+    const all = runCli([...args, '--output', 'human', '--limit', '0'])
+    assert.equal(all.status, 0, all.stderr)
+    assert.match(all.stdout, /pickup-window · established/)
+    assert.match(all.stdout, /No finding recorded/)
+  } finally {
+    dispose()
+  }
+})
+
+test('objective history distinguishes a known empty objective from a missing one', () => {
+  const { root, config, intent, dispose } = objectiveHistoryProject()
+  try {
+    const empty = { outcome: 'Fewer late orders', metric: 'decisions/metrics.md#late' }
+    write(
+      root,
+      'bonsai.json',
+      JSON.stringify({
+        ...config,
+        intent: { ...intent, objectives: { ...intent.objectives, 'late-orders': empty } },
+      }),
+    )
+    const args = ['explain', 'objective']
+    const emptyReport = invoke([...args, 'late-orders', '--root', root])
+    assert.deepEqual(emptyReport, {
+      exitCode: 0,
+      objective: { id: 'late-orders', ...empty },
+      experiments: [],
+    })
+    const missing = [
+      ...args,
+      'an-objective-with-no-decision-record-in-this-project',
+      '--root',
+      root,
+    ]
+    const machine = runCli([...missing, '--json'])
+    assert.equal(machine.status, 4)
+    assert.equal(machine.stdout, '')
+    const error = JSON.parse(machine.stderr)
+    assert.equal(error.code, 'NOT_FOUND')
+    assert.match(error.run, /^bonsai config show --json --root /)
+    const human = runCli(missing, {
+      env: cliEnvironment({
+        COLUMNS: '36',
+        TERM: 'xterm-256color',
+        NO_COLOR: '',
+        FORCE_COLOR: '1',
+      }),
+    })
+    assert.equal(human.status, 4)
+    assert.equal(human.stdout, '')
+    const plain = stripVTControlCharacters(human.stderr)
+    const alert = plain.slice(0, plain.indexOf('  Next')).trimEnd()
+    assert.match(alert, /^✗ Objective not found ·\n/)
+    assert.ok(
+      characters(human.stderr)
+        .slice(0, alert.length)
+        .filter(({ value }) => /[a-z]/i.test(value))
+        .every(({ color }) => color === 31),
+      alert,
     )
   } finally {
     dispose()

@@ -129,8 +129,10 @@ _bonsai_candidates() {
     suggestions=${quote(commandNames.join(' '))}
   elif [[ "$command" == help && "$first_operand" == config && "$operands" == 1 ]]; then
     suggestions='show'
+  elif [[ "$command" == help && "$first_operand" == explain && "$operands" == 1 ]]; then
+    suggestions='objective'
   elif [[ "$command" == explain && "$operands" == 0 ]]; then
-    kind='target'
+    kind='target'; suggestions='objective'
   fi
 }`
 }
@@ -176,7 +178,8 @@ _bonsai() {
       COMPREPLY+=("$prefix\${candidate#"$base"}")
     done < <(compgen -f -- "$scan")
     compopt -o filenames 2>/dev/null || true
-  elif [[ -n "$suggestions" ]]; then
+  fi
+  if [[ -n "$suggestions" ]]; then
     while IFS= read -r candidate; do
       COMPREPLY+=("$prefix$candidate")
     done < <(compgen -W "$suggestions" -- "$value")
@@ -206,7 +209,8 @@ _bonsai() {
     else
       _path_files
     fi
-  elif [[ -n "$suggestions" ]]; then
+  fi
+  if [[ -n "$suggestions" ]]; then
     candidates=(\${=suggestions})
     compadd -- "\${candidates[@]}"
   fi
@@ -302,9 +306,9 @@ function __bonsai_position
   set -l context (__bonsai_context)
   test "$context[1]" = "$argv[1]"; and test (count $context) -eq (math $argv[2] + 1)
 end
-function __bonsai_help_config
+function __bonsai_help_subcommand
   set -l context (__bonsai_context)
-  test (count $context) -eq 2; and test "$context[1]" = help; and test "$context[2]" = config
+  test (count $context) -eq 2; and test "$context[1]" = help; and test "$context[2]" = "$argv[1]"
 end
 function __bonsai_target_paths
   set -l project_root (__bonsai_context root)
@@ -329,8 +333,9 @@ ${commandNames.map((name) => `complete -c bonsai -n '__bonsai_position __root 0'
 complete -c bonsai -n '__bonsai_position config 0' -a show
 complete -c bonsai -n '__bonsai_position completion 0' -a ${quote(shells.join(' '))}
 complete -c bonsai -n '__bonsai_position help 0' -a ${quote(commandNames.join(' '))}
-complete -c bonsai -n __bonsai_help_config -a show
-complete -c bonsai -n '__bonsai_position explain 0' -a '(__bonsai_target_paths)'
+complete -c bonsai -n '__bonsai_help_subcommand config' -a show
+complete -c bonsai -n '__bonsai_help_subcommand explain' -a objective
+complete -c bonsai -n '__bonsai_position explain 0' -a 'objective (__bonsai_target_paths)'
 ${definitions.join('\n')}`
 }
 
@@ -423,7 +428,8 @@ ${options}
     elseif (-not $command -or ($command -eq 'help' -and $operands.Count -eq 0)) { $suggestions = @(${commandNames.map(psQuote).join(', ')}) }
     elseif (($command -eq 'config' -and $operands.Count -eq 0) -or ($command -eq 'help' -and $operands.Count -eq 1 -and $operands[0] -eq 'config')) { $suggestions = @('show') }
     elseif ($command -eq 'completion' -and $operands.Count -eq 0) { $suggestions = @(${shells.map(psQuote).join(', ')}) }
-    elseif ($command -eq 'explain' -and $operands.Count -eq 0) { $kind = 'target' }
+    elseif ($command -eq 'help' -and $operands.Count -eq 1 -and $operands[0] -eq 'explain') { $suggestions = @('objective') }
+    elseif ($command -eq 'explain' -and $operands.Count -eq 0) { $kind = 'target'; $suggestions = @('objective') }
   }
   if ($kind -in @('directory', 'file', 'target')) {
     $typedDirectory = [System.IO.Path]::GetDirectoryName($value)
@@ -440,10 +446,8 @@ ${options}
       [System.Management.Automation.CompletionResult]::new($text, $path, 'ParameterValue', $path)
     }
   }
-  else {
-    $suggestions | Where-Object { $_.StartsWith($value, [System.StringComparison]::OrdinalIgnoreCase) } | ForEach-Object {
-      [System.Management.Automation.CompletionResult]::new($prefix + $_, $_, 'ParameterValue', $_)
-    }
+  $suggestions | Where-Object { $_.StartsWith($value, [System.StringComparison]::OrdinalIgnoreCase) } | ForEach-Object {
+    [System.Management.Automation.CompletionResult]::new($prefix + $_, $_, 'ParameterValue', $_)
   }
 }`
 }

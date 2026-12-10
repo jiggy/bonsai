@@ -14,6 +14,7 @@ Use the [adoption guide](adoption.md) for your first project, the [CLI reference
 | `bonsai init` | Create local configuration and any missing contract starters |
 | `bonsai check` | Check required behavior, ancestry, and retained size |
 | `bonsai explain <target>` | Show ancestry and relationships without running handlers |
+| `bonsai explain objective <id>` | Look up earlier experiments by their shared outcome |
 | `bonsai impact <commitment>` | Preview withdrawal, including declared dependents, shared behavior, and the global allowance |
 | `bonsai config show` | Inspect effective configuration and its origin |
 | `bonsai completion <shell>` | Generate bash, zsh, fish, or PowerShell completions |
@@ -247,10 +248,30 @@ commitment uses one entry under `--limit`. It shows the UTC assessment date
 and selects decisions ahead of pending details. Commitments with the same
 declared objective appear together under its outcome and metric reference.
 The group includes pending experiments, with recorded inconclusive evidence
-and any limits. An unknown objective ID appears as a review advisory. A
+and any limits. Its next command looks up past experiments for that objective.
+An unknown objective ID appears as a review advisory. A
 retiring commitment shows its recorded obligation and migration plan alongside
 a command to preview withdrawal. Treat these entries as review prompts while
 the executable plan governs acceptance.
+
+Run `bonsai explain objective pickup-completion` before proposing a related
+trial. Bonsai reads the effective intent, including `--intent-base` or
+`--policy` when supplied. It shows established and retired commitments that
+have a recorded experiment for that objective, ordered by commitment ID.
+Each entry shows the lifecycle state, hypothesis, review condition, and any
+recorded finding, source, and limitations. Evidence references point to the
+decision record, where the maintainer's reasons and the original measurements
+belong. The lookup works after the trial's code, contracts, and flag are gone.
+
+History is advisory. The lookup reads configuration without analyzing source,
+running scenarios, or fetching evidence. An objective with no recorded past
+experiments returns an empty result and exits 0. An unknown objective exits
+4 and points to the effective configuration. Human output obeys `--limit`.
+JSON returns the objective and complete `experiments` array. Plain output uses
+`objective` records with ID, outcome, and metric, then `experiment` records
+with ID, state, title, hypothesis, review, evidence status, source, and
+limitations. Text columns use JSON string escaping within each tab-separated
+record.
 
 The withdrawal preview shows any recorded migration plan alongside the
 active obligation. It lists live commitments whose `bet.dependsOn` directly

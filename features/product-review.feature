@@ -20,3 +20,13 @@ Feature: See which commitments need a decision
     When I invoke "check" with {"fixture": "product-review", "limit": 3, "withObjective": true}
     Then response "exitCode" equals 0
     And response "reviewObjectives" equals [{"id":"pickup-completion","commitments":["alternate-pickup","pickup-reminder"]}]
+
+  Scenario: Find what earlier trials taught after pruning a variant
+    The pickup team is considering another trial to improve pickup completion.
+    A reminder trial was retired after too few customers received the reminder.
+    Its code, contracts, and flag are gone. The team kept its decision record.
+    The team established a later pickup window after a trial supported it.
+    An open trial aimed at the same outcome still awaits a decision.
+    When I invoke "explain" with {"fixture": "objective-history", "objective": "pickup-completion"}
+    Then response "exitCode" equals 0
+    And response "experiments" equals [{"id":"pickup-reminder","title":"Send a pickup reminder","state":"retired","hypothesis":"Reminders improve pickup completion","review":"Compare completed pickups","evidence":{"status":"inconclusive","source":"decisions/pickup-reminder.md","limitations":"Too few customers received the reminder"}},{"id":"pickup-window","title":"Offer a later pickup window","state":"established","hypothesis":"A later window improves pickup completion","review":"Compare pickup windows","evidence":{"status":"supported","source":"decisions/pickup-window.md"}}]

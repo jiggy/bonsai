@@ -38,7 +38,7 @@ EXIT CODES
   1    gate rejection or runtime failure
   2    incomplete gate, invalid input, or usage error
   3    permission denied
-  4    file, component, or commitment not found
+  4    file, component, commitment, or objective not found
   130  interrupted by SIGINT
   143  stopped by SIGTERM
 
@@ -93,7 +93,7 @@ EXIT CODES
   1    gate rejection or runtime failure
   2    incomplete gate, invalid input, or usage error
   3    permission denied
-  4    file, component, or commitment not found
+  4    file, component, commitment, or objective not found
   130  interrupted by SIGINT
   143  stopped by SIGTERM
 
@@ -109,16 +109,17 @@ Docs: https://github.com/jiggy/bonsai/blob/main/docs/cli.md#check
 ## explain
 
 ```text
-Show why a file or component is retained
+Explain retained code or review past experiments
 
 USAGE
   bonsai explain <file-or-component> [flags]
+  bonsai explain objective <id> [flags]
 
-Inspects ancestry and relationships without running handlers. Shows paths to product commitments and jobs when intent is configured. Use - to read one target per line from stdin.
+Inspects ancestry and relationships without running handlers. Shows paths to product commitments and jobs when intent is configured. Use - to read one file or component target per line from stdin. Explain an objective to read established and retired experiment findings from the effective intent.
 
 EXAMPLES
   $ bonsai explain src/checkout.ts --root examples/checkout
-  $ bonsai explain 'src/checkout.ts#placeOrder' --root examples/checkout --json
+  $ bonsai explain objective pickup-completion --json
   $ printf 'src/checkout.ts\n' | bonsai explain - --root examples/checkout --plain
 
 OPTIONS
@@ -147,7 +148,7 @@ EXIT CODES
   1    gate rejection or runtime failure
   2    incomplete gate, invalid input, or usage error
   3    permission denied
-  4    file, component, or commitment not found
+  4    file, component, commitment, or objective not found
   130  interrupted by SIGINT
   143  stopped by SIGTERM
 
@@ -201,7 +202,7 @@ EXIT CODES
   1    gate rejection or runtime failure
   2    incomplete gate, invalid input, or usage error
   3    permission denied
-  4    file, component, or commitment not found
+  4    file, component, commitment, or objective not found
   130  interrupted by SIGINT
   143  stopped by SIGTERM
 
@@ -252,7 +253,7 @@ EXIT CODES
   1    gate rejection or runtime failure
   2    incomplete gate, invalid input, or usage error
   3    permission denied
-  4    file, component, or commitment not found
+  4    file, component, commitment, or objective not found
   130  interrupted by SIGINT
   143  stopped by SIGTERM
 
@@ -298,7 +299,7 @@ EXIT CODES
   1    gate rejection or runtime failure
   2    incomplete gate, invalid input, or usage error
   3    permission denied
-  4    file, component, or commitment not found
+  4    file, component, commitment, or objective not found
   130  interrupted by SIGINT
   143  stopped by SIGTERM
 
@@ -341,7 +342,7 @@ EXIT CODES
   1    gate rejection or runtime failure
   2    incomplete gate, invalid input, or usage error
   3    permission denied
-  4    file, component, or commitment not found
+  4    file, component, commitment, or objective not found
   130  interrupted by SIGINT
   143  stopped by SIGTERM
 
@@ -382,7 +383,7 @@ EXIT CODES
   1    gate rejection or runtime failure
   2    incomplete gate, invalid input, or usage error
   3    permission denied
-  4    file, component, or commitment not found
+  4    file, component, commitment, or objective not found
   130  interrupted by SIGINT
   143  stopped by SIGTERM
 

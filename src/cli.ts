@@ -418,7 +418,11 @@ async function main(): Promise<void> {
     if (
       command === 'help' &&
       operands.length > 1 &&
-      !(operands.length === 2 && operands[0] === 'config' && operands[1] === 'show')
+      !(
+        operands.length === 2 &&
+        ((operands[0] === 'config' && operands[1] === 'show') ||
+          (operands[0] === 'explain' && operands[1] === 'objective'))
+      )
     )
       throw new CliError('Help accepts one command', 'USAGE', 'bonsai help check')
     const target = helpTarget as CommandName | undefined
@@ -560,7 +564,10 @@ async function main(): Promise<void> {
     )
   if (
     ((command === 'check' || command === 'init') && operands.length) ||
-    ((command === 'explain' || command === 'impact') && (operands.length !== 1 || !operands[0])) ||
+    (command === 'explain' &&
+      operands.length !== 1 &&
+      !(operands.length === 2 && operands[0] === 'objective' && operands[1]?.trim())) ||
+    (command === 'impact' && (operands.length !== 1 || !operands[0])) ||
     (command === 'config' && (operands.length !== 1 || operands[0] !== 'show'))
   )
     throw new CliError(`Invalid arguments for ${command}`, 'USAGE', `bonsai help ${command}`)
@@ -799,6 +806,59 @@ async function main(): Promise<void> {
         : intentBaseSha
           ? loadConfig(root, configFile, await readBaseBlob('bonsai.json'))
           : loadConfig(temporary ?? root)
+  if (command === 'explain' && operands.length === 2) {
+    const { objectiveHistory } = await import('./intent.ts')
+    const id = operands[1]!
+    const result = objectiveHistory(config.intent, id)
+    if (!result)
+      throw new CliError(
+        `Objective not found · ${id}`,
+        'NOT_FOUND',
+        invocation(['config', 'show', '--json']),
+        4,
+      )
+    const { objective, experiments } = result
+    const shown = limit ? experiments.slice(0, limit) : experiments
+    await emit(
+      result,
+      [
+        ['objective', objective.id, objective.outcome, objective.metric],
+        ...experiments.map(({ id, state, title, hypothesis, review, evidence }) => [
+          'experiment',
+          id,
+          state,
+          title,
+          hypothesis,
+          review,
+          evidence?.status ?? '',
+          evidence?.source ?? '',
+          evidence?.limitations ?? '',
+        ]),
+      ].map((row) => row.map((field) => JSON.stringify(field).slice(1, -1)).join('\t')),
+      [
+        { text: `Objective ${objective.id} · ${objective.outcome}`, role: 'heading' },
+        { text: `  Metric definition · ${objective.metric}`, role: 'detail' },
+        '',
+        { text: 'Past experiments', role: 'heading' },
+        ...shown.flatMap<HumanLine>(({ id, state, title, hypothesis, review, evidence }) => [
+          `  ${id} · ${state} · ${title}`,
+          { text: `    Hypothesis · ${hypothesis}`, role: 'detail' },
+          { text: `    Review · ${review}`, role: 'detail' },
+          evidence
+            ? { text: `    Evidence ${evidence.status} · ${evidence.source}`, role: 'detail' }
+            : { text: '    No finding recorded', role: 'detail' },
+          ...(evidence?.limitations
+            ? [{ text: `    Evidence limits · ${evidence.limitations}`, role: 'detail' as const }]
+            : []),
+        ]),
+        ...(experiments.length ? [] : ['  No established or retired experiments recorded']),
+        ...(shown.length < experiments.length
+          ? [`  Showing ${shown.length} of ${experiments.length}. Use --limit 0 to show all`]
+          : []),
+      ],
+    )
+    return
+  }
   if (config.bindings.endsWith('.py') && text('engine') !== undefined)
     throw new CliError(
       '--engine rust selects the TypeScript checker and cannot analyze Python bindings',

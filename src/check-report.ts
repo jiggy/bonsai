@@ -118,6 +118,7 @@ function productReviewLines(assessment: IntentAssessment, options: Options): Hum
       group = [
         line(`  Objective ${objective} · ${outcome}`),
         line(`    Metric definition · ${metric}`, 'detail'),
+        line(`    Next → ${options.invocation(['explain', 'objective', objective])}`, 'command'),
       ]
       groups.set(objective, group)
       sections.push(group)
