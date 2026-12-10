@@ -55,6 +55,7 @@ async function fixture(t: TestContext) {
   await put(root, 'docs/more.md', '# Further documentation\n')
   await put(root, 'src/example.ts', 'export const example = 1\n')
   await put(root, 'skills/bonsai/notes.md', 'Authored companion file.\n')
+  await put(root, 'skills/experience-design/SKILL.md', '---\nname: experience-design\ndescription: Design experiences.\n---\n')
   return root
 }
 
@@ -251,4 +252,18 @@ test('CI exports newly generated files and deletions as an applicable patch', as
     '# Revised guide\n',
   )
   assert.equal(await readFile(join(replica, 'docs/adoption.md'), 'utf8'), '# Revised guide\n')
+})
+
+
+test('standalone experience-design retains current license notices without Bonsai skill or runtime files', async (t) => {
+  const root = await fixture(t)
+  await syncSkills({ root })
+  const output = join(root, 'skills/experience-design/reference')
+  assert.deepEqual((await readdir(output)).sort(), ['LICENSE-ACTION', 'LICENSE.md', 'LICENSES.md', 'PRICING.md'])
+  for (const name of ['LICENSE-ACTION', 'LICENSE.md', 'LICENSES.md', 'PRICING.md'])
+    assert.deepEqual(await readFile(join(output, name)), await readFile(join(root, name)))
+  await put(root, 'PRICING.md', '# New pricing notice\n')
+  await assert.rejects(syncSkills({ root, check: true }), /experience-design\/reference\/PRICING.md/)
+  await syncSkills({ root })
+  assert.deepEqual(await readFile(join(output, 'PRICING.md')), await readFile(join(root, 'PRICING.md')))
 })
