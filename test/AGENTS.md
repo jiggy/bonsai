@@ -17,14 +17,18 @@ supplied files. `createProject` also writes a config and exposes `config` and
 `save` for edits. `terminal.ts` supplies PTY probing, quoting, and ANSI state.
 Keep specialized async, copied-checker, and PTY lifecycle handling local.
 
-`report-browser.test.ts` is an opt-in browser technical test, skipped by the ordinary suite unless `BONSAI_BROWSER_QA=1`, and outside the published package. It generates reports through the actual CLI, verifies that HTML creation does not replay handlers, then opens only the report bytes with Chromium `setContent`. Verify all three OpenRunde faces load from the artifact. Load the isolated pinned Playwright tool through its temporary package context, block HTTP(S) requests, and archive actual screenshots separately from assertion results. Do not claim visual quality without reviewing those captures.
-
-The mobile report browser workflow uses the numbered specification key by
-keyboard and checks selection and focus in the specification inspector.
+`report-browser.test.ts` uses isolated, pinned Playwright with `BONSAI_BROWSER_QA=1`.
+Generate the report through the CLI and check that handlers run once. Open just
+the HTML bytes in Chromium with HTTP(S) blocked. Check the three embedded fonts
+and mobile keyboard selection and focus in the specification inspector. Archive
+screenshots separately and inspect them before making visual claims.
 
 `html-report-timeout.test.ts` dispatches the registered command deadline during actual report delivery, checking first-failure exit status, matching structured diagnostics, and preservation of the prior artifact. Keep its uninstrumented verdict controls, independent named-filesystem-import preload control, and positive dispatch marker; a failed setup or a timeout before evaluation does not establish the delivery regression.
 
-`html-report-cli.test.ts` covers default and explicit destinations, `--no-report`, unchanged JSON and quiet streams, single handler execution, and effective maintained-scope protection. Metadata and wrapped conflict diagnostics remain in the CLI metadata and presentation tests.
+Use the HTML CLI, metadata, model, renderer, and client tests for delivery,
+input protection, flag completion, fact projection, escaping, and interaction.
+`html-report-facts.ts` owns synthetic reports. `html-report-project.ts` owns
+disposable projects, scenarios, and expected exit codes.
 
 `native/` owns development-only comparison and benchmark tools. Keep their real production dependencies traceable; test classification does not grant ancestry to unrelated production. `native-session-owner.ts` is the maintained child entry for owner-death tests, taking the consuming root, JSON file list, and descriptor destination as arguments. Optional `--ready <path>` arguments signal completed warmup and enable graceful SIGTERM cleanup for reuse probes; ordinary owner-death callers retain their existing behavior. Its real collector/session imports stay visible to the source graph rather than embedded in generated script strings.
 
@@ -45,20 +49,21 @@ including an unimported named default TSX export, a contradictory manifest, and
 an unrelated production import from the browser test.
 Rendered page outcomes require independent browser verification.
 
-Assert outputs, streams, exit codes, and candidate behavior. Check presentation regressions use real PTYs and inspect ANSI foreground/dim state on meaningful text, including wrapped continuations and independently redirected streams. Use isolated fixtures and remove them in cleanup. CLI tests must exercise the executable rather than duplicate its parser.
+Use the real CLI for outputs, streams, exits, and candidate behavior. Use real
+PTYs for semantic foreground and dim states, wrapped continuations, and
+independent stream redirection. Clean up isolated fixtures.
 
 `explanation-human.test.ts` checks static paths, output limits, and amber warnings across wrapped intent findings. Verbose explanations preserve recorded evidence through graduation, while ordinary explanations remain concise. Enforcing explanations retain authored paths, selected observations, and the read-only exit status even when the reviewed plan rejects the scope. `html-report-client.test.ts` checks effective intent, authority and lifecycle findings, and escaping in saved settings.
 
-`intent.test.ts` checks effective policy and complete machine data under human
-limits across Product review, objective lookup, and withdrawal. Verify objective
-grouping and ordering, optional evidence and guardrails, independent executable
-verification, plain compatibility, empty and missing objectives, and wrapped
-amber alerts. Check the contextual withdrawal command, recorded migration,
-live direct dependents versus retired or indirect ones, and other live flag
-declarations. Scope comparisons preserve concrete compiled values and repeated
-occurrences in both profiles and report relative order changes for serial plans.
-
-`intent.test.ts` checks scope fingerprints, isolated and serial order, replacement-plan replay, ongoing obligations, and full retained cost for parallel changes integrated under one ceiling. The disposable checkout links trial, graduation, implementation replacement, withdrawal preview, protected retirement, and pruning while preserving shared behavior. Keep the impact warning amber through wrapped text. `intent-lifecycle.test.ts` checks authored lifecycle validation, UTC review boundaries, dependency findings, and supported bets awaiting a decision. `contract-numbers.test.ts` exercises lossless authored numeric input and expected values, including native Python approval and execution profiles.
+`intent.test.ts` owns the trial-to-pruning checkout and Product review,
+objective lookup, withdrawal, and scope-plan regressions. Preserve complete
+machine evidence under human limits, prior output compatibility, wrapped amber
+findings, live direct dependents and shared flags, recorded migration, and
+continuing obligations. Replay preserves compiled values, repeated occurrences,
+order under both profiles, and full cost under one ceiling. Lifecycle tests
+cover authored states, UTC boundaries, dependencies, and supported bets awaiting
+a decision. `contract-numbers.test.ts` preserves exact authored and observed
+values across approval and execution.
 
 ## Work Guidance
 
@@ -69,10 +74,11 @@ Queued-application drift regression in `evidence-parallel.test.ts` changes a mai
 `github-action.test.ts` exercises the real action entry point against independent Git consumers. Preserve strict base policy and inventory, over-budget growth and pruning, failed or incomplete verification, serial invocation, missing history, actual metrics, and rejection of missing, malformed, or contradictory reports. A malformed UTF-8 policy blob must surface the pinned-base diagnostic without budget outputs. Preserve the enduring and temporary amounts in the enforce-mode summary under one global ceiling. Hosted composite smoke checks live in `.github/workflows/action.yml`. Setup failures do not establish the intended gate behavior.
 `trusted-review.test.ts` checks the reference resolver with a local API stand-in and compares fresh full reports from disposable consumers. Exercise moved subjects, crossed and stale report bindings, and separate integration eligibility and gate rejection. Keep independent signing and live deployment qualification outside the suite.
 
-`skill-references.ts` synchronizes selected canonical documentation into the installable skill, using the inventory collector for source and output enumeration.
-Its fixed source maps identify the maintained sources. Freshness compares regenerated bytes and exact output inventories without generated checksum manifests. Generated pages carry no maintenance notices.
-`skill-references.test.ts` verifies portable references, unchanged examples, drift repair, bounded output ownership, the real CI patch export, and independent Git branch merges without checksum conflicts.
-These tooling regressions grant no product allowance and keep reference generation in the read-only job.
+`skill-references.ts` generates the installable skill from fixed canonical maps
+and inventory enumeration. Check exact regenerated bytes and output inventory
+without extra notices or checksum manifests. The technical tests cover portable
+links, examples, drift repair, exact CI patch export, and independent branch
+merges. Reference generation belongs in the read-only job.
 
 Preserve regression coverage for budget, ancestry, evidence identity, worker deadlines, base policy, and interrupted runs. `verification-policy.test.ts` checks schema and malformed serialized evidence rejection; `fingerprint.test.ts` checks excluded root lockfile presence, content, and removal as evidence inputs.
 
@@ -235,23 +241,25 @@ process.
 
 `identity-cli.test.ts` mutates only a disposable installed-checker copy after actual native analysis to prove identity changes block before handler execution. `native-session-content.test.ts` checks frozen cached-code keys and real fresh-worker fallback after copied checker/SDK changes, with unchanged candidate files. `native-session-ux.test.ts` proves that ordinary, verbose, and machine checks reuse one matching lexical process while retaining fresh source analysis. These probes never modify the installed dependency tree. Report-path overlap tests preserve authored input bytes before any command can run.
 
-`html-report-model.test.ts` covers fact projection and context compatibility.
-`html-report-output.test.ts` covers input protection and atomic delivery.
-`html-report-metadata.test.ts` covers scoped flags and root-aware completion.
-Use renderer and client tests for offline serialization and interaction.
-Browser appearance requires real captures.
-`html-report-facts.ts` arranges synthetic report inputs.
-`html-report-project.ts` owns disposable projects, scenarios, and expected exit codes.
+`python-language.test.ts` owns real Python CLI analysis, evidence, and transport
+in both profiles. Keep supported/dead helper, initialization, encoding, import,
+resolved identity, numeric fidelity, and unsupported-behavior coverage. Verify
+source-only execution against a live stale-bytecode control and require identity
+drift to block before handler execution. Preserve provisional inventory on
+timeouts, isolated and serial state, descendant cleanup, and failure despite
+protocol-looking output. Use trusted interpreter hooks for process and source
+probes. Share driver setup, keep raw controls distinct from CLI verdicts, and
+dispose projects at test or loop scope. Executable Python in a TypeScript-bound
+project stays charged and incomplete regardless of structural policy.
 
-`python-language.test.ts` exercises actual native Python-only CLI checks, read-only analysis/explain, selected handlers and initialization, unsupported name resolution, both state profiles, wrong/forged-looking returned values, lexical payload/comment cost, initialization, lock fingerprints, serialization, source changes, and actual-started timeout cleanup. Include positive lazy standard-library use, inert callback defaults, supported/dead test helpers, and wrong returned values despite protocol-looking stdout or codec mutation. Its bytecode control plants a timestamp-valid stale cache with a different result and proves checks execute measured source. Detailed adapter cases add no product allowance.
-Dispose Python projects at their test or loop scope. Share embedded-driver
-request setup and keep its raw controls separate from real CLI verdicts.
-
-The optional control-depth diagnostic CLI control uses maintained Python stubs; executable .py files in a TypeScript-bound project remain charged and incomplete independently of structural policy. Python regressions reject alternate source encodings and OS mutation oracles before execution, including excluded path presence and absence. Preserve UTF-8 cookies/BOM controls. Reject write-only opens as external state; startup, source-drift, freezing, and live-handler shutdown probes use an explicitly trusted interpreter profile hook rather than granting candidate writes. Cover scalar constants, fully qualified allowlisted calls, dunder import aliases redirecting package context, relative from-list members, and re.compile by resolved identity while keeping builtin reflection and test imports blocked. Python regressions preserve independent field serialization, dotted operating-system restrictions, and stdout forgery with both rejected and never-settling handlers in both verification profiles. Subprocess launchers, escaped callable/driver globals, module metadata mutation, and binding-to-test imports must block before execution. Exercise actual CPython frozen-module loading, pre-execution digest mismatch, unmeasured package-path fallback, eager annotation ancestry, inventory-preserving analysis deadlines, frame traversal, implicit package test imports, and lossless selected-integer transport through the actual CLI. Completed-plan transport must preserve serial application state and descendant cancellation.
-
-Compiler-free Rust deadline/cancellation regressions require full inventory and conservative payload charges for large ordinary/raw/byte/Unicode literals. The native Rust adoption control observes capture/capture/compile/capture through a trusted tool shim, proving immediate context handoff removes duplicate capture while retaining final freshness. Rust lifecycle, read-only explanation, source-drift, and compiler-drift probes use explicit trusted compiler-harness instrumentation rather than granting candidate writes. Unsupported adversarial stdout fixtures exercise the lower transport directly through runEvidence, independently of admission, preserving flushed-frame and blocked-plan assertions in both profiles. Rust capability regressions block std::fs/std::thread aliases and a result-replacement handler before any marker or evidence is produced. Rust integer regressions exercise actual native results through both verification profiles, including rounding attacks, nested aggregates, the safe boundary, and independent unselected fields. Rust transport regressions require an actual flushed stdout forgery to remain rejected and a blocked native plan to remain incomplete in both profiles. Result collection waits for successful native exit and preserves verifier-owned artifact cleanup.
-Use the shared Rust `ready` project for cases with that action. Keep the
-minimal source inventories for compiler-free and stalled-analysis cases.
+Keep Rust compiler-free inventory and payload charges on deadline and
+cancellation. Verify context handoff and final freshness through the trusted
+compiler shim. Use that harness for lifecycle, read-only explanation, and drift
+probes without granting candidate writes. Exercise unsupported transport cases
+through `runEvidence`, requiring actual flushed output and a blocked completion
+in both profiles. Preserve capability rejection before execution, exact selected
+integers, successful native exit before collection, and verifier artifact cleanup.
+Use the shared `ready` project and minimal compiler-free or stalled inventories.
 
 ## Verification
 
@@ -259,7 +267,12 @@ Retention regressions preserve every obligation through cycles, runtime/type
 paths, registry initialization, and test support; graph reuse is confined to a
 single snapshot.
 
-Annotation-only declarations retain eager ancestry without inventing a runtime name binding; a typed builtin name still resolves to its real runtime builtin. Python annotation regressions cover nested builtin and qualified/imported typing expressions in parameter, return, module, and local annotations through both CLI execution profiles. Calls inside annotations, runtime callable escapes, and reflection remain blocking controls. Exception-clause controls cover direct builtin exception types and tuples through both CLI profiles, with bare raise/cause classes and escape blockers, while calls, lists, and non-exception tuple members stay blocked. Name-deletion controls reject explicit deletes and implicit exception-alias cleanup of decoy builtin functions/import aliases before execution, including an excluded-payload eval exploit with a proven live marker. Container-item deletion remains supported. Initializer controls prove eight live builtin-capture variants (self/forward aliases, defaults, annotations, early callbacks, compound rebinding, and cyclic imports) through raw frozen-source execution; all must block admission, with representative real-CLI checks in both profiles. Wildcard controls prove actual alias replacement and excluded-oracle deletion before requiring CLI rejection without mutation. Positive maintained helper read/system/open calls retain identity-based admission, while OS calls remain blocked. Mapping controls cover Counter/defaultdict container and nested selectors, absent keys, unrelated non-JSON fields, and unsafe selected integers.
+Preserve the Python boundary controls for eager annotation ancestry without
+runtime bindings, exception clauses and alias cleanup, safe container deletion,
+initializer capture, wildcard import replacement, and mapping selectors. Keep
+the raw execution controls that prove the fault is live and representative
+real-CLI rejection checks in both profiles. Resolve permitted helper calls by
+identity. Keep reflection, runtime callable escapes, and external writes blocked.
 
 `bun run test` includes the executable product contracts and gives each test file a fresh module/global scope with Bun's `--isolate`; tests remain sequential. This prevents compiler-oracle and worker lifecycle state from being shared across files. It does not extend any product feedback deadline. `bun run test:features` runs the product contracts alone.
 
