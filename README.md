@@ -54,3 +54,26 @@ artifact IDs, digests, captured policy and revision references, the separately
 reconciled Git tree, and the portable-reference audit. The measured transformed
 Bonsai references total 4,159 raw tokens. Where CI omitted a provenance
 field, the original checkpoint still shows it as unknown.
+
+## Final PR #74 tree with maintainer approval
+
+The [alpha.3 check](https://github.com/jiggy/bonsai/actions/runs/48805329726/artifacts/16533227129)
+measured 741,703 tokens for `546d09733e37c86ba1663cabf3b4a282209f7239`. The [PR check](https://github.com/jiggy/bonsai/actions/runs/48817846950/artifacts/16538897652)
+measured 741,095 for GitHub's combined commit `31aee2b1acad4edfb42f3af065f4b7a42d8e46d5` using the same
+maintained scope and active policy. Both passed 337 observations with zero
+unrooted components and rejected on retained size alone. The raw reduction
+is 608 tokens. The gap fell from 717,332 to 716,724.
+
+The [paired CI checks](https://github.com/jiggy/bonsai/actions/runs/48817871824/artifacts/16539962179)
+checked source `3ec84ccbe2dca803bcb279ba11fcb052fa8c1827`, which has the identical Git tree `70be20f9f35aadf0bd803763320f54db59234771`.
+The observed raw result was 741,095 tokens. The result under the isolated draft
+`6b8641cc07da18859af8c22184931311a562d929` was 724,744 cost units at the same numerical ceiling of 24,371.
+Both checks independently completed 337 observations and rejected on size.
+The units represent different accounting rules. The draft comparison establishes
+no sustainable target and grants no integration permission.
+
+The ZIPs contain original CI bytes. `3ec84cc-evidence-index.json` records run and
+artifact IDs, digests, captured policy and revision references, the separately
+reconciled Git tree, and the portable-reference audit. The measured transformed
+Bonsai references total 4,140 raw tokens. Where CI omitted a provenance
+field, the original checkpoint still shows it as unknown.
