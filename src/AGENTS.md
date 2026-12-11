@@ -15,12 +15,13 @@ measurement. Keep raw tokens, role and reason, weight, exact thousandths, and
 the canonical digest for each verified direct copy. Sum charges before rounding
 once for the single active allowance. `retained-inventory-v2` preserves frozen
 v1 aggregates and records per-file eligibility for replay. `weighted-v2`
-requires reviewed exact Markdown paths for mandatory instructions or passive
-content. Require passive bytes and protect known executable, verification, and
-code-owned files. Use the collector's explicit executability fact where it
-classifies all files by scope. Keep undeclared material at full weight. Fingerprint Markdown
-role facts with the bytes for `weighted-v2`. Archive projections use captured
-eligibility, and a v1 aggregate alone cannot establish it.
+requires disjoint exact Markdown paths for governing instructions and passive
+content. A custom governing document requires current classification and passive
+Markdown facts. Protect executable, code-owned, known verification and proof
+inputs before granting a role. Use explicit executability where the collector
+classifies by scope. Keep undeclared files at full weight. Bind the classification
+version and Markdown format facts to the bytes for `weighted-v2`. Archive
+projections use captured eligibility and keep aggregate-only v1 replay intact.
 `history.ts` preserves v1 checkpoints and extracts v2 checkpoints with
 versioned retained measurement, verification and authorization identities.
 Keep observed verdicts, including archive-derived classifications, separate
@@ -29,11 +30,13 @@ configuration. Budget-only replay prices each record's own surface, scope,
 inventory and role evidence. Keep metric, scope, classification, policy and
 verification changes visible. Only carry immutable Git provenance when known.
 The history CLI keeps `--policy` for full-config replay and accepts a separate
-`--budget` file for budget-only replay. A check can identify the pinned
-`bonsai.json` blob it read through `--base` or `--intent-base` with Git replacement disabled. A live candidate checkout
-has no immutable tree identity in this report.
-Change the history measurement identity when lexical accounting changes.
-Compact history cannot supply admission evidence.
+`--budget` file for budget-only replay. Evaluated check JSON records UTC observation
+time and can identify the pinned `bonsai.json` it read with Git replacement
+disabled. Exact main CI supplies the checked-out revision, source tree and
+effective policy locator. Hash the exact saved report bytes. Leave missing
+historical provenance unknown and reject a conflicting explicit revision.
+Version lexical rules and role classification independently and retain readers
+for earlier identities. Compact history carries advisory authority.
 
 The configured TypeScript registry may be outside the maintained paths. Keep it
 in analysis and every fingerprint. Only a declarative registry earns zero file

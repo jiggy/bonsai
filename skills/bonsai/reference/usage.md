@@ -514,9 +514,14 @@ including link-rewritten references, carry their ordinary charge. Instruction
 files and copy chains are ineligible.
 
 `weighted-v2` uses protected exact Markdown paths in `roles.instructions`
-and `roles.content`. Only eligible declared files receive those weights.
-Unclassified files and required verification stay at full weight. Copies
-require eligible declared content and the same direct-byte proof.
+and `roles.content`. Declare a governing document such as `docs/design.md`
+under `instructions` when the project requires maintainers to follow it.
+A governing document with a custom name must meet the passive Markdown
+check. Bonsai requires a Markdown heading, valid UTF-8 text, and no executable
+mode, shebang, raw HTML, or JavaScript URL. Each path belongs to at most one
+role. Executable files, code-owned resources, known verification inputs,
+proof files, and undeclared material stay at full weight. Copies require
+eligible declared content and the same direct-byte proof.
 
 For weighted checks, `decision.retained` remains raw tokens and
 `decision.retainedCost.units` is the weighted total. `decision.allowanceUnit`
@@ -547,10 +552,13 @@ bonsai history baseline.json checkpoint.json --budget proposed-budget.json --jso
 ```
 
 Use `--revision` when the report already has a known association with that full
-Git commit, such as a hosted checkout artifact. The checkpoint stores that
-label, the measured fingerprint, and a digest of the saved report. It also
-records scope and policy identities, raw role totals, copy evidence, observed
-verdict, authorization surface, feedback, and verification completeness.
+Git commit. If the report already records its revision, history uses it and
+rejects a conflicting `--revision`. The checkpoint stores a SHA-256 digest of
+the exact report bytes and carries the measured fingerprint, Git tree, immutable
+policy reference, and UTC observation time when recorded. It also records scope
+and policy identities, lexical and classification versions, raw role totals,
+copy evidence, observed verdict, authorization surface, feedback, and
+verification completeness. Missing provenance in older reports stays unknown.
 Store the actual report separately when deeper investigation may be useful.
 
 Replay uses the supplied checkpoints in order. With `--policy`, full-config

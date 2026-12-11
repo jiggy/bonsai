@@ -240,7 +240,7 @@ async function writeReport(
   checkDeadline()
 }
 
-async function stdin(): Promise<string> {
+async function stdinBytes(): Promise<Buffer> {
   if (process.stdin.isTTY)
     throw new CliError(
       'Standard input needs piped data',
@@ -260,7 +260,7 @@ async function stdin(): Promise<string> {
       chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk))
     const end = () => {
       cleanup()
-      resolveInput(Buffer.concat(chunks).toString('utf8'))
+      resolveInput(Buffer.concat(chunks))
     }
     const error = (cause: Error) => {
       cleanup()
@@ -277,6 +277,8 @@ async function stdin(): Promise<string> {
     else process.stdin.resume()
   })
 }
+
+const stdin = async () => (await stdinBytes()).toString('utf8')
 
 const shellWord = (value: string) =>
   /^[A-Za-z0-9_./:@=-]+$/.test(value) ? value : "'" + value.replaceAll("'", "'\\''") + "'"
@@ -624,7 +626,9 @@ async function main(): Promise<void> {
     let history: ReturnType<typeof retainedHistory>
     try {
       const inputs = await Promise.all(
-        operands.map(async (path) => readCheckpoints(await read(path), revision)),
+        operands.map(async (path) =>
+          readCheckpoints(path === '-' ? await stdinBytes() : readFileSync(path), revision),
+        ),
       )
       const proposed =
         policyPath !== undefined
@@ -667,6 +671,8 @@ async function main(): Promise<void> {
         `  Observed ${actual.status} · ${charged ?? 'unknown'} / ${actual.ceiling} ${unit}`,
         `  Raw inventory · ${actual.retained} tokens`,
       )
+      if (checkpoint.observedAt)
+        lines.push({ text: `  Observed at · ${checkpoint.observedAt}`, role: 'detail' })
       const change = history.changes[index - 1]
       if (change) {
         lines.push(`  Change · ${change.changeKind}`)
@@ -1680,6 +1686,7 @@ async function main(): Promise<void> {
       decision,
       snapshot: candidate,
       timing,
+      observedAt: new Date().toISOString(),
       ...(productReview && { productReview }),
       ...(policyReference && { policyReference }),
     },

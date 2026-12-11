@@ -106,10 +106,15 @@ use the separate TypeScript oracle; it is never a production engine choice.
 CI saves the native regression's actual report as the `bonsai-self-check` artifact,
 including its decision, evidence, inventory, and phase timings. Inspect completion
 and observation counts alongside timings when comparing workflow runs.
+Exact main runs also carry the source tree, immutable policy reference and UTC
+observation time in the archived report and its digest-bound checkpoint.
+[Retained history](retained-history.md)
 
 During stabilization, remediation of the root's size overage is deferred. The
 regressions require complete passing behavior and contract ancestry for every
 retained component; the size overage remains visible in the real gate verdict.
+They reconcile the exit code and overage with the effective allowance unit,
+whether the policy uses raw tokens or reviewed cost units.
 Development comparisons and benchmarks live in `test/native/`, stay measured,
 and inherit ancestry through their actual contracted production subjects.
 

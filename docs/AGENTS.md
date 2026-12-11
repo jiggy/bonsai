@@ -12,9 +12,12 @@ checkpoint replay. Document raw and weighted measurement facts and distinguish
 full-config from budget-only replay. Label observed verdicts independently of
 projected fit.
 `retained-history.md` owns the history operator procedure, the unactivated
-root non-growth review, and the draft weighted proposal. Keep saved
+root non-growth review, frozen weighted-v1 evidence, and the same-tree
+weighted-v2 calibration proposal. Keep saved
 checkpoints with the performance record. Identify archive-derived
-classification and distinguish same-tree accounting from retained reductions.
+classification, missing provenance, units, and changes in lexical or role
+semantics. Distinguish same-tree accounting from retained reductions and keep
+activation subject to independent review.
 Compact checkpoints are advisory. Root transition review uses full reports
 bound to the actual integration tree and protected policy.
 

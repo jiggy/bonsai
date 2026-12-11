@@ -77,9 +77,13 @@ The browser job enables `BONSAI_BROWSER_PREVIEWS=1` only for its fictional consu
 The native platform job also runs `test/cli-base-paths.test.ts` on both macOS architectures. Preserve coverage of physical and symlinked Git roots, worktrees, read-only inspection, invocation-relative policy paths, and rejection of actual subdirectories. Its real native checks use the same selected compiler override as installation regressions.
 
 The dedicated full-root feedback step sets `BONSAI_SELF_CHECK_REPORT` to the runner's temporary directory. The native root regression saves its actual decision, snapshot, and command timings before assertions. Always upload that report as `bonsai-self-check` when available, retaining failures as well as successes for 14 days. This records existing verification, without another full check or changed deadline.
-Project the compact checkpoint from that same report and the checked-out
-revision. Keep the diagnostic artifact available on failed runs and use a
-separate run-and-attempt artifact for an exact main push's release inputs.
+Project the compact checkpoint from the saved CLI report bytes. On an exact
+main push, qualify the clean checkout, tracked inventory, effective policy and
+fingerprint before adding the immutable revision, Git tree and Git policy
+locator. Preserve the UTC observation time and digest the final archived
+bytes. Keep the diagnostic artifact available on failed runs and use a
+separate run-and-attempt artifact for the release inputs. These Git and digest
+facts carry advisory authority in checkout CI.
 
 Root regression jobs also summarize optional `BONSAI_SPEC_TRACE` nested-command timings, including unfinished commands, from the same measured run; diagnostic records carry no evidence authority. CI emits a compact actual root verdict, observation completion, ancestry count, and timing summary from the already-saved self-check report before archiving it. This is measured diagnostic output, not another verification run or a changed feedback deadline.
 
