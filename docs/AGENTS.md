@@ -39,11 +39,12 @@ Explain Bonsai’s product purpose, supported behavior, and limits.
   checkpoint qualification, original publisher artifact contracts, and write-once
   official record recovery from the original attempt and registry time.
 - `retained-history.md` owns replay procedures, the unactivated root non-growth
-  review, frozen weighted-v1 evidence, and the weighted-v2 calibration proposal.
-  Keep checkpoints with the performance record. Label archived classification,
-  missing provenance, units, lexical/role versions, and observed verdict versus
-  projected fit. Separate full-config from budget-only replay, and same-tree
-  pricing from inventory reduction. Independent review owns activation.
+  review, milestone provenance, frozen weighted-v1 evidence, and advisory
+  weighted-v2 calibration. Keep checkpoints in `retained-history.json`. Label
+  missing provenance and replay evidence, archived classification, units, and
+  lexical/role versions. Distinguish observed verdicts from projected fit,
+  full-config from budget-only replay, and same-tree pricing from inventory
+  reduction. Independent review owns activation.
 - `github-action.md` owns Action adoption. `github-trusted-review.md` owns the
   opt-in exact-tree reference, protected image and policy, observational container
   limits, signed publication, durable attempt registration and reconciliation,

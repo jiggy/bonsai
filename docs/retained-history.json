@@ -964,6 +964,54 @@
         "required": 334
       },
       "feedbackMs": 17774.121363000002
+    },
+    {
+      "fingerprint": "c1fd2c7bad5212239ebcf695c7d3264e8abacf0d2e63e69c8affa80de9e0fbcb",
+      "revision": "729f21855c938a5c138d48421dc0f9c8707afed9",
+      "sourceTree": "95553fd02467dec1a57cc879f9de8c241a1202f8",
+      "reportDigest": "3b6472b0af694b470139243c22c5b3dd2c12407a88802066f4f6f30b5a690823",
+      "identity": {
+        "schema": "bonsai-execution-v1",
+        "checker": {
+          "name": "@jigging/bonsai",
+          "version": "0.0.0-alpha.2",
+          "digest": "eb83cb1238fa2878e8d81152093bc4b9353f7880f2a8c6c90beea681ac9c4797"
+        },
+        "runtime": {
+          "name": "bun",
+          "version": "1.4.4",
+          "options": "95cb9b4f84ceff132cc7a875d8c192bf4997016a939ee64141c1fd628c0e8738"
+        },
+        "compiler": {
+          "name": "tsrs",
+          "version": "0.18.0-ts7.1.0-dev.20260929",
+          "digest": "c5311d51abcebda138d241d1ab5b7629a44a18129c3e66316539e008f98bc0d6"
+        }
+      },
+      "actual": {
+        "status": "reject",
+        "surface": 91,
+        "retained": 744388,
+        "ceiling": 24371,
+        "requiredReduction": 720017
+      },
+      "analysisComplete": true,
+      "evidence": {
+        "complete": true,
+        "passed": 337,
+        "required": 337
+      },
+      "verification": {
+        "profile": "isolated-scenarios-v1",
+        "workers": 4,
+        "obligations": "e9ccc4754b136fbc2466a6432f33a9917722c00c4948acc8002131de0a170309",
+        "evidenceSchema": "bonsai-evidence-v2"
+      },
+      "authorization": {
+        "mode": "review",
+        "plan": "2f8f32639d882fdefc5d67a5ee97670d1abc9d77cdea847a88ce7a7ac465a525"
+      },
+      "feedbackMs": 12756.899521
     }
   ]
 }

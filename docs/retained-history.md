@@ -23,6 +23,23 @@ evidence boundary described below.
 New official releases retain the projection as `bonsai-checkpoint.json` with
 its original CI run and attempt recorded in the release notes. [Release records](releases.md)
 
+## Integrated main checkpoint for PR #70
+
+Successful `main` push CI for `729f218` archived `bonsai-self-check.json` and
+`bonsai-checkpoint.json`. The saved record includes the revision's Git tree
+and the SHA-256 of the original report bytes in `reportDigest`. The ZIP SHA-256 is
+`28e2a64ef7df1dab6f41ebc6fecd3fc75d60da5f20a13dbc3e5f1f3117b2a353`.
+GitHub recorded creation at `2026-12-11T10:00:38Z` and expiry at
+`2026-12-25T10:00:36Z`. The check's observation time and immutable policy
+locator are unknown. [CI run, attempt 1](https://github.com/jiggy/bonsai/actions/runs/48759292344/attempts/1) [Root artifact](https://github.com/jiggy/bonsai/actions/runs/48759292344/artifacts/16510455605)
+
+The check rejected solely on size at 744,388 of 24,371 raw tokens across 272
+files. Analysis completed with zero unrooted components, 91 surface pairs, and
+337 of 337 observations passed. `bonsai history docs/retained-history.json`
+shows the observed verdict. Both replay modes report the compact checkpoint as
+unavailable because its inventory and per-file charges are in the expiring
+archive. The three earlier records retain their replay evidence. [Saved checkpoints](retained-history.json)
+
 ## Compare a policy against saved measurements
 
 Use `bonsai history baseline.json candidate.json --policy proposed-bonsai.json`
@@ -216,3 +233,12 @@ bytes in the chosen baseline.
    `bonsai.json`. Review the ceiling and chosen unit explicitly. Retain the
    raw baseline, the weighted target, and the actual release or integration
    verdict for the handoff. A trial fit carries advisory status.
+
+### Observed candidate calibration
+
+The advisory comparison for unmerged PR #71 candidate `a30fca2` measured the
+same Git tree `156ad348798feb56212abf8d9688fd8ba1a58897` twice. Both full checks
+rejected solely on size, at 744,370 of 24,371 tokens under `raw-v1` and 756,334
+of 24,371 cost units under the unapproved `weighted-v2` draft above. Each run
+completed analysis, passed 337 of 337 observations, and recorded 91 surface
+pairs and zero unrooted components. [Paired reports](https://github.com/jiggy/bonsai/actions/runs/48773786000/artifacts/16516149326) [Assurance comparison](https://github.com/jiggy/bonsai/actions/runs/48774254098/artifacts/16518120296)
