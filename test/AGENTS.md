@@ -44,9 +44,9 @@ Check the nested settings in human and plain output as well as JSON.
 Exercise automatic instruction scope, passive font pricing, and fresh
 classification requirements with the real CLI under weighted-v3.
 
-`one-pages.test.ts` checks the native route relationship with the real CLI,
-including an unimported named default TSX export, a contradictory manifest, and
-an unrelated production import from the browser test.
+`one-pages.test.ts` checks an unimported native TSX route with the real CLI and
+explicit measured roots. Keep controls for missing or unmeasured compiler and
+Bun settings, a contradictory manifest, and a test-only production import.
 Rendered page outcomes require independent browser verification.
 
 Use the real CLI for outputs, streams, exits, and candidate behavior. Use real

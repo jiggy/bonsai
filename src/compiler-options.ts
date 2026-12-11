@@ -101,12 +101,13 @@ export function tsxCompilerConfig(
       const stat = lstatSync(bunfig, { throwIfNoEntry: false })
       if (
         stat &&
-        (!stat.isFile() ||
+        (!maintained.includes(relative(root, bunfig).replaceAll('\\', '/')) ||
+          !stat.isFile() ||
           realpathSync(bunfig) !== bunfig ||
           !/^[ \t\r\n]*env[ \t]*=[ \t]*false[ \t\r\n]*$/.test(readFileSync(bunfig, 'utf8')))
       )
         return unsupported(
-          `TSX analysis needs default Bun settings. Remove ${bunfig} from the check context`,
+          `TSX analysis requires default Bun settings or a maintained bunfig.toml containing only env = false. Check ${bunfig}`,
         )
     }
   }

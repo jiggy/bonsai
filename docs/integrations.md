@@ -201,7 +201,9 @@ build. [One build](https://onestack.dev/docs/one-build)
 For the supported TSX slice, use one maintained standalone `tsconfig.json` with
 `react-jsx`, ESNext target and module, Bundler resolution,
 `allowImportingTsExtensions`, and `~/*` mapped to `./*`. Keep the TypeScript action
-registry separate from the TSX files. JSX inside functions supports named and
+registry separate from the TSX files. Bonsai checks its explicit maintained
+script roots with the resolved compiler options. Keep any `bunfig.toml` in that
+inventory and limit it to `env = false`. JSX inside functions supports named and
 member tags and follows the values in spread attributes. A top-level
 destructuring declaration is one retained component. Compiler or runtime
 setting conflicts leave source analysis incomplete.

@@ -110,7 +110,7 @@ compiler options with `noEmit` for the static program. Inventory supplies the
 explicit roots, including maintained files omitted by config discovery. Preserve
 native config, library, and program diagnostics. The SDK uses the configuration
 directory for relative options. Alias imports must resolve within that measured
-scope, and runtime alias targets must agree with Bun. Accept a regular
+scope, and runtime alias targets must agree with Bun. Accept a maintained regular
 `bunfig.toml` containing only `env = false`. Conflicting configs, executable
 Bun settings, resolution overrides, unsupported compiler options, and missing
 facts leave analysis incomplete.

@@ -26,16 +26,25 @@ test('a reviewed One page connects an action to the maintained TSX export', (t) 
   }
   const project = createProject({
     'package.json': '{"type":"module"}',
+    'bunfig.toml': 'env = false\n',
     'tsconfig.json': JSON.stringify({
+      include: ['routes'],
+      typeAcquisition: { enable: true },
       compilerOptions: {
         target: 'ESNext',
         module: 'ESNext',
         moduleResolution: 'Bundler',
         jsx: 'react-jsx',
         allowImportingTsExtensions: true,
+        lib: ['dom', 'esnext'],
+        types: ['bun'],
+        esModuleInterop: true,
+        allowArbitraryExtensions: true,
+        strictFunctionTypes: false,
         paths: { '~/*': ['./*'] },
       },
     }),
+    'node_modules/@types/bun/index.d.ts': 'export {}',
     'node_modules/react/package.json':
       '{"name":"react","exports":{"./jsx-runtime":"./jsx-runtime.d.ts"}}',
     'node_modules/react/jsx-runtime.d.ts': 'export namespace JSX { interface Element {} }',
@@ -111,6 +120,13 @@ test('a reviewed One page connects an action to the maintained TSX export', (t) 
   )
 
   writeFileSync(join(project.root, buildInfo), JSON.stringify(manifest))
+  project.config.maintained = project.config.maintained.filter((path) => path !== 'bunfig.toml')
+  project.save()
+  const unmeasuredBunfig = check()
+  assert.equal(unmeasuredBunfig.status, 2, unmeasuredBunfig.decision.violations.join('\n'))
+  assert.ok(unmeasuredBunfig.snapshot.source.problems.some((problem) => problem.includes('bunfig')))
+
+  project.config.maintained.push('bunfig.toml')
   project.config.maintained = project.config.maintained.filter((path) => path !== 'tsconfig.json')
   project.save()
   const missingConfig = check()
