@@ -155,13 +155,6 @@ export async function createTsrsProgram(
   const app = config && 'file' in config ? dirname(config.file) : undefined
   const appPrefix = app ? canonical(app) + sep : undefined
   const compilerDirectory = app ?? cwd
-  const host = { ...ts.sys, getCurrentDirectory: () => compilerDirectory }
-  const options = {
-    ...sourceCompilerOptions,
-    // TypeScript 7 defaults differ. Preserve this collector's automatic TS5 roots.
-    types: ts.getAutomaticTypeDirectiveNames(sourceCompilerOptions, host),
-    typeRoots: ts.getEffectiveTypeRoots(sourceCompilerOptions, host),
-  }
   const api = new API({
     // The pinned program-options protocol does not carry pathsBasePath.
     cwd: compilerDirectory,
@@ -233,7 +226,7 @@ export async function createTsrsProgram(
     await client.connect()
     retainServer()
     if (signal?.aborted) throw new Error('Rust analysis interrupted')
-    let compilerOptions = options as unknown as NativeCompilerOptions
+    let compilerOptions: NativeCompilerOptions | undefined
     const configProblems: string[] = []
     if (config && 'problem' in config) configProblems.push(config.problem)
     else if (config) {
@@ -241,7 +234,6 @@ export async function createTsrsProgram(
       const parsed = await api.parseJsonConfigFileContent(config.json, {
         configFileName: config.file,
       })
-      const selected = new Set(parsed.fileNames.map(canonical))
       configProblems.push(...parsed.errors.map(({ text }) => `${location}: ${text}`))
       if (
         parsed.options.jsx !== JsxEmit.ReactJSX ||
@@ -254,12 +246,19 @@ export async function createTsrsProgram(
         configProblems.push(
           `Rust checker unsupported: ${location} requires react-jsx, ESNext target and module, Bundler resolution, and allowImportingTsExtensions`,
         )
-      for (const name of names)
-        if (appPrefix && canonical(name).startsWith(appPrefix) && !selected.has(canonical(name)))
-          configProblems.push(
-            `Rust checker unsupported: ${location} does not select ${relative(root, name)}`,
-          )
-      if (!configProblems.length) compilerOptions = { ...compilerOptions, ...parsed.options }
+      // The program uses Bonsai's explicit roots and the parsed configuration's
+      // options. Config file discovery and editor type acquisition are separate.
+      // The checker never emits, which tsrs requires for TypeScript extensions.
+      if (!configProblems.length) compilerOptions = { ...parsed.options, noEmit: true }
+    }
+    if (!compilerOptions) {
+      const host = { ...ts.sys, getCurrentDirectory: () => compilerDirectory }
+      compilerOptions = {
+        ...sourceCompilerOptions,
+        // TypeScript 7 defaults differ. Preserve automatic TS5 roots in default mode.
+        types: ts.getAutomaticTypeDirectiveNames(sourceCompilerOptions, host),
+        typeRoots: ts.getEffectiveTypeRoots(sourceCompilerOptions, host),
+      } as unknown as NativeCompilerOptions
     }
     const nativeProgram = await api.createProgram(names, compilerOptions)
     const checker = nativeProgram.getProject().checker

@@ -29,6 +29,29 @@ function hasAmbiguousConfigKeys(node: ts.Node): boolean {
   return ts.forEachChild(node, hasAmbiguousConfigKeys) ?? false
 }
 
+function supportedTsxOption([key, value]: [string, unknown]): boolean {
+  switch (key) {
+    case 'noEmit':
+    case 'strict':
+    case 'skipLibCheck':
+    case 'allowArbitraryExtensions':
+    case 'esModuleInterop':
+      return value === true
+    case 'strictFunctionTypes':
+      return value === false
+    case 'lib':
+      return (
+        Array.isArray(value) && value.length === 2 && value[0] === 'dom' && value[1] === 'esnext'
+      )
+    case 'types':
+      return Array.isArray(value) && value.length === 1 && value[0] === 'bun'
+    default:
+      return ['jsx', 'target', 'module', 'moduleResolution', 'allowImportingTsExtensions'].includes(
+        key,
+      )
+  }
+}
+
 /** Prove one config for the explicit TSX program before handing its contents to tsrs. */
 export function tsxCompilerConfig(
   root: string,
@@ -74,9 +97,16 @@ export function tsxCompilerConfig(
   for (const start of [root, cwd, process.cwd(), ...directories]) {
     for (let directory = start; !checked.has(directory); directory = dirname(directory)) {
       checked.add(directory)
-      if (lstatSync(resolve(directory, 'bunfig.toml'), { throwIfNoEntry: false }))
+      const bunfig = resolve(directory, 'bunfig.toml')
+      const stat = lstatSync(bunfig, { throwIfNoEntry: false })
+      if (
+        stat &&
+        (!stat.isFile() ||
+          realpathSync(bunfig) !== bunfig ||
+          !/^[ \t\r\n]*env[ \t]*=[ \t]*false[ \t\r\n]*$/.test(readFileSync(bunfig, 'utf8')))
+      )
         return unsupported(
-          `TSX analysis needs default Bun settings. Remove ${resolve(directory, 'bunfig.toml')} from the check context`,
+          `TSX analysis needs default Bun settings. Remove ${bunfig} from the check context`,
         )
     }
   }
@@ -91,8 +121,12 @@ export function tsxCompilerConfig(
     !object(json) ||
     !object(json.compilerOptions) ||
     Object.keys(json).some(
-      (key) => !['compilerOptions', 'files', 'include', 'exclude'].includes(key),
-    )
+      (key) => !['compilerOptions', 'files', 'include', 'exclude', 'typeAcquisition'].includes(key),
+    ) ||
+    (json.typeAcquisition !== undefined &&
+      (!object(json.typeAcquisition) ||
+        Object.keys(json.typeAcquisition).length !== 1 ||
+        typeof json.typeAcquisition.enable !== 'boolean'))
   )
     return unsupported(
       `Unsupported TSX configuration in ${location}. Use a standalone tsconfig.json`,
@@ -107,13 +141,7 @@ export function tsxCompilerConfig(
     !Array.isArray(paths['~/*']) ||
     paths['~/*'].length !== 1 ||
     paths['~/*'][0] !== './*' ||
-    Object.entries(options).some(([key, value]) =>
-      ['noEmit', 'strict', 'skipLibCheck'].includes(key)
-        ? value !== true
-        : !['jsx', 'target', 'module', 'moduleResolution', 'allowImportingTsExtensions'].includes(
-            key,
-          ),
-    )
+    !Object.entries(options).every(supportedTsxOption)
   )
     return unsupported(
       `Unsupported compiler options in ${location}. Use react-jsx, ESNext, Bundler, and ~/* mapped to ./*`,

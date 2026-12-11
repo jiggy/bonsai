@@ -102,12 +102,18 @@ Keep project orchestration independent of eager compiler and Gherkin imports. St
 Maintained `.tsx` files activate the native collector's bounded standalone mode.
 Require one regular, measured, nearest `tsconfig.json` with `react-jsx`, ESNext
 target and module, Bundler resolution, `allowImportingTsExtensions`, and
-`"~/*": ["./*"]`. Pinned tsrs parses that file's captured JSON and resolves its
-wildcard and package subpaths. Keep inventory as the program's explicit roots.
-The SDK uses the configuration directory for relative options. Alias imports
-must resolve within that measured scope, and runtime alias targets must agree
-with Bun. Conflicting configs, Bun overrides, unsupported compiler options and
-missing facts leave analysis incomplete.
+`"~/*": ["./*"]`. Also admit the native `lib: ["dom", "esnext"]`, `types: ["bun"]`,
+`allowArbitraryExtensions: true`, `esModuleInterop: true`, and
+`strictFunctionTypes: false` options, and a top-level `typeAcquisition` object
+with only a boolean `enable`. Pinned tsrs parses the measured JSON and uses its
+compiler options with `noEmit` for the static program. Inventory supplies the
+explicit roots, including maintained files omitted by config discovery. Preserve
+native config, library, and program diagnostics. The SDK uses the configuration
+directory for relative options. Alias imports must resolve within that measured
+scope, and runtime alias targets must agree with Bun. Accept a regular
+`bunfig.toml` containing only `env = false`. Conflicting configs, executable
+Bun settings, resolution overrides, unsupported compiler options, and missing
+facts leave analysis incomplete.
 
 Collect TSX modules with the ordinary `file#name` declarations, explicit JSX
 references and separate structural and runtime edges. Support simple tag names
