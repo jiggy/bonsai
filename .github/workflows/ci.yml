@@ -424,8 +424,10 @@ jobs:
             if (path && await Bun.file(path).exists()) {
               const report = await Bun.file(path).json();
               const snapshot = report.snapshot;
+              const { retainedMeasurement, ...decision } = report.decision;
               console.log(JSON.stringify({
-                decision: report.decision ?? null,
+                decision,
+                retainedModel: retainedMeasurement?.model ?? null,
                 observations: snapshot?.contracts?.checks?.length ?? null,
                 passed: snapshot?.evidence?.checks?.filter(c => c.status === "passed").length ?? null,
                 complete: snapshot?.evidence?.complete ?? null,

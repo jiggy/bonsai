@@ -98,6 +98,8 @@ CI archives the root nested-command trace and the `BONSAI_SPEC_CASES` fixture la
 CI and the reusable action pin Bun 1.4.4, which fixes Linux cgroup resource-limit
 handling and ARM64 startup issues. Keep the reference runner, saved feedback
 policy, inventory and obligations fixed when validating runtime upgrades.
+The separate Action development measurement also installs the pinned Rust
+components and bounds the native compiler thread pool with `RAYON_NUM_THREADS=1`.
 
 After a failed Action/root regression, a bounded diagnostic-only run may use a temporary 60-second policy outside maintained inventory to observe the complete workload. Preserve the failure under the saved deadline. Label and archive the diagnostic separately. Its verdict carries no acceptance authority, and the actual self-check report remains authoritative. No checked-in policy or inventory changes for this profile.
 
