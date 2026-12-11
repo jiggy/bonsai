@@ -274,3 +274,10 @@ passes at 697,525 of 703,000 units. The measured trees differ only in the
 root configuration. Both complete checkout and archive jobs passed.
 [See the separate policy proposal](root-weighted-policy-proposal.md#exact-hosted-candidate-results)
 and [the incomplete pinned-base x64 measurements](compact-root-action-measurements.json).
+
+### Page-analysis scope comparison
+
+The [reconciled source preview](compact-page-preview.md) measures the same
+compact tree with the independently verified page collector added. It
+preserves the known integration edits and explains the budget gap without
+claiming a verified combined gate.

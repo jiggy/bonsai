@@ -1,0 +1,28 @@
+{
+  "head": "5be02b23b90db5d97ce117dc3eb3a7d51a6775c3",
+  "tree": "25129f59ead4aa9b1164833c31b3b457ee37bec2",
+  "compact": "f6ee960ce03474234bee0f54ed62cb1179b1b2e4",
+  "pageDraft": "33096a1adbd9279347a0abb933bea3ed178db96e",
+  "docConflicts": [
+    "docs/AGENTS.md",
+    "src/AGENTS.md",
+    "test/AGENTS.md"
+  ],
+  "method": "Raw source files are remeasured under the same retained inventory rules. The two recorded root reports provide unchanged entry and resource facts, while the v3 evaluator freshly validates draft role formats. The proposed tree combines the two independently hosted lineages and resolves its three governing documentation overlaps. It has no recorded execution, finalized scope approval or gate verdict.",
+  "combined": {
+    "files": 275,
+    "rawTokens": 718705,
+    "weightedUnits": 697359,
+    "scope": "37a039fa7d0c619141f606d6e4a07ecf25199ccad8c847a20ab92324bb03fe7d"
+  },
+  "pageSupport": {
+    "files": 284,
+    "rawTokens": 737950,
+    "weightedUnits": 716802,
+    "scope": "37a039fa7d0c619141f606d6e4a07ecf25199ccad8c847a20ab92324bb03fe7d"
+  },
+  "delta": {
+    "raw": 19245,
+    "weighted": 19443
+  }
+}
