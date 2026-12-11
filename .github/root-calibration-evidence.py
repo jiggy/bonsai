@@ -163,10 +163,13 @@ def reconcile():
         assert sum(x["rawTokens"] for x in files) == measurement["rawTokens"]
         assert sum(x["chargedThousandths"] for x in files) == measurement["chargedThousandths"]
         assert sum(x["rawTokens"] for x in files if "canonical" in x) == measurement["derivedTokens"]
-        assert (measurement["chargedThousandths"] + 999) // 1000 == measurement["units"] == decision["retained"]
-        assert decision["requiredReduction"] == max(0, decision["retained"] - decision["ceiling"])
+        assert decision["retained"] == measurement["rawTokens"]
+        assert (measurement["chargedThousandths"] + 999) // 1000 == measurement["units"]
+        gate_charge = (decision.get("retainedCost") or {}).get("units", decision["retained"])
+        assert gate_charge == measurement["units"]
+        assert decision["requiredReduction"] == max(0, gate_charge - decision["ceiling"])
         assert len(decision["violations"]) == int(decision["status"] == "reject")
-        assert all(x.startswith("Retained size exceeds ceiling by ") for x in decision["violations"])
+        assert all(x.startswith(("Retained size exceeds ceiling by ", "Retained cost exceeds ceiling by ")) for x in decision["violations"])
         attribution = {}
         for file in files:
             grouping = attribution.setdefault(file["reason"], {"files": 0, "rawTokens": 0, "chargedThousandths": 0})
@@ -222,13 +225,22 @@ def reconcile():
     assert runs["raw"]["decision"]["surface"] == runs["weighted"]["decision"]["surface"]
     assert runs["raw"]["decision"]["ceiling"] == runs["weighted"]["decision"]["ceiling"]
 
+    weighted_checkpoint = load("weighted-checkpoint.json")["checkpoints"][0]
+    assert weighted_checkpoint["revision"] == CANDIDATE
+    assert weighted_checkpoint["reportDigest"] == runs["weighted"]["reportSha256"]
     for replay in ("budget-only", "full-config"):
         archive = load(f"archive-replay-{replay}.json")
         assert archive["authority"] == "advisory" and archive["comparison"]["mode"] == replay
-        actual = archive["checkpoints"][0]["actual"]
+        checkpoint = archive["checkpoints"][0]
+        assert checkpoint["revision"] == CANDIDATE
+        assert checkpoint["reportDigest"] == runs["raw"]["reportSha256"]
+        assert checkpoint["verification"] == weighted_checkpoint["verification"]
+        assert checkpoint["authorization"] == weighted_checkpoint["authorization"]
+        actual = checkpoint["actual"]
         assert all(actual[key] == runs["raw"]["decision"][key] for key in ("status", "retained", "ceiling", "surface", "requiredReduction"))
         projected = archive["comparison"]["records"][0]
-        for projected_key, observed_key in (("retained", "retained"), ("surface", "surface"), ("allowance", "ceiling"), ("overage", "requiredReduction")):
+        assert projected["retained"] == runs["weighted"]["measurement"]["units"]
+        for projected_key, observed_key in (("surface", "surface"), ("allowance", "ceiling"), ("overage", "requiredReduction")):
             assert projected[projected_key] == runs["weighted"]["decision"][observed_key]
         assert projected["derivedTokens"] == runs["weighted"]["measurement"]["derivedTokens"]
     write("comparison.json", {"provenance": manifest, "runs": runs})
