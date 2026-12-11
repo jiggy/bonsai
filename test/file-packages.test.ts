@@ -1,8 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { readFileSync, rmSync, existsSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { write as writeFixture } from '../features/support/project.ts'
 import { runActionPlan } from '../src/action-process.ts'
 import { collectRustSource } from '../src/collector.ts'
 import { collectEvidence } from '../src/evidence.ts'
@@ -15,19 +16,15 @@ import { fingerprint, inventory } from '../src/inventory.ts'
 import type { Config } from '../src/model.ts'
 import { snapshot } from '../src/project.ts'
 import { measureSource } from '../src/source.ts'
+import { createFixture } from './project.ts'
 
 test('a copied file package retains authored ancestry and requires fresh installed closure bytes', async () => {
-  mkdirSync(resolve('work'), { recursive: true })
-  const root = mkdtempSync(resolve('work/file-packages-'))
+  const { root, dispose } = createFixture({}, 'file-packages-', resolve('work'))
   const leaf = 'vendor/labels/leaf.ts'
   const copy = 'node_modules/labels/leaf.ts'
   const entry = 'node_modules/labels/index.ts'
   const marker = join(root, 'registry-loaded')
-  const write = (file: string, text: string) => {
-    const path = join(root, file)
-    mkdirSync(dirname(path), { recursive: true })
-    writeFileSync(path, text)
-  }
+  const write = (file: string, text: string) => writeFixture(root, file, text)
   const read = (file: string) => readFileSync(join(root, file), 'utf8')
   const bun = (...args: string[]) => {
     const result = spawnSync(process.execPath, args, {
@@ -182,12 +179,7 @@ test('a copied file package retains authored ancestry and requires fresh install
 
     // Archive contents may have a parent installation, which must not stand in for the base.
     const historical = join(root, 'archive')
-    mkdirSync(historical)
-    for (const file of [...maintained, 'bun.lock']) {
-      const path = join(historical, file)
-      mkdirSync(dirname(path), { recursive: true })
-      writeFileSync(path, read(file))
-    }
+    for (const file of [...maintained, 'bun.lock']) writeFixture(historical, file, read(file))
     const base = await snapshot(historical, config, false, undefined, undefined, {
       historical: true,
     })
@@ -198,6 +190,6 @@ test('a copied file package retains authored ancestry and requires fresh install
     )
     assert.equal(existsSync(marker), false)
   } finally {
-    rmSync(root, { recursive: true, force: true })
+    dispose()
   }
 })
