@@ -203,12 +203,12 @@ test('the authored ancestry example detects production retained through a unit t
 })
 
 test('the authored obligation example detects duplicate handler execution', async () => {
-  const call = 'const response = request.journey'
+  const call = 'const response = await actions[action]!(input)'
   await detectsFault(
     { examples: 5 },
     'src/worker.ts',
     call,
-    `await actions[action]!(input)\n              ${call}`,
+    `await actions[action]!(input)\n            ${call}`,
     'invocationCount',
   )
 })
