@@ -394,3 +394,17 @@ The [corrected test candidate's report and checkpoint](976a1e9-root-ci.zip)
 verify 337 observations without unrooted production in 19.05 seconds. The
 governing raw verdict rejects at 741,097 tokens against 24,371, down 606
 from alpha.3 and 354 from the PR #74 candidate.
+
+### x64 Action after shared URL analysis
+
+Candidate `7f7e5d9` shares global URL symbol classification between subprocess
+and resource checks. The change removes 175 measured tokens. The exact x64
+Action records 740,922 retained tokens and an incomplete result at the
+20-second feedback limit. Frozen-source analysis experiments showed a median
+55 ms difference across the native worker with equal source facts. The hosted
+Action demonstrates the remaining feedback issue. [Action report](7f7e5d9-root-action.zip) · [Run record](7f7e5d9-action-review.json)
+
+A [separate diagnostic run](https://github.com/jiggy/bonsai/commit/263871752bdac15d7af4f5e4c6a9d2c008c86040)
+uses the same candidate and a temporary 60-second policy outside the measured
+checkout to record nested command timings. Its result has diagnostic authority.
+The saved Action report remains the result under the governing limit.
