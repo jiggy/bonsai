@@ -36,8 +36,8 @@ Explain Bonsai’s product purpose, supported behavior, and limits.
   contribution terms, and verified archive operation. Keep ordinary npm setup
   in the README.
 - `releases.md` owns Changesets, release PRs, npm Trusted Publishing, archive and
-  checkpoint qualification, and write-once official record recovery from the
-  original attempt and registry time.
+  checkpoint qualification, original publisher artifact contracts, and write-once
+  official record recovery from the original attempt and registry time.
 - `retained-history.md` owns replay procedures, the unactivated root non-growth
   review, frozen weighted-v1 evidence, and the weighted-v2 calibration proposal.
   Keep checkpoints with the performance record. Label archived classification,
@@ -47,7 +47,8 @@ Explain Bonsai’s product purpose, supported behavior, and limits.
 - `github-action.md` owns Action adoption. `github-trusted-review.md` owns the
   opt-in exact-tree reference, protected image and policy, observational container
   limits, signed publication, durable attempt registration and reconciliation,
-  and deployment qualification gaps.
+  and deployment qualification gaps, including fresh attempts after submitting
+  a check on the same candidate SHA.
 
 ## Local Contracts
 

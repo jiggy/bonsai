@@ -47,14 +47,36 @@ An already published version is skipped. A newer main push takes precedence
 over an older queued release. A run that only validated a later formatting
 commit needs CI on that exact pushed commit before publication.
 
-CI retains the full root report and its compact history projection in a
-run-and-attempt artifact for seven days. Before requesting npm OIDC, the
-publisher checks the revision and Git tree, policy reference, observation
-time, full-report SHA-256, and recorded observation completion. The publish
-job retains the original CI attempt, immutable artifact IDs, archive
-integrity, and checkpoint digest for seven days before invoking npm. After
-npm confirms the archive digest and its first-publication time, the record job
-checks the qualified checkpoint bytes again and attaches them to the GitHub
+CI retains `bonsai-self-check.json` and `bonsai-checkpoint.json` together for
+seven days as `bonsai-release-checkpoint-<sha>-r<ci-run>-a<ci-attempt>`. The
+tested archive is `bonsai.tgz` in `bonsai-npm-<sha>-r<ci-run>-a<ci-attempt>`.
+Both artifacts come from the same successful main push attempt. Before the
+publish job can request npm OIDC, qualification checks one `bonsai-history-v2`
+document with `authority: "advisory"` and exactly one checkpoint.
+
+| Checkpoint field | Expected value |
+| --- | --- |
+| `revision`, `sourceTree` | The pushed commit and that commit's Git tree SHA, matching the saved root report |
+| `policyReference` | `{ "revision": "<source SHA>", "path": "bonsai.json" }`, matching the saved root report |
+| `observedAt` | The saved report's UTC observation time with millisecond precision, such as `2026-12-11T09:30:00.000Z` |
+| `reportDigest` | SHA-256 of the exact `bonsai-self-check.json` bytes |
+| `fingerprint`, `inventory.policy` | The full report's snapshot fingerprint and retained inventory policy digest |
+| `analysisComplete`, `evidence` | Complete analysis and evidence with equal `passed` and `required` observation counts |
+| `actual.status` | The full report's measured `pass` or `reject` verdict |
+
+The `history --revision` option supplies the checkpoint revision. Save the
+commit, tree, policy reference and observation time with the original root
+report, then preserve them in the checkpoint.
+
+The publish job saves `publication.json` as
+`bonsai-npm-publication-r<publish-run>-a<publish-attempt>` for seven days before
+invoking npm. Its schema is `bonsai-npm-publication-v1`. It records the original
+`publishRun` and `publishAttempt`, `ciRun`, `ciAttempt`, `sourceSha`, immutable
+`archiveId` and `checkpointId`, package `version`, archive `integrity`
+(`sha512-` followed by base64), and `checkpointDigest` (hex SHA-256).
+
+After npm confirms the archive digest and its first-publication time, the record
+job checks the qualified checkpoint bytes again and attaches them to the GitHub
 draft. GitHub must report the matching uploaded asset digest before the draft
 becomes public. The release asset preserves the measured root verdict for
 history. Keep the full report separately when needed for investigation.
@@ -88,16 +110,43 @@ leaves the release unrecorded.
 The workflow publishes prerelease versions to `latest` so the default install
 sees them. GitHub labels those versions as prereleases.
 
-Before enabling this release path on real versions, qualify it in a disposable
-repository. Confirm that wrong revisions, mismatched report digests, missing
-same-attempt artifacts, and an advanced main block publication qualification.
+## Qualify publication and recovery
+
+Use a disposable repository before enabling this path on real versions. For
+normal publication, verify that a wrong revision, tree or policy reference, a
+mismatched report digest or observation time, incomplete observations, missing
+same-attempt artifacts, and an advanced main each prevent upload.
+
+For record-only recovery, let npm accept the exact archive from a qualifying
+attempt and interrupt the publisher before it reports success. Dispatch with
+that publisher run ID and attempt number after `main` advances. Confirm that
+the publish job is skipped and the record uses the original source commit,
+CI attempt, npm integrity, first-publication timestamp and checkpoint bytes.
+A later CI rerun must leave the recovered record bound to the original attempt.
+
+Verify that each of these inputs prevents a GitHub record write:
+
+- A publisher run or attempt that differs from the saved inputs, a manual
+  record-only run used as the original, or an unfinished original job. The
+  original qualification requires one completed automatic main publisher
+  attempt, a successful **Retain the
+  original publication inputs** step, and an executed **Publish the verified
+  archive** step. A skipped upload blocks recovery even when the inputs exist.
+- Missing or expired original inputs, archive or checkpoint, different CI
+  artifact IDs, a different package version, or changed archive, report or
+  checkpoint bytes. Recovery must use the original successful CI attempt and
+  recheck both artifact digests.
+- A missing npm version, a package name or integrity mismatch, or npm's
+  first-publication time one second before the recorded upload step starts or
+  one second after it ends. The time check uses UTC epoch seconds and includes
+  both boundary seconds. The completed publish job's end time applies when the
+  upload step has no completion time. The resulting window must be at most ten
+  minutes.
+
 Interrupt record delivery before asset upload, after upload, and after making
 the release public. Retry with the original inputs and confirm one release ID,
-one asset, and the same npm source, digest, and first-publication time. Alter
-one asset's bytes in a disposable draft and confirm a retry leaves it intact
-and reports the conflict. Check an existing official release created before
-checkpoint attachment and preserve its record and assets byte for byte.
-Exercise record-only recovery after npm accepts the archive but the publisher
-fails to report success. Confirm recovery after main advances, and confirm
-that a missing original receipt, altered artifact bytes, a different attempt,
-or a registry timestamp outside the original step blocks the write.
+one asset, and the same source, digest, and original npm publication time. A
+matching public release completes without a write. Check that a conflicting
+tag, draft record, or asset is preserved and blocks recovery. Verify that an
+official release created before checkpoint attachment retains its record and
+assets byte for byte.
