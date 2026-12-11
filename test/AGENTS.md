@@ -83,8 +83,8 @@ Verify Bonsai’s acceptance, source facts and CLI behavior.
   [contract evidence](evidence-contracts.test.ts) tests on actual processes. The blocking fixture
   owns launch, abort and completion before deleting its project. Tests assert worker and descendant
   shutdown before fixture cleanup. Tests use live barriers for bounded overlap, new-group priority,
-  single-file progress, action-count ties and suppression of queued work after a fault. Require all
-  observations and original reporting order. Preserve fresh
+  short-queue dispatch, single-file progress, action-count ties and suppression of queued work
+  after a fault. Require all observations and original reporting order. Preserve fresh
   scenario isolation, shared serial state, per-step order, CPU/scenario bounds, mismatch rejection,
   queued-input drift before import and shared deadline cleanup. Publish PID readiness atomically and
   confirm positive PIDs. Keep each lane's broker independent.
@@ -110,7 +110,8 @@ Verify Bonsai’s acceptance, source facts and CLI behavior.
   positive dispatch marker during the write and independent unaffected controls.
   [Browser tests](report-browser.test.ts) are opt-in through `BONSAI_BROWSER_QA=1`. Use the pinned
   Playwright tool in its temporary package context, load only actual CLI report bytes in Chromium,
-  block network and require all OpenRunde faces. Review real captures before claiming visual
+  block network and require all OpenRunde faces. Exercise mobile keyboard selection and focus in the
+  specification inspector. Review real captures before claiming visual
   quality.
 - [Runner regressions](runner-adapters.test.ts) preserve report correlation, deadlines,
   cancellation, staleness and containment. [Coverage regressions](coverage-scope.test.ts) reconcile
@@ -119,6 +120,17 @@ Verify Bonsai’s acceptance, source facts and CLI behavior.
   example. The [pinned smoke](runner-real.test.ts) checks real upstream format compatibility.
 
 ### Adapter and distribution qualification
+
+- [One page regressions](one-pages.test.ts) exercise actual native TSX collection through the CLI,
+  including layout, overload, destructuring and augmentation ancestry. Keep incomplete controls for
+  missing or contradictory settings, matching asset imports and external type references. Preserve
+  full charge and unrooted results for unused declarations and test-only imports. The journey
+  regression exercises the ordered roots and receipt transport in both profiles, with fixture
+  receipts for missing or stale results, byte drift and ambiguous routes. Consumer harnesses
+  exercise actual browser activation and rendered arrival.
+- [File-package regressions](file-packages.test.ts) keep the copied authored source evidence, installed
+  dependency context, freshness and ownership exclusions. Verify before the first application import.
+  Keep separate browser evidence for the actual built interaction.
 
 - [Python regressions](python-language.test.ts) use actual CPython and both real CLI profiles.
   Preserve the bounded syntax/import and initialization rules, scope and cost, source-only loading

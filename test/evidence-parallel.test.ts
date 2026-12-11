@@ -117,6 +117,20 @@ Scenario: Another scenario
   }
 })
 
+function blockingFeature(ids: number[]) {
+  return (
+    'Feature: Independent blocking actions\n' +
+    ids
+      .map(
+        (id) => `Scenario: Case ${id}
+ When I invoke "block" with {"id":${id}}
+ Then response "id" equals ${id}
+`,
+      )
+      .join('\n')
+  )
+}
+
 function blockingProject(
   options: {
     count?: number
@@ -129,15 +143,7 @@ function blockingProject(
 ) {
   const { count = 4, crash, descendants, workers, feedbackMs = 15000 } = options
   const features = options.features ?? {
-    'concurrent.feature':
-      'Feature: Independent blocking actions\n' +
-      Array.from(
-        { length: count },
-        (_, id) => `Scenario: Case ${id}
- When I invoke "block" with {"id":${id}}
- Then response "id" equals ${id}
-`,
-      ).join('\n'),
+    'concurrent.feature': blockingFeature(Array.from({ length: count }, (_, id) => id)),
   }
   const contracts = compileContracts(
     Object.entries(features).map(([file, text]) => ({ file, text })),
@@ -357,12 +363,20 @@ Scenario: Queued application
 })
 
 test('isolated verification overlaps synchronous actions, bounds workers, and reports contract order', async () => {
-  await using fixture = blockingProject({ workers: 2 })
+  await using fixture = blockingProject({
+    workers: 2,
+    features: {
+      'holding.feature': blockingFeature([0]),
+      'starter.feature': blockingFeature([1]),
+      'larger.feature': blockingFeature([3, 4]),
+      'shorter.feature': blockingFeature([2]),
+    },
+  })
   await until(() => fixture.started().length === 2, 'Two synchronous actions must start together')
   assert.deepEqual(fixture.started().sort(), ['started-0', 'started-1'])
   // Keep case zero blocked while its peer finishes and receives further cases.
-  // This proves the bound without a speed assertion and forces out-of-order completion.
-  for (const id of [1, 2]) {
+  // Case two advances ahead of the larger queue once only two groups are waiting.
+  for (const id of [1, 2, 3]) {
     writeFileSync(join(fixture.root, `release-${id}`), 'go')
     await until(
       () => existsSync(join(fixture.root, `started-${id + 1}`)),
@@ -376,14 +390,14 @@ test('isolated verification overlaps synchronous actions, bounds workers, and re
       2,
     )
   }
-  writeFileSync(join(fixture.root, 'release-3'), 'go')
-  await until(() => existsSync(join(fixture.root, 'finished-3')), 'The last case must finish')
+  writeFileSync(join(fixture.root, 'release-4'), 'go')
+  await until(() => existsSync(join(fixture.root, 'finished-4')), 'The last case must finish')
   writeFileSync(join(fixture.root, 'release-0'), 'go')
   const evidence = await fixture.pending
   fulfilled(evidence, fixture.contracts)
   assert.equal(evidence.profile, 'isolated-scenarios-v1')
   const pids = fixture.started().map((file) => readFileSync(join(fixture.root, file), 'utf8'))
-  assert.equal(new Set(pids).size, 4, 'Every scenario must use a fresh execution process')
+  assert.equal(new Set(pids).size, 5, 'Every scenario must use a fresh execution process')
   fixture.stopped()
 })
 

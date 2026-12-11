@@ -3,6 +3,8 @@ import type { ExecutionIdentity } from './identity.ts'
 import type { RunnerRequirement, RunnerEvidence } from './runners.ts'
 import type { DomainStepDefinition } from './domain-steps.ts'
 import type { HttpRoutes } from './http-routes.ts'
+import type { OnePages } from './one-pages.ts'
+import type { JourneyChallenge, OnePageEvidence, OnePageJourneys } from './one-page-journey.ts'
 import type { JigRouteFact, JigRouteReceipt } from './jig-evidence.ts'
 import type { IntentAssessment, IntentConfig } from './intent.ts'
 import type {
@@ -22,7 +24,7 @@ export type Component = Reference & {
 export type Relationship = {
   from: string
   to: string
-  kind: 'reference' | 'entry-point' | 'module-initialization'
+  kind: 'reference' | 'entry-point' | 'module-initialization' | 'verification'
   origin: 'static'
   runtime?: false
   sourceRef: Reference
@@ -53,6 +55,7 @@ export type Source = {
   stepRegistry?: string
   stepDefinitions?: DomainStepDefinition[]
   jigRoutes?: JigRouteFact[]
+  onePageJourneys?: OnePageJourneys
   bindingImports?: (Reference & {
     from: string
     adapter: 'project-bindings-v1'
@@ -76,6 +79,7 @@ export type Config = {
   exclude?: string[]
   bindings: string
   httpRoutes?: HttpRoutes
+  onePages?: OnePages
   policy: Policy
   runners?: RunnerRequirement[]
   intent?: IntentConfig
@@ -89,6 +93,7 @@ export type Evidence = {
   elapsedMs: number
   bindingImport?: { adapter: 'project-bindings-v1'; file: string; fingerprint: string }
   jigRoutes?: JigRouteReceipt[]
+  onePageJourneys?: OnePageEvidence
   checks: {
     id: string
     status: 'passed' | 'failed' | 'missing'
@@ -170,6 +175,7 @@ export type ActionRequest = {
   id: number
   action: string
   input: unknown
+  journey?: JourneyChallenge
   selections: ActionSelection[]
 }
 export type ActionResult = {

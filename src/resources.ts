@@ -6,10 +6,14 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 type Resource = { file: string } | { problem: string }
 
 /** Resolve a bounded code-owned text read, without evaluating application code. */
-export function createResourceAdapter(root: string, files: string[], program: ts.Program) {
+export function createResourceAdapter(
+  root: string,
+  files: string[],
+  program: ts.Program,
+  globalReference: (expression: ts.Expression, name: string) => boolean,
+) {
   const checker = program.getTypeChecker()
   const readers = new Set<ts.Symbol>()
-  const local = new Set<ts.Symbol>()
   for (const file of files) {
     const ast = program.getSourceFile(resolve(root, file))
     if (!ast) continue
@@ -33,29 +37,6 @@ export function createResourceAdapter(root: string, files: string[], program: ts
           if (symbol) readers.add(symbol)
         }
     }
-    const visit = (node: ts.Node): void => {
-      const declaration =
-        ts.isVariableDeclaration(node) ||
-        ts.isParameter(node) ||
-        ts.isFunctionDeclaration(node) ||
-        ts.isFunctionExpression(node) ||
-        ts.isClassDeclaration(node) ||
-        ts.isClassExpression(node) ||
-        ts.isEnumDeclaration(node) ||
-        ts.isModuleDeclaration(node) ||
-        ts.isBindingElement(node) ||
-        ts.isImportSpecifier(node) ||
-        ts.isImportClause(node) ||
-        ts.isNamespaceImport(node) ||
-        ts.isImportEqualsDeclaration(node)
-      const name = declaration ? node.name : undefined
-      if (name && ts.isIdentifier(name)) {
-        const symbol = checker.getSymbolAtLocation(name)
-        if (symbol) local.add(symbol)
-      }
-      ts.forEachChild(node, visit)
-    }
-    visit(ast)
   }
   const canonicalRoot = realpathSync(root)
   const maintained = new Set(files)
@@ -94,15 +75,8 @@ export function createResourceAdapter(root: string, files: string[], program: ts
     const reader = checker.getSymbolAtLocation(call.expression)
     if (!reader || !readers.has(reader)) return undefined
     const target = call.arguments[0]
-    if (
-      !target ||
-      !ts.isNewExpression(target) ||
-      !ts.isIdentifier(target.expression) ||
-      target.expression.text !== 'URL'
-    )
+    if (!target || !ts.isNewExpression(target) || !globalReference(target.expression, 'URL'))
       return undefined
-    const symbol = checker.getSymbolAtLocation(target.expression)
-    if (!symbol || symbol.flags & ts.SymbolFlags.Alias || local.has(symbol)) return undefined
     const [path, base] = target.arguments ?? []
     if (
       !base ||

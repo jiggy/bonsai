@@ -1,8 +1,8 @@
 # TypeScript integrations
 
 Bonsai can connect publisher-facing Gherkin to its existing action and
-observation model, verify a connection to a literal file-based HTTP route, and
-follow a literal Jig binding into the selected local TypeScript Flow.
+observation model, connect actions to literal HTTP and One page routes, and follow
+a literal Jig binding into the selected local TypeScript Flow.
 
 Use the normal [installation and initialization](../README.md#in-your-project)
 steps and run `bonsai check` with the project's maintained scope and policy. The
@@ -189,6 +189,134 @@ Bonsai checks the file-to-method connection and verifies the response fields
 from the maintained bridge's direct handler call. Exercise deployment routing,
 middleware, and framework-supplied context through the deployed request path.
 Use the project's browser suite for rendered behavior. [Supporting verification](verification.md)
+
+## Connect a literal One page
+
+Select an action that exercises the rendered page. Build the candidate with One
+and include its generated `dist/buildInfo.json`, owning standalone TypeScript
+configuration, route module, and local dependencies in the maintained inventory.
+Rebuild the manifest for each candidate and run browser verification against that
+build. [One build](https://onestack.dev/docs/one-build)
+
+For the supported TSX slice, use one maintained standalone `tsconfig.json` with
+`react-jsx`, ESNext target and module, Bundler resolution,
+`allowImportingTsExtensions`, and `~/*` mapped to `./*`. Keep the TypeScript action
+registry separate from the TSX files. Bonsai checks its explicit maintained
+script roots with the resolved compiler options. Keep any `bunfig.toml` in that
+inventory and limit it to `env = false`. JSX inside functions supports named and
+member tags and follows the values in spread attributes. A top-level
+destructuring declaration or contiguous function overload family is one retained
+component, with all source charged. Compiler or runtime
+setting conflicts leave source analysis incomplete.
+
+Type-only package augmentations in the maintained TSX program can receive
+structural ancestry from JSX attributes that depend on them to type-check.
+Bonsai verifies those links in native compiler overlays without writing project
+files. Every augmentation stays charged, including declarations with no links.
+
+The collector can measure an unused ambient asset declaration of the form
+`declare module "*.extension"` or `declare module "*?query"` in a declaration
+script when it exports one typed string constant. The declaration remains
+charged and unrooted. A matching module specifier in the compiler program,
+including an external declaration, leaves source analysis incomplete.
+
+The bounded TSX collector can trace a copied Bun `file:` dependency to maintained
+TypeScript source. The directory owning the standalone compiler configuration
+also owns `package.json`, `bun.lock`, and the copied installation. Keep the
+dependency declaration and selected package sources in inventory. The package needs
+TypeScript ESM exports selected by the default Bun profile. An exact subpath or
+one matching wildcard can supply the entry. A separate React Native condition
+can coexist with the default entry. Relative imports must resolve to matching
+TypeScript files in the authored package and its copy. External dependencies,
+including the JSX runtime, are resolved from the installed package's context.
+Package ancestry requires a measured path through the owned files. Bonsai
+binds verified resolutions and authored-package bytes to evidence. A missing
+or divergent copy leaves the check incomplete. All maintained code retains its ordinary cost.
+Historical analysis uses the selected archive's own package locations.
+Independent packages outside the maintained boundary keep external resolution.
+
+```json
+{
+  "onePages": {
+    "buildInfo": "app/dist/buildInfo.json",
+    "actions": { "open-preview": "/preview" }
+  }
+}
+```
+
+For a router rooted at `routes`, the build must describe a unique literal SPA at
+`/preview` and map it to `./preview.tsx` in both the page manifest and the path
+table. Keep a named default function export in `app/routes/preview.tsx` and in any
+listed literal ancestor layouts. Register the browser action from a maintained
+test file. Bonsai roots production at the verified page and layout exports and
+associates the test action as verification support. Missing or conflicting
+build facts make the check incomplete. The string form covers non-index literal
+SPA routes.
+
+The manifest and route source are part of the checked fingerprint and inventory.
+Verify browser navigation and rendered observations using the project's action
+implementation or supporting runner. The static route connection establishes
+source ancestry. The browser verifies the actual interaction.
+
+### Verify an SSG-to-SPA journey
+
+Use the ordered pair for an existing reviewed browser action with product observations.
+
+```json
+{
+  "onePages": {
+    "buildInfo": "app/dist/buildInfo.json",
+    "actions": { "open-preview": ["/start", "/preview"] }
+  }
+}
+```
+
+Both literal URLs must resolve uniquely in the same manifest and path table, in
+SSG then SPA mode. Match `./path.tsx` or `./path+ssg.tsx` and `./path+spa.tsx`
+for the respective modes. For `/`, use `./index` as the stem. Both routes use
+maintained named default function and literal `_layout.tsx` exports. The adapter
+uses the start module's `routeToBuildInfo` `htmlPath` relative to `dist/client`
+with a leading slash. It uses the destination module's `clientJsPath` under
+`dist/client` relative to the owning One app. Keep those outputs present as
+regular files without symlinks.
+
+The maintained test action receives its usual input and a second argument,
+`journey`, with `nonce`, `action`, `start`, `destination`, `fingerprint`,
+`profile`, and `verifier` (the checker digest). In one fresh browser page,
+open `journey.start` on the candidate build and wait for its rendered control.
+Record the successful document response and the rendered control's same-origin
+absolute `href`. Activate that control in the browser, wait for the expected
+destination URL and rendered destination content, and keep the response bytes
+of the manifest-selected client chunk from that page. A preload in that page
+can supply the chunk response. Calculate `manifestDigest` from the exact
+manifest bytes, `documentDigest` from the received start document, and
+`chunkDigest` from the received client chunk. Use lowercase SHA-256 hex strings.
+Return the product observations alongside the reserved response value.
+
+```ts
+{
+  'one-page-journey': {
+    journey, opened, activatedHref, arrivedUrl,
+    manifestDigest, documentDigest, chunkDigest,
+  },
+}
+```
+
+Set `opened` and `arrivedUrl` to the absolute observed start and arrival URLs.
+All three URLs must share an HTTP(S) origin. The activated and arrived URLs
+must also agree on pathname and query. Bonsai compares the selected bytes before
+and after verification and requires a matching receipt for each occurrence in
+both profiles. An absent, stale or mismatched receipt leaves the check incomplete.
+The receipt travels
+through the cooperative action-result transport. The browser action is
+responsible for reporting actual activation and rendered arrival.
+
+The maintained manifest and any other maintained files retain their normal
+fingerprint and full inventory charge. Generated HTML and JS outside that
+inventory are bound as separate byte digests in the journey evidence. Both
+route exports and their listed layouts inherit the existing observation's
+ancestry. The receipt field is outside the product selector grammar and adds
+no action–observation pairs.
 
 ## Follow a literal local Jig binding
 
