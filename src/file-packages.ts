@@ -109,19 +109,10 @@ function literalTarget(manifest: Json, subpath: string) {
   const conditions = object(selected)
   assert(
     !conditions ||
-      (Object.keys(conditions).every((key) =>
-        ['types', 'import', 'default', 'react-native'].includes(key),
-      ) &&
-        (!Object.hasOwn(conditions, 'react-native') || typeof conditions.default === 'string')),
+      Object.keys(conditions).every((key) => ['types', 'import', 'default'].includes(key)),
     'Unsupported package export conditions',
   )
-  const options = (
-    conditions
-      ? Object.entries(conditions)
-          .filter(([key]) => key !== 'react-native')
-          .map(([, value]) => value)
-      : [selected]
-  ).map((value) =>
+  const options = (conditions ? Object.values(conditions) : [selected]).map((value) =>
     typeof value === 'string' && substitution !== undefined
       ? value.replace('*', substitution)
       : value,

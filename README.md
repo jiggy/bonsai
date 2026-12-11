@@ -7,7 +7,7 @@ to the code that makes them work, and checks that all the code you keep fits
 within one budget.
 
 Bonsai works with TypeScript and some Python projects. The TSX collector supports
-a [bounded standalone configuration](docs/integrations.md#connect-a-literal-one-page).
+a [bounded standalone configuration](docs/integrations.md#connect-maintained-react-tsx).
 Rust support is experimental.
 
 ## Try it

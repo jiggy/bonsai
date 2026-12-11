@@ -4,7 +4,6 @@ import { sameExecutionIdentity, validExecutionIdentity } from './identity.ts'
 import { validateRunnerRequirements, validRunnerEvidence, runnerViolations } from './runners.ts'
 import { validJigRouteReceipts, jigEvidenceProblems } from './jig-evidence.ts'
 import { runtimeJigRoutes } from './retention.ts'
-import { requiredOnePageJourneys, validOnePageEvidence } from './one-page-journey.ts'
 import { isDeepStrictEqual } from 'node:util'
 import {
   digest,
@@ -53,8 +52,6 @@ export function validEvidence(value: unknown): value is Evidence {
   )
     return false
   if (evidence.jigRoutes !== undefined && !validJigRouteReceipts(evidence.jigRoutes)) return false
-  if (evidence.onePageJourneys !== undefined && !validOnePageEvidence(evidence.onePageJourneys))
-    return false
   if (evidence.bindingImport !== undefined) {
     const receipt = evidence.bindingImport
     if (
@@ -213,21 +210,6 @@ export function evaluate(
   ) {
     missing('Required evidence is missing, incomplete, or belongs to another candidate')
   } else {
-    const journeys = requiredOnePageJourneys(candidate.contracts, candidate.source.onePageJourneys)
-    const reportedJourneys = evidence.onePageJourneys
-    if (
-      (journeys.size || reportedJourneys) &&
-      (!reportedJourneys ||
-        reportedJourneys.manifestDigest !== candidate.source.onePageJourneys?.manifestDigest ||
-        !isDeepStrictEqual(reportedJourneys.verified, [...journeys.keys()]) ||
-        !isDeepStrictEqual(
-          new Set(Object.keys(reportedJourneys.outputs)),
-          new Set(journeys.values()),
-        ))
-    )
-      missing(
-        'One page journey receipts are missing or mismatched. Check the browser action against the current build',
-      )
     const requiredRoutes = runtimeJigRoutes(candidate.contracts, candidate.source)
     if (
       (candidate.source.jigRoutes !== undefined || candidate.jigRouteRequirements !== undefined) &&

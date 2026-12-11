@@ -111,12 +111,8 @@ export function tsxCompilerConfig(
     !object(json) ||
     !object(json.compilerOptions) ||
     Object.keys(json).some(
-      (key) => !['compilerOptions', 'files', 'include', 'exclude', 'typeAcquisition'].includes(key),
-    ) ||
-    (json.typeAcquisition !== undefined &&
-      (!object(json.typeAcquisition) ||
-        Object.keys(json.typeAcquisition).length !== 1 ||
-        typeof json.typeAcquisition.enable !== 'boolean'))
+      (key) => !['compilerOptions', 'files', 'include', 'exclude'].includes(key),
+    )
   )
     return unsupported(
       `Unsupported TSX configuration in ${location}. Use a standalone tsconfig.json`,
@@ -124,17 +120,9 @@ export function tsxCompilerConfig(
   if (hasAmbiguousJsonKeys(ts, ts.parseJsonText(file, text)))
     return unsupported(`Use unique, quoted configuration keys in ${location}`)
 
-  const { paths, ...options } = json.compilerOptions
-  if (
-    !object(paths) ||
-    Object.keys(paths).length !== 1 ||
-    !Array.isArray(paths['~/*']) ||
-    paths['~/*'].length !== 1 ||
-    paths['~/*'][0] !== './*' ||
-    !Object.entries(options).every(supportedTsxOption)
-  )
+  if (!Object.entries(json.compilerOptions).every(supportedTsxOption))
     return unsupported(
-      `Unsupported compiler options in ${location}. Use react-jsx, ESNext, Bundler, and ~/* mapped to ./*`,
+      `Unsupported compiler options in ${location}. Use the standalone TSX configuration with relative imports`,
     )
   return { file, json }
 }

@@ -121,16 +121,12 @@ Verify Bonsai’s acceptance, source facts and CLI behavior.
 
 ### Adapter and distribution qualification
 
-- [One page regressions](one-pages.test.ts) exercise actual native TSX collection through the CLI,
-  including layout, overload, destructuring and augmentation ancestry. Keep incomplete controls for
-  missing or contradictory settings, matching asset imports and external type references. Preserve
-  full charge and unrooted results for unused declarations and test-only imports. The journey
-  regression exercises the ordered roots and receipt transport in both profiles, with fixture
-  receipts for missing or stale results, byte drift and ambiguous routes. Consumer harnesses
-  exercise actual browser activation and rendered arrival.
+- [TSX regressions](tsx-collector.test.ts) exercise the ordinary action registry through the real CLI.
+  Preserve component, overload, destructuring and augmentation ancestry, including incomplete
+  controls for missing settings, matching asset imports and external type references. Preserve
+  full charge and unrooted results for unused declarations and test-only imports.
 - [File-package regressions](file-packages.test.ts) keep the copied authored source evidence, installed
   dependency context, freshness and ownership exclusions. Verify before the first application import.
-  Keep separate browser evidence for the actual built interaction.
 
 - [Python regressions](python-language.test.ts) use actual CPython and both real CLI profiles.
   Preserve the bounded syntax/import and initialization rules, scope and cost, source-only loading

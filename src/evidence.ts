@@ -1,13 +1,6 @@
 import type { RustProgram, RustTools } from './rust-process.ts'
 import type { FilePackageReceipt } from './file-package-receipt.ts'
 import { deepStrictEqual } from 'node:assert'
-import { randomUUID } from 'node:crypto'
-import {
-  journeyOccurrence,
-  journeySelector,
-  matchesOnePageReceipt,
-  type OnePageBuild,
-} from './one-page-journey.ts'
 import { availableParallelism } from 'node:os'
 import { projectBindingTarget } from './binding-target.ts'
 import { runActionPlan } from './action-process.ts'
@@ -46,7 +39,6 @@ type Execution = {
   rustProgram?: RustProgram
   pythonSources?: Record<string, string>
   filePackages?: FilePackageReceipt
-  onePageBuild?: OnePageBuild
 }
 
 /** Only this verifier process evaluates observations or constructs evidence. */
@@ -76,7 +68,6 @@ async function collectActionEvidence(
       (await identityForBindings(config.bindings, execution.signal, execution.timeoutMs, root)),
   )
   const target = binding ?? projectBindingTarget(root, config, fingerprint, execution.filePackages)
-  const build = execution.onePageBuild
   const evidence: Evidence = {
     schema: 'bonsai-evidence-v2',
     identity,
@@ -85,7 +76,6 @@ async function collectActionEvidence(
     complete: false,
     elapsedMs: 0,
     bindingImport: { adapter: target.adapter, file: target.file, fingerprint: target.fingerprint },
-    ...(build && { onePageJourneys: { ...build, verified: [] } }),
     checks: contracts.checks.map((check) => ({ id: check.id, status: 'missing' })),
   }
   const requests: ActionRequest[] = []
@@ -102,29 +92,13 @@ async function collectActionEvidence(
           keys: observation.check.selector.replace(/\[(\d+)\]/g, '.$1').split('.'),
         })
       }
-      const request: ActionRequest = {
+      requests.push({
         kind: 'invoke',
         id: requests.length + 1,
         action: step.action,
         input: structuredClone(step.input),
         selections,
-      }
-      const route = config.onePages?.actions[step.action]
-      if (Array.isArray(route)) {
-        if (!build || !Object.hasOwn(build.outputs, step.action))
-          throw new Error(`Missing One build inputs for action ${step.action}`)
-        request.journey = {
-          nonce: randomUUID(),
-          action: step.action,
-          start: route[0],
-          destination: route[1],
-          fingerprint,
-          profile: execution.isolated ? 'isolated-scenarios-v1' : 'in-process-v1',
-          verifier: identity.checker.digest,
-        }
-        selections.push({ selector: journeySelector, keys: [journeySelector] })
-      }
-      requests.push(request)
+      })
     }
   }
   const results = await runActionPlan(
@@ -150,13 +124,7 @@ async function collectActionEvidence(
         const step = scenario.steps[index]!
         if (step.kind === 'action') {
           result = results[next]!
-          const request = requests[next++]!
-          validateActionResult(result, request)
-          if (
-            request.journey &&
-            matchesOnePageReceipt(result.observations?.at(-1)?.value, request.journey, build!)
-          )
-            evidence.onePageJourneys!.verified.push(journeyOccurrence(scenario.id, index))
+          validateActionResult(result, requests[next++]!)
           observed = 0
         } else {
           const record = evidence.checks.find((check) => check.id === step.check.id)!
@@ -196,7 +164,6 @@ export async function runEvidence(
   pythonSources?: Record<string, string>,
   rustContext?: RustTools,
   filePackages?: FilePackageReceipt,
-  onePageBuild?: OnePageBuild,
 ): Promise<Evidence> {
   const began = performance.now()
   validateVerification(verification)
@@ -249,7 +216,6 @@ export async function runEvidence(
         prepared?.program,
         pythonSources,
         filePackages,
-        onePageBuild,
       )
     const serialBegan = performance.now()
     const { openNativeSession } = await import('./native-session.ts')
@@ -263,7 +229,6 @@ export async function runEvidence(
         rustProgram: prepared?.program,
         pythonSources,
         filePackages,
-        onePageBuild,
       })
     } finally {
       await session?.close()
@@ -286,7 +251,6 @@ async function isolatedEvidence(
   rustProgram?: RustProgram,
   pythonSources?: Record<string, string>,
   filePackages?: FilePackageReceipt,
-  onePageBuild?: OnePageBuild,
 ): Promise<Evidence> {
   const began = performance.now()
   const cancellation = new AbortController()
@@ -385,7 +349,6 @@ async function isolatedEvidence(
               rustProgram,
               pythonSources,
               filePackages,
-              onePageBuild,
             },
             target,
           )
@@ -424,12 +387,6 @@ async function isolatedEvidence(
       complete: true,
       elapsedMs: performance.now() - began,
       bindingImport: results[0]!.bindingImport,
-      ...(onePageBuild && {
-        onePageJourneys: {
-          ...onePageBuild,
-          verified: results.flatMap((result) => result.onePageJourneys!.verified),
-        },
-      }),
       checks: contracts.checks.map((check) => checks.get(check.id)!),
     }
   } finally {

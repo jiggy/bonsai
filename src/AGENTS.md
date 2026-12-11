@@ -92,11 +92,11 @@ Implement Bonsai’s CLI and contract-rooted budget gate. See the
   contexts without changing legacy aggregate coverage or file charges. See
   [file-set assurance](../docs/verification.md#require-maintained-production-file-scope).
 
-### Maintained TSX and One pages
+### Maintained TSX
 
-- Follow the [supported configuration](../docs/integrations.md#connect-a-literal-one-page).
+- Follow the [supported configuration](../docs/integrations.md#connect-maintained-react-tsx).
   Require the single measured standalone configuration and regular optional Bun configuration.
-  Use the pinned compiler with explicit maintained roots and full diagnostics. Resolve aliases,
+  Use the pinned compiler with explicit maintained roots and full diagnostics. Follow relative imports,
   JSX tags, spread attributes, shorthand bindings and overloads natively. Preserve erased type
   edges and full file charge. Unsupported compiler context leaves analysis incomplete, and emitted
   TSX coverage remains unknown.
@@ -112,12 +112,6 @@ Implement Bonsai’s CLI and contract-rooted budget gate. See the
 - [Package receipts](file-package-receipt.ts) bind original bytes, resolved endpoints and configuration
   ownership to the effective fingerprint. Check them in a fresh runtime after analysis, before
   registry import and after verification. Never install dependencies during a check.
-- [One page selection](one-pages.ts) binds named default production functions and literal ancestor
-  layouts to the exact maintained build manifest and path table. The registered browser callable
-  inherits test ancestry. A reviewed SSG-to-SPA pair selects two independent roots atomically.
-  Require its document and client chunk bytes and validate a fresh browser receipt per action
-  occurrence in both profiles. Keep receipts outside the product surface and candidate source
-  inventory rules. Missing or contradictory routes or receipts leave the check incomplete.
 
 ### Native collection and tool identity
 

@@ -98,7 +98,7 @@ async function loadActions(
       requests,
     )
   const module = (await import(target.url)) as {
-    actions: Record<string, (input: unknown, journey?: ActionRequest['journey']) => unknown>
+    actions: Record<string, (input: unknown) => unknown>
   }
   return module.actions
 }
@@ -242,9 +242,7 @@ if (isMainThread) {
             try {
               if (!hasOwn(actions, action) || typeof actions[action] !== 'function')
                 throw new Error('Unbound action: ' + action)
-              const response = request.journey
-                ? await actions[action]!(input, request.journey)
-                : await actions[action]!(input)
+              const response = await actions[action]!(input)
               const observations: NonNullable<ActionResult['observations']> = []
               setPrototype(observations, null)
               for (let index = 0; index < selections.length; index++) {

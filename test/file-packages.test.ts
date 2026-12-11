@@ -48,7 +48,6 @@ test('a copied file package retains authored ancestry and requires fresh install
         moduleResolution: 'Bundler',
         jsx: 'react-jsx',
         allowImportingTsExtensions: true,
-        paths: { '~/*': ['./*'] },
       },
     }),
     'vendor/labels/package.json': JSON.stringify({
@@ -56,7 +55,7 @@ test('a copied file package retains authored ancestry and requires fresh install
       version: '1.0.0',
       type: 'module',
       exports: {
-        '.': { 'react-native': './native.ts', default: './index.ts' },
+        '.': './index.ts',
         './unused': './unused.ts',
         './examples/*': './examples/*.ts',
       },
@@ -67,7 +66,6 @@ test('a copied file package retains authored ancestry and requires fresh install
       "export function label() { const text: Tone = 'fresh'; return <mark title={format(text)} /> }\n" +
       "export function unused() { return 'unused' }\n",
     'vendor/labels/unused.ts': "export function untouched() { return 'unused subpath' }\n",
-    'vendor/labels/native.ts': "export function title() { return { title: 'native' } }",
     'vendor/labels/examples/plain.ts': 'export function decoration(title: string) { return title }',
     'views/view.tsx':
       "import { title } from 'labels'\nimport { decoration } from 'labels/examples/plain'\n" +
@@ -135,7 +133,6 @@ test('a copied file package retains authored ancestry and requires fresh install
     assert.equal(candidate.ancestry['app/' + leaf + '#label']?.length, 1)
     assert.ok(candidate.unrooted.includes('app/' + leaf + '#unused'))
     assert.ok(candidate.unrooted.includes('app/vendor/labels/unused.ts#untouched'))
-    assert.ok(candidate.unrooted.includes('app/vendor/labels/native.ts#title'))
     assert.deepEqual(
       candidate.source.files.map(({ file, tokens }) => [file, tokens]),
       measureSource(root, maintained).files.map(({ file, tokens }) => [file, tokens]),

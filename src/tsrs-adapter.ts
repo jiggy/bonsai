@@ -241,8 +241,7 @@ export async function createTsrsProgram(
         Number(parsed.options.target) !== ts.ScriptTarget.ESNext ||
         parsed.options.module !== ModuleKind.ESNext ||
         parsed.options.moduleResolution !== ModuleResolutionKind.Bundler ||
-        parsed.options.allowImportingTsExtensions !== true ||
-        parsed.options.paths?.['~/*']?.[0] !== './*'
+        parsed.options.allowImportingTsExtensions !== true
       )
         configProblems.push(
           `Rust checker unsupported: ${location} requires react-jsx, ESNext target and module, Bundler resolution, and allowImportingTsExtensions`,

@@ -12,7 +12,6 @@ import { createJigRouteAdapter } from './jig-routes.ts'
 import type { JigRouteFact } from './jig-evidence.ts'
 import { plainTokens } from './source-cost.ts'
 import { checkHttpRoutes, type HttpRoutes } from './http-routes.ts'
-import { onePageEntries, type OnePages } from './one-pages.ts'
 import { isTsxFile, isTypeScriptFile } from './typescript-files.ts'
 import { bindingIdentifiers, jsxTagReference } from './typescript-syntax.ts'
 import type { TypeModuleUses } from './jsx-augmentation.ts'
@@ -111,7 +110,6 @@ export function collectSourceGraph(
   source: Source,
   program: ts.Program,
   httpRoutes?: HttpRoutes,
-  onePages?: OnePages,
   typeModules?: TypeModuleUses,
 ): Source {
   const scriptFiles = files.filter(isTypeScriptFile)
@@ -534,8 +532,7 @@ export function collectSourceGraph(
         }
         const symbol = unalias(checker.getSymbolAtLocation(property.initializer))
         const target = symbol && symbols.get(symbol)
-        const page = onePages && Object.hasOwn(onePages.actions, property.name.text)
-        if (!target || (target.kind !== 'production' && !(page && target.kind === 'test')))
+        if (!target || target.kind !== 'production')
           source.problems.push(`Cannot resolve action handler: ${property.name.text}`)
         else if (Object.hasOwn(source.actions, property.name.text))
           source.problems.push(`Duplicate action: ${property.name.text}`)
@@ -544,18 +541,6 @@ export function collectSourceGraph(
     }
   }
   if (httpRoutes) checkHttpRoutes(ts, root, httpRoutes, source, program, nodes, symbols)
-  if (onePages)
-    for (const { page, declaration, handler, layouts } of onePageEntries(
-      ts,
-      root,
-      onePages,
-      source,
-      program,
-      nodes,
-    )) {
-      for (const layout of layouts) connect(page, layout, declaration, 'entry-point')
-      connect(page, handler, declaration, 'verification')
-    }
   moduleInitialization(root, source, program, nodes, entries, runtimeUses, launches, connect)
   // Imported local modules must be inside the measured inventory.
   const included = new Set(files.map((file) => resolve(root, file)))
