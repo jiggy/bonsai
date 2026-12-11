@@ -3,6 +3,7 @@
 exec python3 -I -B - "$@" <<'PY'
 import argparse
 import base64
+from contextlib import closing
 import hashlib
 import json
 import os
@@ -10,6 +11,7 @@ from pathlib import Path
 import re
 import selectors
 import signal
+import sqlite3
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -340,6 +342,129 @@ SHA256 = re.compile(r'[0-9a-f]{64}')
 ROOT_REPORT_LIMIT = 32 * 1024 * 1024
 
 
+def attempt_identity():
+    qualification = os.environ['BONSAI_QUALIFICATION_ID']
+    attempt = os.environ['BONSAI_ATTEMPT_ID']
+    require(re.fullmatch(r'[A-Za-z0-9._-]{1,80}', qualification)
+            and re.fullmatch(r'[A-Za-z0-9._-]{1,80}', attempt), 'Invalid qualification or attempt ID')
+    return qualification, attempt
+
+
+def live_request():
+    event = json.loads(read_bounded(os.environ['GITHUB_EVENT_PATH'], API_LIMIT))
+    return resolve_request(event, os.environ['GITHUB_EVENT_NAME'], os.environ['GITHUB_SHA'],
+                           os.environ['BONSAI_READ_TOKEN'])
+
+
+def attempt_db(path, create=False):
+    os.umask(0o077)
+    mode = 'rwc' if create else 'rw'
+    db = sqlite3.connect(path.resolve().as_uri() + '?mode=' + mode, uri=True)
+    db.row_factory = sqlite3.Row
+    db.execute('PRAGMA synchronous=FULL')
+    return db
+
+
+def register_attempt(args):
+    qualification, attempt = attempt_identity()
+    request, policy = live_request()
+    raw = encode(request)
+    subject = request['repositoryId'], request['candidateCommit']
+    with closing(attempt_db(args.state, create=True)) as db, db:
+        db.execute('BEGIN IMMEDIATE')
+        db.execute('''CREATE TABLE IF NOT EXISTS attempts (
+            attempt TEXT PRIMARY KEY, qualification TEXT NOT NULL, repository_id INTEGER NOT NULL,
+            commit_sha TEXT NOT NULL, request BLOB NOT NULL,
+            state TEXT NOT NULL CHECK(state IN ('current', 'superseded', 'pending', 'published')),
+            receipt_sha TEXT, app_id INTEGER, check_body BLOB, check_id INTEGER
+        )''')
+        db.execute('''CREATE UNIQUE INDEX IF NOT EXISTS live_subject
+                      ON attempts(repository_id, commit_sha) WHERE state != 'superseded' ''')
+        previous = db.execute('SELECT * FROM attempts WHERE attempt = ?', (attempt,)).fetchone()
+        if previous is None:
+            delivery = db.execute("SELECT state FROM attempts WHERE repository_id = ? AND commit_sha = ? "
+                                  "AND state IN ('pending', 'published')", subject).fetchone()
+            require(delivery is None, 'This commit already has a pending or published check')
+            db.execute("UPDATE attempts SET state = 'superseded' "
+                       "WHERE repository_id = ? AND commit_sha = ? AND state = 'current'", subject)
+            db.execute('''INSERT INTO attempts (attempt, qualification, repository_id, commit_sha, request, state)
+                          VALUES (?, ?, ?, ?, ?, 'current')''', (attempt, qualification, *subject, raw))
+        else:
+            require(previous['qualification'] == qualification and previous['request'] == raw
+                    and previous['state'] == 'current', 'Attempt ID is already bound or closed')
+    args.output.mkdir(mode=0o700)
+    (args.output / 'request.json').write_bytes(raw)
+    (args.output / 'policy.json').write_bytes(policy)
+
+
+def confirmed_check(result, body, app_id):
+    require(result['app']['id'] == app_id and result['name'] == body['name']
+            and result['head_sha'] == body['head_sha'] and result['external_id'] == body['external_id']
+            and result['status'] == body['status'] and result['conclusion'] == body['conclusion']
+            and result['output']['title'] == body['output']['title']
+            and result['output']['summary'] == body['output']['summary']
+            and type(result['id']) is int and result['id'] > 0,
+            'GitHub response did not confirm the requested check')
+    return result['id']
+
+
+def save_delivery(db, attempt, check_id):
+    with db:
+        result = db.execute("UPDATE attempts SET state = 'published', check_id = ? "
+                            "WHERE attempt = ? AND (state = 'pending' OR check_id = ?)",
+                            (check_id, attempt, check_id))
+        require(result.rowcount == 1, 'Stored check ID conflicts with GitHub delivery')
+
+
+def submit_check(path, qualification, attempt, request, receipt_sha, body, app_id, token):
+    with closing(attempt_db(path)) as db:
+        with db:
+            db.execute('BEGIN IMMEDIATE')
+            row = db.execute('SELECT * FROM attempts WHERE attempt = ?', (attempt,)).fetchone()
+            require(row is not None and row['qualification'] == qualification
+                    and row['request'] == encode(request), 'Register this exact attempt before submission')
+            if row['state'] == 'published':
+                require(row['receipt_sha'] == receipt_sha and row['app_id'] == app_id
+                        and row['check_body'] == encode(body),
+                        'Attempt is already bound to another receipt or check')
+                return row['check_id']
+            require(row['state'] == 'current', 'Attempt is superseded or requires delivery reconciliation')
+            db.execute("UPDATE attempts SET state = 'pending', receipt_sha = ?, app_id = ?, check_body = ? "
+                       'WHERE attempt = ?', (receipt_sha, app_id, encode(body), attempt))
+        result = api(f"/repos/{request['repository']}/check-runs", token, body)
+        check_id = confirmed_check(result, body, app_id)
+        save_delivery(db, attempt, check_id)
+        return check_id
+
+
+def reconcile_delivery(args):
+    qualification, attempt = attempt_identity()
+    with closing(attempt_db(args.state)) as db:
+        row = db.execute('SELECT * FROM attempts WHERE attempt = ?', (attempt,)).fetchone()
+        require(row is not None and row['qualification'] == qualification
+                and row['state'] in ('pending', 'published'), 'Attempt has no submitted check to reconcile')
+        request, body = json.loads(row['request']), json.loads(row['check_body'])
+        app_id = int(os.environ['BONSAI_PUBLISH_APP_ID'])
+        require(app_id == row['app_id'] and request['repository'] == os.environ['BONSAI_REPOSITORY']
+                and request['repositoryId'] == int(os.environ['BONSAI_REPOSITORY_ID']),
+                'Deployment does not match the stored check')
+        repo = '/repos/' + request['repository']
+        token = os.environ['BONSAI_READ_TOKEN']
+        if row['state'] == 'published':
+            result = api(f"{repo}/check-runs/{row['check_id']}", token)
+        else:
+            name = quote(CHECK_NAME, safe='')
+            query = f'app_id={app_id}&check_name={name}&filter=all&per_page=100'
+            listing = api(f"{repo}/commits/{request['candidateCommit']}/check-runs?{query}", token)
+            require(listing['total_count'] == len(listing['check_runs']), 'Check listing exceeds the reconciliation limit')
+            matches = [check for check in listing['check_runs'] if check['external_id'] == body['external_id']]
+            require(len(matches) == 1, 'Check delivery remains unresolved')
+            result = matches[0]
+        check_id = confirmed_check(result, body, app_id)
+        save_delivery(db, attempt, check_id)
+    print(encode({'checkId': check_id, 'request': request}).decode())
+
+
 def bound_root_report(path, binding, issued_at, profile, subject):
     raw = read_bounded(path, ROOT_REPORT_LIMIT)
     require(set(binding) == {'sha256', 'exitCode', 'completedAt'}
@@ -458,10 +583,7 @@ def root_integration(args, receipt, request):
 
 
 def publish(args):
-    qualification = os.environ['BONSAI_QUALIFICATION_ID']
-    attempt = os.environ['BONSAI_ATTEMPT_ID']
-    require(re.fullmatch(r'[A-Za-z0-9._-]{1,80}', qualification)
-            and re.fullmatch(r'[A-Za-z0-9._-]{1,80}', attempt), 'Invalid qualification or attempt ID')
+    qualification, attempt = attempt_identity()
     payload = read_bounded(args.receipt, 4096)
     signature = read_bounded(args.signature, 64)
     require(len(signature) == 64, 'Expected a raw Ed25519 receipt signature')
@@ -491,9 +613,7 @@ def publish(args):
             and receipt['qualification'] == qualification and receipt['attempt'] == attempt
             and type(receipt['issuedAt']) is int and receipt['verdict'] in CONCLUSIONS,
             'Receipt does not match the reviewed qualification and attempt')
-    event = json.loads(read_bounded(os.environ['GITHUB_EVENT_PATH'], 4 * 1024 * 1024))
-    token = os.environ['BONSAI_READ_TOKEN']
-    request, _ = resolve_request(event, os.environ['GITHUB_EVENT_NAME'], os.environ['GITHUB_SHA'], token)
+    request, _ = live_request()
     request_sha = digest(encode(request))
     require(receipt['requestSha256'] == request_sha and 0 <= time.time() - receipt['issuedAt'] <= 300,
             'Receipt is stale or for a different GitHub tree, policy, checker, or profile')
@@ -501,7 +621,7 @@ def publish(args):
                                 or 'rootTransition' in receipt)
     integration = root_integration(args, receipt, request) if transition_requested else None
     if integration is not None and integration['status'] == 'eligible':
-        current, _ = resolve_request(event, os.environ['GITHUB_EVENT_NAME'], os.environ['GITHUB_SHA'], token)
+        current, _ = live_request()
         require(current == request and 0 <= time.time() - receipt['issuedAt'] <= 300
                 and time.time() < integration['expiresAt'], 'Root review or condition expired before delivery')
     body = {
@@ -521,14 +641,13 @@ def publish(args):
         print(encode({'mode': 'preview', 'request': request, 'check': body, **details}).decode())
         return
     require(os.environ.get('BONSAI_PUBLISH_MODE') == 'qualified', 'Publisher is in preview mode')
+    require(args.state is not None, 'Provide the protected attempt database with --state')
     app_id = int(os.environ['BONSAI_PUBLISH_APP_ID'])
     require(app_id > 0, 'Pin the expected publisher App ID')
-    result = api(f"/repos/{request['repository']}/check-runs", os.environ['BONSAI_PUBLISH_TOKEN'], body)
-    require(result['app']['id'] == app_id and result['name'] == CHECK_NAME
-            and result['head_sha'] == request['candidateCommit']
-            and result['external_id'] == body['external_id'] and result['status'] == 'completed'
-            and result['conclusion'] == body['conclusion'], 'GitHub response did not confirm the requested check')
-    print(encode({'checkId': result['id'], 'request': request, **details}).decode())
+    require(0 <= time.time() - receipt['issuedAt'] <= 300, 'Receipt expired before delivery')
+    check_id = submit_check(args.state, qualification, attempt, request, digest(payload), body, app_id,
+                            os.environ['BONSAI_PUBLISH_TOKEN'])
+    print(encode({'checkId': check_id, 'request': request, **details}).decode())
 
 
 def publisher_cli(argv):
@@ -541,6 +660,7 @@ def publisher_cli(argv):
     parser.add_argument('--root-transition', type=Path, help='reviewed root condition pinned by the publisher')
     parser.add_argument('--base-report', type=Path, help='full report from the latest integrated root tree')
     parser.add_argument('--candidate-report', type=Path, help='full report from the exact combined root tree')
+    parser.add_argument('--state', type=Path, help='protected attempt database for submission')
     parser.add_argument('--submit', action='store_true')
     args = parser.parse_args(argv)
     try:
@@ -553,10 +673,22 @@ def publisher_cli(argv):
         raise SystemExit(1) from None
 
 
+def controller_cli(command, argv):
+    parser = argparse.ArgumentParser(prog=command)
+    parser.add_argument('--state', type=Path, required=True, help='protected persistent SQLite database')
+    if command == 'register':
+        parser.add_argument('--output', type=Path, required=True, help='new directory for request and policy bytes')
+        register_attempt(parser.parse_args(argv))
+    else:
+        reconcile_delivery(parser.parse_args(argv))
+
+
 if sys.argv[1:2] == ["observe"] and len(sys.argv) == 3:
     observe_candidate(Path(sys.argv[2]))
 elif sys.argv[1:2] == ["publish"]:
     publisher_cli(sys.argv[2:])
+elif sys.argv[1:2] in (['register'], ['reconcile']):
+    controller_cli(sys.argv[1], sys.argv[2:])
 else:
-    raise SystemExit("Use observe OUTPUT or publish --help.")
+    raise SystemExit("Use observe OUTPUT, register --help, publish --help, or reconcile --help.")
 PY

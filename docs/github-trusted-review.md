@@ -95,9 +95,28 @@ Run the publisher on its own protected controller without a candidate checkout,
 artifact extraction, or candidate commands. Feed it the original authenticated
 event and SHA, the same protected deployment settings, a protected Ed25519 public
 key, and a fresh verdict from a qualified attestation service. The reference
-uses Python 3 and OpenSSL 3 for receipt verification. Keep the signer
+uses Python 3 with SQLite and OpenSSL 3. Keep the signer
 private key outside both the executor's candidate boundary and the publisher.
 The observer has no signing path.
+
+After authenticating a delivery, assign a unique `BONSAI_ATTEMPT_ID` under the
+protected `BONSAI_QUALIFICATION_ID`. Persist the registration before giving the
+canonical request and exact protected policy bytes to the independent verifier.
+Use one persistent database on the controller's local filesystem and grant its
+directory only to that controller.
+
+```sh
+bash .github/trusted-review/reference.sh register \
+  --state /var/lib/bonsai-review/attempts.sqlite3 --output /var/lib/bonsai-review/request-123
+```
+
+Registration re-resolves the exact PR test merge or merge-group candidate and
+writes `request.json` and `policy.json` to a new directory. A new attempt can
+supersede an unsubmitted attempt for the same commit. A submitted commit keeps
+its durable attempt for reconciliation. The verifier obtains its own copy of
+the bound Git objects and checks the commit, tree, policy digest, checker image
+and profile against the registered request before allowing candidate execution.
+Pass the request to its attestation service through the protected control path.
 
 The service signs the exact UTF-8 bytes of the canonical receipt. Use sorted
 object keys, compact JSON separators, escaped non-ASCII, and no final newline.
@@ -119,11 +138,27 @@ current GitHub subject, and requires a matching receipt issued within five
 minutes. Actual submission requires `--submit`, a protected
 `BONSAI_PUBLISH_MODE=qualified` setting, the expected `BONSAI_PUBLISH_APP_ID`, and
 a `BONSAI_PUBLISH_TOKEN` for that dedicated GitHub App. Give that token only to
-the publisher. The adapter posts `Bonsai trusted admission` to the exact candidate
+the publisher. Pass `--state` with the database used to register the attempt.
+The adapter records the exact payload durably before posting
+`Bonsai trusted admission` to the exact candidate
 commit, records the tree in the output, and returns the GitHub check ID. Rejection
 and incomplete verdicts produce failing checks. Missing, mismatched, stale, or
 unsigned receipts leave the required check without a pass. A changed ref after
 publication needs a new check on its new commit. [GitHub Check Runs API](https://docs.github.com/en/rest/checks/runs#create-a-check-run)
+
+If delivery is interrupted, reconcile against the expected App, commit, and
+stored payload with the controller's read token and Checks read permission.
+This works after the verdict's signing window expires or the candidate ref
+moves, because it only verifies an earlier delivery.
+
+```sh
+bash .github/trusted-review/reference.sh reconcile \
+  --state /var/lib/bonsai-review/attempts.sqlite3
+```
+
+A confirmed check saves and returns its original ID. An absent, duplicate or
+mismatched check leaves delivery unresolved. Keep the stored attempt and
+investigate the outcome. A second submission for the same commit is blocked.
 
 ## Review a Bonsai root transition
 
@@ -192,11 +227,11 @@ Three deployment dependencies must be in place before requiring this check:
    the evaluator's process privileges and control its own supporting report
    contents. Qualify runtime-specific isolation and trusted report provenance for
    every required runner. Unsupported required execution remains incomplete.
-3. Durable attempt and publication storage that binds the signed verdict to the
-   current request, prevents replay across attempts, and reconciles ambiguous
-   GitHub writes and reruns. This publisher issues one request and returns its ID.
-   A qualified deployment must serialize publication and reconcile delivery before
-   selecting the dedicated App as the expected check source in repository rules.
+3. Persistent controller storage for the reference's attempt database and
+   an operator process for unresolved delivery. Qualify supersession,
+   one submission per commit, interrupted publication, and read-only delivery
+   reconciliation before selecting the dedicated App as the expected check
+   source in repository rules.
 
 Use a disposable repository to establish these outcomes before promotion:
 

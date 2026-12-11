@@ -49,8 +49,10 @@ commit needs CI on that exact pushed commit before publication.
 
 CI retains the full root report and its compact history projection in a
 run-and-attempt artifact for seven days. Before requesting npm OIDC, the
-publisher checks the checkpoint's revision, its full-report SHA-256, and
-the recorded observation completion. After
+publisher checks the revision and Git tree, policy reference, observation
+time, full-report SHA-256, and recorded observation completion. The publish
+job retains the original CI attempt, immutable artifact IDs, archive
+integrity, and checkpoint digest for seven days before invoking npm. After
 npm confirms the archive digest and its first-publication time, the record job
 checks the qualified checkpoint bytes again and attaches them to the GitHub
 draft. GitHub must report the matching uploaded asset digest before the draft
@@ -69,10 +71,19 @@ metadata. If it fails after npm accepts the archive, rerun the failed record
 job. It resumes only a draft with the exact source tag, publication metadata,
 and CI attempt. An identical uploaded checkpoint is reused. A matching public
 release completes the retry without another write. For an ambiguous npm
-upload result, check the exact version on npm first. Use the original qualified
-archive and checkpoint bytes to recover its GitHub record. A conflicting
-record or asset needs maintainer review. Preserve all earlier releases and
-leave an unavailable checkpoint unrecorded if the original bytes have expired.
+upload result, check the exact version on npm first. If npm accepted it before
+the publish job recorded success, open **Publish Bonsai to npm** and choose
+**Run workflow** on `main`. Supply the original publisher workflow run ID and
+its attempt number. The workflow loads the publication inputs retained in that
+attempt, revalidates the original successful CI attempt and its exact artifact
+bytes, and requires npm's first-publication time to fall within the original
+upload step. The record-only dispatch can finish an older source's record after
+`main` advances. It uses no npm publishing credentials.
+
+A conflicting record or asset needs maintainer review. Preserve all earlier
+releases. The record-only workflow requires the original retained publication
+inputs, archive and checkpoint. If any expired or were never saved, the workflow
+leaves the release unrecorded.
 
 The workflow publishes prerelease versions to `latest` so the default install
 sees them. GitHub labels those versions as prereleases.
@@ -86,3 +97,7 @@ one asset, and the same npm source, digest, and first-publication time. Alter
 one asset's bytes in a disposable draft and confirm a retry leaves it intact
 and reports the conflict. Check an existing official release created before
 checkpoint attachment and preserve its record and assets byte for byte.
+Exercise record-only recovery after npm accepts the archive but the publisher
+fails to report success. Confirm recovery after main advances, and confirm
+that a missing original receipt, altered artifact bytes, a different attempt,
+or a registry timestamp outside the original step blocks the write.

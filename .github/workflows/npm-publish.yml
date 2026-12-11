@@ -5,6 +5,16 @@ on:
     workflows: [CI]
     branches: [main]
     types: [completed]
+  workflow_dispatch:
+    inputs:
+      publish_run:
+        description: Original npm publisher workflow run ID
+        required: true
+        type: string
+      publish_attempt:
+        description: Original npm publisher attempt number
+        required: true
+        type: string
 
 permissions: {}
 
@@ -17,21 +27,17 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  CI_RUN_ID: ${{ github.event.workflow_run.id }}
-  CI_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
-  SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
-  ARCHIVE_NAME: bonsai-npm-${{ github.event.workflow_run.head_sha }}-r${{ github.event.workflow_run.id }}-a${{ github.event.workflow_run.run_attempt }}
-  CHECKPOINT_NAME: bonsai-release-checkpoint-${{ github.event.workflow_run.head_sha }}-r${{ github.event.workflow_run.id }}-a${{ github.event.workflow_run.run_attempt }}
   REGISTRY_PACKAGE: https://registry.npmjs.org/@jigging%2fbonsai
 
 jobs:
   qualify:
     if: >-
-      github.repository == 'jiggy/bonsai' &&
-      github.event.workflow_run.event == 'push' &&
-      github.event.workflow_run.head_branch == 'main' &&
-      github.event.workflow_run.head_repository.full_name == github.repository &&
-      github.event.workflow_run.conclusion == 'success'
+      github.repository == 'jiggy/bonsai' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_branch == 'main' &&
+        github.event.workflow_run.head_repository.full_name == github.repository &&
+        github.event.workflow_run.conclusion == 'success'))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -41,34 +47,124 @@ jobs:
       version: ${{ steps.checkpoint.outputs.version }}
       integrity: ${{ steps.archive.outputs.integrity }}
       checkpoint_digest: ${{ steps.checkpoint.outputs.digest }}
+      ci_run: ${{ steps.source.outputs.ci_run }}
+      ci_attempt: ${{ steps.source.outputs.ci_attempt }}
+      source_sha: ${{ steps.source.outputs.source_sha }}
+      archive_id: ${{ steps.source.outputs.archive_id }}
+      checkpoint_id: ${{ steps.checkpoint-artifact.outputs.id }}
+      publication_start: ${{ steps.original.outputs.start }}
+      publication_end: ${{ steps.original.outputs.end }}
     steps:
-      - name: Confirm the current main push passed CI
-        id: source
+      - name: Identify the original archive upload attempt
+        if: github.event_name == 'workflow_dispatch'
+        id: original
         env:
           GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.publish_run }}
+          ATTEMPT: ${{ inputs.publish_attempt }}
         run: |
-          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
-          if [ "$current" != "$SOURCE_SHA" ]; then
-            echo 'A newer main commit owns the next release.'
-            exit 0
-          fi
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CI_RUN_ID" |
-            jq -e --arg sha "$SOURCE_SHA" --arg attempt "$CI_ATTEMPT" '
-              .path == ".github/workflows/ci.yml" and .event == "push" and
-              .head_branch == "main" and .head_sha == $sha and .conclusion == "success" and
-              (.run_attempt | tostring) == $attempt
-            ' >/dev/null
-          echo 'current=true' >> "$GITHUB_OUTPUT"
-      - name: Download the tested archive from that CI attempt
-        if: steps.source.outputs.current == 'true'
+          [[ "$RUN_ID" =~ ^[1-9][0-9]{0,15}$ && "$ATTEMPT" =~ ^[1-9][0-9]{0,5}$ ]]
+          runs="repos/$GITHUB_REPOSITORY/actions/runs"
+          sha=$(gh api "$runs/$RUN_ID/attempts/$ATTEMPT" |
+            jq -er --arg repo "$GITHUB_REPOSITORY" --arg id "$RUN_ID" --arg attempt "$ATTEMPT" '
+              select(.path == ".github/workflows/npm-publish.yml" and .event == "workflow_run" and
+                     .head_branch == "main" and .head_repository.full_name == $repo and
+                     .repository.full_name == $repo and .status == "completed" and
+                     (.id | tostring) == $id and (.run_attempt | tostring) == $attempt) |
+              .head_sha | select(test("^[0-9a-f]{40}$"))
+            ')
+          window=$(gh api "$runs/$RUN_ID/attempts/$ATTEMPT/jobs?per_page=100" |
+            jq -er --arg sha "$sha" '
+              select(.total_count == (.jobs | length)) |
+              [.jobs[] | select(.name == "publish" and .head_sha == $sha and .status == "completed") |
+                . as $job |
+                select(any(.steps[]; .name == "Retain the original publication inputs" and .conclusion == "success")) |
+                .steps[] | select(.name == "Publish the verified archive" and .conclusion != "skipped") |
+                [.started_at, (.completed_at // $job.completed_at)] |
+                select(all(.[]; type == "string" and length > 0))] |
+              select(length == 1) | .[0] | @tsv
+            ')
+          IFS=$'\t' read -r started completed <<< "$window"
+          start=$(date -u -d "$started" +%s)
+          end=$(date -u -d "$completed" +%s)
+          (( start > 0 && end >= start && end - start <= 600 ))
+          name="bonsai-npm-publication-r$RUN_ID-a$ATTEMPT"
+          intent_id=$(gh api "$runs/$RUN_ID/artifacts?name=$name&per_page=100" |
+            jq -er --arg name "$name" --arg id "$RUN_ID" --arg sha "$sha" --argjson repo "$GITHUB_REPOSITORY_ID" '
+              select(.total_count == 1) | .artifacts[0] |
+              select(.expired == false and .name == $name and .size_in_bytes <= 8192 and
+                     (.workflow_run.id | tostring) == $id and .workflow_run.head_sha == $sha and
+                     .workflow_run.repository_id == $repo and .workflow_run.head_repository_id == $repo) |
+              .id | select(type == "number" and . > 0)
+            ')
+          printf 'intent_id=%s\nsource_sha=%s\nstart=%s\nend=%s\n' "$intent_id" "$sha" "$start" "$end" >> "$GITHUB_OUTPUT"
+      - name: Download the original publication inputs
+        if: github.event_name == 'workflow_dispatch'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           github-token: ${{ github.token }}
-          run-id: ${{ github.event.workflow_run.id }}
-          name: ${{ env.ARCHIVE_NAME }}
+          run-id: ${{ inputs.publish_run }}
+          artifact-ids: ${{ steps.original.outputs.intent_id }}
+          path: ${{ runner.temp }}/npm-publication
+      - name: Confirm the exact main push CI attempt
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_RUN_ID: ${{ github.event.workflow_run.id }}
+          CI_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          SOURCE_SHA: ${{ github.event.workflow_run.head_sha || steps.original.outputs.source_sha }}
+          PUBLISH_RUN: ${{ inputs.publish_run }}
+          PUBLISH_ATTEMPT: ${{ inputs.publish_attempt }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            intent="$RUNNER_TEMP/npm-publication/publication.json"
+            inputs=$(jq -ser --arg run "$PUBLISH_RUN" --arg attempt "$PUBLISH_ATTEMPT" --arg sha "$SOURCE_SHA" '
+              select(length == 1) | .[0] |
+              select(.schema == "bonsai-npm-publication-v1" and .publishRun == $run and
+                     .publishAttempt == $attempt and .sourceSha == $sha) |
+              [.ciRun, .ciAttempt] | @tsv
+            ' "$intent")
+            IFS=$'\t' read -r CI_RUN_ID CI_ATTEMPT <<< "$inputs"
+          else
+            current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+            if [ "$current" != "$SOURCE_SHA" ]; then
+              echo 'A newer main commit owns the next release.'
+              exit 0
+            fi
+          fi
+          [[ "$CI_RUN_ID" =~ ^[1-9][0-9]{0,15}$ && "$CI_ATTEMPT" =~ ^[1-9][0-9]{0,5}$ &&
+             "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          runs="repos/$GITHUB_REPOSITORY/actions/runs"
+          gh api "$runs/$CI_RUN_ID/attempts/$CI_ATTEMPT" |
+            jq -e --arg sha "$SOURCE_SHA" --arg id "$CI_RUN_ID" --arg attempt "$CI_ATTEMPT" --arg repo "$GITHUB_REPOSITORY" '
+              .path == ".github/workflows/ci.yml" and .event == "push" and
+              .repository.full_name == $repo and .head_repository.full_name == $repo and
+              .head_branch == "main" and .head_sha == $sha and .status == "completed" and
+              .conclusion == "success" and (.id | tostring) == $id and
+              (.run_attempt | tostring) == $attempt
+            ' >/dev/null
+          suffix="$SOURCE_SHA-r$CI_RUN_ID-a$CI_ATTEMPT"
+          name="bonsai-npm-$suffix"
+          archive_id=$(gh api "$runs/$CI_RUN_ID/artifacts?name=$name&per_page=100" |
+            jq -er --arg name "$name" --arg id "$CI_RUN_ID" --arg sha "$SOURCE_SHA" --argjson repo "$GITHUB_REPOSITORY_ID" '
+              select(.total_count == 1) | .artifacts[0] |
+              select(.expired == false and .name == $name and
+                     (.workflow_run.id | tostring) == $id and .workflow_run.head_sha == $sha and
+                     .workflow_run.repository_id == $repo and .workflow_run.head_repository_id == $repo) |
+              .id | select(type == "number" and . > 0)
+            ')
+          printf 'ci_run=%s\nci_attempt=%s\nsource_sha=%s\narchive_id=%s\n' \
+            "$CI_RUN_ID" "$CI_ATTEMPT" "$SOURCE_SHA" "$archive_id" >> "$GITHUB_OUTPUT"
+      - name: Download the tested archive from that CI attempt
+        if: steps.source.outputs.archive_id != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.source.outputs.ci_run }}
+          artifact-ids: ${{ steps.source.outputs.archive_id }}
           path: ${{ runner.temp }}/npm-archive
-      - name: Check that the archive has a new version
-        if: steps.source.outputs.current == 'true'
+      - name: Qualify the archive version and integrity
+        if: steps.source.outputs.archive_id != ''
         id: archive
         env:
           GH_TOKEN: ${{ github.token }}
@@ -78,43 +174,78 @@ jobs:
             select(.name == "@jigging/bonsai") | .version |
             select(test("^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?(\\+[0-9A-Za-z.-]+)?$"))
           ')
-          status=$(curl --silent --show-error --max-time 15 --output /dev/null --write-out '%{http_code}' \
-            "$REGISTRY_PACKAGE/$version")
-          case "$status" in
-            200) echo "Bonsai $version already exists on npm."; exit 0 ;;
-            404) ;;
-            *) echo "::error::npm version lookup failed with HTTP $status"; exit 1 ;;
-          esac
-          tags=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v$version")
-          if jq -e --arg ref "refs/tags/v$version" 'any(.[]; .ref == $ref)' <<< "$tags" >/dev/null; then
-            echo "::error::Git tag v$version already exists. Review the release record before publishing."
-            exit 1
+          if [ "$GITHUB_EVENT_NAME" = workflow_run ]; then
+            status=$(curl --silent --show-error --max-time 15 --output /dev/null --write-out '%{http_code}' \
+              "$REGISTRY_PACKAGE/$version")
+            case "$status" in
+              200) echo "Bonsai $version already exists on npm."; exit 0 ;;
+              404) ;;
+              *) echo "::error::npm version lookup failed with HTTP $status"; exit 1 ;;
+            esac
+            tags=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v$version")
+            if jq -e --arg ref "refs/tags/v$version" 'any(.[]; .ref == $ref)' <<< "$tags" >/dev/null; then
+              echo "::error::Git tag v$version already exists. Review the release record before publishing."
+              exit 1
+            fi
           fi
           integrity="sha512-$(openssl dgst -sha512 -binary "$archive" | openssl base64 -A)"
           printf 'version=%s\nintegrity=%s\n' "$version" "$integrity" >> "$GITHUB_OUTPUT"
+      - name: Identify the checkpoint from that CI attempt
+        if: steps.archive.outputs.version != ''
+        id: checkpoint-artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_RUN_ID: ${{ steps.source.outputs.ci_run }}
+          CI_ATTEMPT: ${{ steps.source.outputs.ci_attempt }}
+          SOURCE_SHA: ${{ steps.source.outputs.source_sha }}
+        run: |
+          name="bonsai-release-checkpoint-$SOURCE_SHA-r$CI_RUN_ID-a$CI_ATTEMPT"
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CI_RUN_ID/artifacts?name=$name&per_page=100" |
+            jq -er --arg name "$name" --arg run "$CI_RUN_ID" --arg sha "$SOURCE_SHA" --argjson repo "$GITHUB_REPOSITORY_ID" '
+              select(.total_count == 1) | .artifacts[0] |
+              select(.expired == false and .name == $name and
+                     (.workflow_run.id | tostring) == $run and .workflow_run.head_sha == $sha and
+                     .workflow_run.repository_id == $repo and .workflow_run.head_repository_id == $repo) |
+              .id | select(type == "number" and . > 0)
+            ')
+          printf 'id=%s\n' "$id" >> "$GITHUB_OUTPUT"
       - name: Download the root checkpoint and report from the same CI attempt
         if: steps.archive.outputs.version != ''
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           github-token: ${{ github.token }}
-          run-id: ${{ github.event.workflow_run.id }}
-          name: ${{ env.CHECKPOINT_NAME }}
+          run-id: ${{ steps.source.outputs.ci_run }}
+          artifact-ids: ${{ steps.checkpoint-artifact.outputs.id }}
           path: ${{ runner.temp }}/release-checkpoint
       - name: Bind the checkpoint to the qualified source and saved report
         if: steps.archive.outputs.version != ''
         id: checkpoint
         env:
+          GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.archive.outputs.version }}
+          INTEGRITY: ${{ steps.archive.outputs.integrity }}
+          SOURCE_SHA: ${{ steps.source.outputs.source_sha }}
+          ARCHIVE_ID: ${{ steps.source.outputs.archive_id }}
+          CHECKPOINT_ID: ${{ steps.checkpoint-artifact.outputs.id }}
         run: |
           checkpoint="$RUNNER_TEMP/release-checkpoint/bonsai-checkpoint.json"
           report="$RUNNER_TEMP/release-checkpoint/bonsai-self-check.json"
+          tree=$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$SOURCE_SHA" |
+            jq -er --arg sha "$SOURCE_SHA" 'select(.sha == $sha) | .tree.sha | select(test("^[0-9a-f]{40}$"))')
           report_digest=$(sha256sum "$report" | cut -d ' ' -f1)
-          jq -se --slurpfile report "$report" --arg sha "$SOURCE_SHA" --arg digest "$report_digest" '
-            length == 1 and ($report | length) == 1 and (.[0] |
+          jq -se --slurpfile report "$report" --arg sha "$SOURCE_SHA" --arg tree "$tree" --arg digest "$report_digest" '
+            {revision: $sha, path: "bonsai.json"} as $policy |
+            length == 1 and ($report | length) == 1 and
+            ($report[0] | .revision == $sha and .sourceTree == $tree and .policyReference == $policy and
+              (.observedAt | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$"))) and
+            (.[0] |
               .schema == "bonsai-history-v2" and .authority == "advisory" and
               (.checkpoints | length) == 1 and (.checkpoints[0] |
-                .revision == $sha and .reportDigest == $digest and
-                (.fingerprint | type) == "string" and
+                .revision == $sha and .sourceTree == $tree and .policyReference == $policy and
+                .observedAt == $report[0].observedAt and .reportDigest == $digest and
+                (.inventory.policy | test("^[0-9a-f]{64}$")) and
+                .inventory.policy == $report[0].snapshot.retainedInventory.policy and
+                (.fingerprint | test("^[0-9a-f]{64}$")) and
                 .fingerprint == $report[0].snapshot.fingerprint and
                 .analysisComplete == true and .evidence.complete == true and
                 .evidence.passed == .evidence.required and
@@ -122,11 +253,18 @@ jobs:
                 .actual.status == $report[0].decision.status))
           ' "$checkpoint" >/dev/null
           digest=$(sha256sum "$checkpoint" | cut -d ' ' -f1)
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            jq -e --arg archive "$ARCHIVE_ID" --arg checkpoint "$CHECKPOINT_ID" --arg version "$VERSION" \
+              --arg integrity "$INTEGRITY" --arg digest "$digest" '
+                .archiveId == $archive and .checkpointId == $checkpoint and .version == $version and
+                .integrity == $integrity and .checkpointDigest == $digest
+              ' "$RUNNER_TEMP/npm-publication/publication.json" >/dev/null
+          fi
           printf 'version=%s\ndigest=%s\n' "$VERSION" "$digest" >> "$GITHUB_OUTPUT"
 
   publish:
     needs: qualify
-    if: needs.qualify.outputs.version != ''
+    if: github.event_name == 'workflow_run' && needs.qualify.outputs.version != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: npm
@@ -136,6 +274,11 @@ jobs:
       id-token: write
     outputs:
       uploaded: ${{ steps.publication.outputs.uploaded }}
+    env:
+      CI_RUN_ID: ${{ needs.qualify.outputs.ci_run }}
+      CI_ATTEMPT: ${{ needs.qualify.outputs.ci_attempt }}
+      SOURCE_SHA: ${{ needs.qualify.outputs.source_sha }}
+      EXPECTED_INTEGRITY: ${{ needs.qualify.outputs.integrity }}
     steps:
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
         with:
@@ -144,49 +287,90 @@ jobs:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           github-token: ${{ github.token }}
-          run-id: ${{ github.event.workflow_run.id }}
-          name: ${{ env.ARCHIVE_NAME }}
+          run-id: ${{ needs.qualify.outputs.ci_run }}
+          artifact-ids: ${{ needs.qualify.outputs.archive_id }}
           path: ${{ runner.temp }}/npm-archive
-      - name: Publish the verified archive
-        id: publication
+      - name: Prepare the qualified archive for publication
         env:
-          GH_TOKEN: ${{ github.token }}
-          EXPECTED_INTEGRITY: ${{ needs.qualify.outputs.integrity }}
+          VERSION: ${{ needs.qualify.outputs.version }}
+          ARCHIVE_ID: ${{ needs.qualify.outputs.archive_id }}
+          CHECKPOINT_ID: ${{ needs.qualify.outputs.checkpoint_id }}
+          CHECKPOINT_DIGEST: ${{ needs.qualify.outputs.checkpoint_digest }}
         run: |
           npm install --global --ignore-scripts npm@11.6.2
-          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
-          if [ "$current" != "$SOURCE_SHA" ]; then
-            echo 'Main advanced while this run was queued.'
-            exit 0
-          fi
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CI_RUN_ID" |
-            jq -e --arg attempt "$CI_ATTEMPT" '
-              .conclusion == "success" and (.run_attempt | tostring) == $attempt
-            ' >/dev/null
           archive="$RUNNER_TEMP/npm-archive/bonsai.tgz"
           integrity="sha512-$(openssl dgst -sha512 -binary "$archive" | openssl base64 -A)"
           if [ "$integrity" != "$EXPECTED_INTEGRITY" ]; then
             echo '::error::Downloaded archive does not match the verified package'
             exit 1
           fi
+          jq -n --arg publishRun "$GITHUB_RUN_ID" --arg publishAttempt "$GITHUB_RUN_ATTEMPT" \
+            --arg ciRun "$CI_RUN_ID" --arg ciAttempt "$CI_ATTEMPT" --arg sourceSha "$SOURCE_SHA" \
+            --arg archiveId "$ARCHIVE_ID" --arg checkpointId "$CHECKPOINT_ID" --arg version "$VERSION" \
+            --arg integrity "$EXPECTED_INTEGRITY" --arg checkpointDigest "$CHECKPOINT_DIGEST" '
+              {schema: "bonsai-npm-publication-v1", $publishRun, $publishAttempt, $ciRun, $ciAttempt,
+               $sourceSha, $archiveId, $checkpointId, $version, $integrity, $checkpointDigest}
+            ' > "$RUNNER_TEMP/publication.json"
+      - name: Retain the original publication inputs
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: bonsai-npm-publication-r${{ github.run_id }}-a${{ github.run_attempt }}
+          path: ${{ runner.temp }}/publication.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Recheck main and npm before upload
+        id: ready
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.qualify.outputs.version }}
+        run: |
+          status=$(curl --silent --show-error --max-time 15 --output /dev/null --write-out '%{http_code}' \
+            --header 'Cache-Control: no-cache' "$REGISTRY_PACKAGE/$VERSION")
+          case "$status" in
+            200) echo "Bonsai $VERSION already exists on npm."; exit 0 ;;
+            404) ;;
+            *) echo "::error::npm version lookup failed with HTTP $status"; exit 1 ;;
+          esac
+          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [ "$current" != "$SOURCE_SHA" ]; then
+            echo 'Main advanced before publication.'
+            exit 0
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CI_RUN_ID" |
+            jq -e --arg attempt "$CI_ATTEMPT" '
+              .conclusion == "success" and (.run_attempt | tostring) == $attempt
+            ' >/dev/null
+          echo 'upload=true' >> "$GITHUB_OUTPUT"
+      - name: Publish the verified archive
+        if: steps.ready.outputs.upload == 'true'
+        id: publication
+        run: |
+          archive="$RUNNER_TEMP/npm-archive/bonsai.tgz"
           npm publish "$archive" --ignore-scripts --access public --tag latest --registry https://registry.npmjs.org/
           echo 'uploaded=true' >> "$GITHUB_OUTPUT"
 
   record:
     needs: [qualify, publish]
-    if: needs.publish.outputs.uploaded == 'true'
+    if: >-
+      ${{ !cancelled() && needs.qualify.result == 'success' && needs.qualify.outputs.version != '' &&
+      ((github.event_name == 'workflow_run' && needs.publish.outputs.uploaded == 'true') ||
+       (github.event_name == 'workflow_dispatch' && needs.qualify.outputs.publication_start != '')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       actions: read
       contents: write
+    env:
+      CI_RUN_ID: ${{ needs.qualify.outputs.ci_run }}
+      CI_ATTEMPT: ${{ needs.qualify.outputs.ci_attempt }}
+      SOURCE_SHA: ${{ needs.qualify.outputs.source_sha }}
     steps:
       - name: Download the qualified checkpoint
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           github-token: ${{ github.token }}
-          run-id: ${{ github.event.workflow_run.id }}
-          name: ${{ env.CHECKPOINT_NAME }}
+          run-id: ${{ needs.qualify.outputs.ci_run }}
+          artifact-ids: ${{ needs.qualify.outputs.checkpoint_id }}
           path: ${{ runner.temp }}/release-checkpoint
       - name: Record the published version and its exact source
         env:
@@ -194,6 +378,8 @@ jobs:
           VERSION: ${{ needs.qualify.outputs.version }}
           EXPECTED_INTEGRITY: ${{ needs.qualify.outputs.integrity }}
           CHECKPOINT_DIGEST: ${{ needs.qualify.outputs.checkpoint_digest }}
+          PUBLICATION_START: ${{ needs.qualify.outputs.publication_start }}
+          PUBLICATION_END: ${{ needs.qualify.outputs.publication_end }}
         run: |
           checkpoint="$RUNNER_TEMP/release-checkpoint/bonsai-checkpoint.json"
           digest=$(sha256sum "$checkpoint" | cut -d ' ' -f1)
@@ -207,8 +393,9 @@ jobs:
             manifest=$(curl --silent --show-error --fail --max-time 5 \
               --header 'Cache-Control: no-cache' "$REGISTRY_PACKAGE") || manifest=""
             if published=$(jq -er --arg version "$VERSION" --arg integrity "$EXPECTED_INTEGRITY" '
-              select(.versions[$version].dist.integrity == $integrity) |
-              .time[$version] | select(type == "string" and endswith("Z"))
+              select(.versions[$version] |
+                .name == "@jigging/bonsai" and .version == $version and .dist.integrity == $integrity) |
+              .time[$version] | select(test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{3})?Z$"))
             ' <<< "$manifest"); then
               break
             fi
@@ -217,6 +404,13 @@ jobs:
           if [ -z "$published" ]; then
             echo '::error::The registry did not confirm the published archive and timestamp'
             exit 1
+          fi
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            published_epoch=$(date -u -d "$published" +%s)
+            if (( published_epoch < PUBLICATION_START || published_epoch > PUBLICATION_END )); then
+              echo '::error::First npm publication falls outside the original upload step'
+              exit 1
+            fi
           fi
           tag="v$VERSION"
           ref="refs/tags/$tag"
