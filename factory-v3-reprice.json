@@ -1,0 +1,90 @@
+{
+  "revision": "d4796d05d076098bd7d28a99eb04113b75543229",
+  "gitTree": "916c30b2f354c95983fcff8aefd2e8db9cde4ecc",
+  "originalChecker": "10ce638755f67cb8e82fdbaa388cf57b5894423f",
+  "replayChecker": "531b9754f74a8672b6f21085d53bad4b59163dba",
+  "run": 48802757518,
+  "attempt": 1,
+  "artifact": 16532110658,
+  "artifactSha256": "a614b63df98a3a19f463fb0b18401a14300cbf27de4f61ac1cd0f0f371541e20",
+  "policy": {
+    "bootstrap": 22500,
+    "bootstrapSurface": 1,
+    "perDoubling": 0,
+    "hardLimit": 22500,
+    "maxFeedbackMs": 15000,
+    "retainedCost": {
+      "model": "weighted-v3",
+      "weights": {
+        "instructions": 1500,
+        "content": 250
+      }
+    }
+  },
+  "method": "Reprice exact observed maintained inventory. The authored guidance mutation is reconstructed from the pinned original workflow. Input fingerprints match all three archived reports. The nominal ceiling is for comparison and is not an approved weighted target. No new behavior checks ran.",
+  "observations": [
+    {
+      "id": "baseline",
+      "reportDigest": "b6e06d56a906fa37ad9df9a8373d611ecf14b16ee6dd5ecd9764601b85a6dffd",
+      "scope": "794157f965e56f94c503c772699f1e63b9e277c9202a1368e7fd58c8c49a000f",
+      "actual": {
+        "verdict": "pass",
+        "rawTokens": 21520,
+        "ceiling": 22500,
+        "surface": 6,
+        "passing": 6,
+        "required": 6
+      },
+      "projection": {
+        "charge": 22340,
+        "nominalCeiling": 22500,
+        "fitsAtNominalCeiling": true,
+        "automaticInstructionFiles": [
+          "AGENTS.md"
+        ]
+      }
+    },
+    {
+      "id": "changed-guidance",
+      "reportDigest": "fcecdbe4d8215ece9ece74df626fcb16d7310649e82f9e005630201d7e7ccd9f",
+      "scope": "794157f965e56f94c503c772699f1e63b9e277c9202a1368e7fd58c8c49a000f",
+      "actual": {
+        "verdict": "reject",
+        "rawTokens": 21515,
+        "ceiling": 22500,
+        "surface": 6,
+        "passing": 5,
+        "required": 6
+      },
+      "projection": {
+        "charge": 22335,
+        "nominalCeiling": 22500,
+        "fitsAtNominalCeiling": true,
+        "automaticInstructionFiles": [
+          "AGENTS.md"
+        ]
+      }
+    },
+    {
+      "id": "recovered",
+      "reportDigest": "46e3ffffae0f2d038e2ff7c61c632a170bb0a4d9b87f9b71a1675ca541cde1c4",
+      "scope": "794157f965e56f94c503c772699f1e63b9e277c9202a1368e7fd58c8c49a000f",
+      "actual": {
+        "verdict": "pass",
+        "rawTokens": 21520,
+        "ceiling": 22500,
+        "surface": 6,
+        "passing": 6,
+        "required": 6
+      },
+      "projection": {
+        "charge": 22340,
+        "nominalCeiling": 22500,
+        "fitsAtNominalCeiling": true,
+        "automaticInstructionFiles": [
+          "AGENTS.md"
+        ]
+      }
+    }
+  ]
+}

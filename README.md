@@ -221,3 +221,9 @@ unrooted production. The raw decision rejected solely on size at 745,992 of
 weighted-v3 policy, the retained cost is 729,167, up 4,423 projected units.
 The [record](531b975-verification.json) and [draft comparison](531b975-reprice.json)
 preserve the observed and projected results independently.
+
+## Weighted target review
+
+See the [calibration review](retained-target-review.md) for two real authorized
+surfaces, the report-only cost projection, and a matched necessary-maintenance
+and avoidable-growth comparison.

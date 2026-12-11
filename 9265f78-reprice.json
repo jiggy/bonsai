@@ -1,0 +1,54 @@
+{
+  "checkerSource": "3ec84ccbe2dca803bcb279ba11fcb052fa8c1827",
+  "draftPolicy": "6b8641cc07da18859af8c22184931311a562d929",
+  "method": "Reprice exact archived inventories, using matching original input fingerprints and fresh protected role proofs. No historical handlers or verification ran. Preserve the observed raw verdicts.",
+  "comparison": "The standalone report reduction shares the authorized surface and governing raw policy with the reviewed baseline. The two observed raw verdicts are checkout results under their own recorded checker identities.",
+  "observations": [
+    {
+      "revision": "3ec84ccbe2dca803bcb279ba11fcb052fa8c1827",
+      "run": 48817846950,
+      "archive": "3ec84cc-pr-root.zip",
+      "originalReportSha256": "216ae5d5bd94f11cdbf6b345302c0a182e886eabc2785311ab3779bafdc7f1e5",
+      "original": {
+        "status": "reject",
+        "retained": 741095,
+        "ceiling": 24371,
+        "surface": 91,
+        "requiredReduction": 716724,
+        "recordedFeedbackMs": 19759.026161
+      },
+      "originalObservationCount": 337,
+      "originalScope": "37a039fa7d0c619141f606d6e4a07ecf25199ccad8c847a20ab92324bb03fe7d",
+      "reweighted": 724744,
+      "roles": {
+        "fonts": 3,
+        "instructionFiles": 14,
+        "copyTokens": 1880
+      }
+    },
+    {
+      "revision": "9265f7852e5cb32429ca4cc64a3bd248c7766736",
+      "run": 48841492904,
+      "artifact": 16554760164,
+      "originalReportSha256": "f744846f1982d3311635d5b8bb61e7b859634b09350b6c7f630d9164ff0d3d59",
+      "original": {
+        "status": "reject",
+        "retained": 729520,
+        "ceiling": 24371,
+        "surface": 91,
+        "requiredReduction": 705149,
+        "recordedFeedbackMs": 17410.917381
+      },
+      "originalObservationCount": 337,
+      "originalScope": "37a039fa7d0c619141f606d6e4a07ecf25199ccad8c847a20ab92324bb03fe7d",
+      "reweighted": 713042,
+      "roles": {
+        "fonts": 3,
+        "instructionFiles": 14,
+        "copyTokens": 1880
+      }
+    }
+  ],
+  "rawDelta": -11575,
+  "costDelta": -11702
+}
