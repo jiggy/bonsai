@@ -1,0 +1,58 @@
+{
+  "run": 48873641379,
+  "job": 150296571635,
+  "artifact": 16569036833,
+  "head": "1e292abc5cb19297fefb33441397fa3bd5541ad4",
+  "mergeRevision": "ef859fb4b14657f60e4d930ce5d3c905e93e3354",
+  "sourceTree": "6e24707c5c079d1bf986d309b99d38726051f7b3",
+  "policyReference": {
+    "revision": "1e292abc5cb19297fefb33441397fa3bd5541ad4",
+    "path": "bonsai.json"
+  },
+  "observedAt": "2026-12-11T20:55:21.294Z",
+  "archive": "1e292ab-weighted.zip",
+  "archiveDigest": "709de1ce323969a26fa69ea030a64f40c868fbceb2584625851a654c620671ab",
+  "reportDigest": "13388e84a790080cbdfd4e8e2b782c77e401076bad559684386c8d54add31974",
+  "fingerprint": "de6505ddecbf4a80cfa2b3e928768ad30756d626e4f1b7e50ebc6a819395fd4b",
+  "identity": {
+    "schema": "bonsai-execution-v1",
+    "checker": {
+      "name": "@jigging/bonsai",
+      "version": "0.0.0-alpha.3",
+      "digest": "6e24df100484aa441ab6273fd61ab54d755c2d9d4e9744b71a2a5436f37530e3"
+    },
+    "runtime": {
+      "name": "bun",
+      "version": "1.4.4",
+      "options": "95cb9b4f84ceff132cc7a875d8c192bf4997016a939ee64141c1fd628c0e8738"
+    },
+    "compiler": {
+      "name": "tsrs",
+      "version": "0.18.0-ts7.1.0-dev.20260929",
+      "digest": "c5311d51abcebda138d241d1ab5b7629a44a18129c3e66316539e008f98bc0d6"
+    }
+  },
+  "verification": {
+    "profile": "isolated-scenarios-v1",
+    "workers": 4
+  },
+  "decision": "pass",
+  "costModel": "weighted-v3",
+  "weightedUnits": 720096,
+  "rawTokens": 741195,
+  "ceiling": 725000,
+  "requiredReduction": 0,
+  "authorizedPairs": 91,
+  "violations": [],
+  "passingObservations": 337,
+  "requiredObservations": 337,
+  "unrooted": 0,
+  "feedback": {
+    "elapsedMs": 13363.677491999999,
+    "limitMs": 20000
+  },
+  "archiveFeedbackMsFromJob": 13264.398224999999,
+  "independentActionRootJob": 150296469396,
+  "actionRootCheckoutFeedbackMsFromJob": 19913.172470999998,
+  "actionRootArchiveFeedbackMsFromJob": 19681.093572
+}
