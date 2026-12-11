@@ -454,10 +454,17 @@ export async function proveFilePackages(
     const from = specifier.getSourceFile().fileName
     if (copies.has(from) || provenImports.has(specifier)) continue
     const target = await nativeResolve(from, specifier.text)
+    const runtime = typeOnlyImport(specifier)
+      ? undefined
+      : resolvePackageImport(from, specifier.text)
     assert(
-      !target || !resolvedPackagePaths.has(target),
+      ![target, runtime].some((file) => file && resolvedPackagePaths.has(file)),
       'Unverified alternate import of a selected file at ' + path(from),
     )
+    if (runtime && inside(root, runtime)) {
+      read(from)
+      recordResolution(from, specifier.text, runtime)
+    }
   }
   const receipt: FilePackageReceipt = {
     schema: 'file-packages-v1',

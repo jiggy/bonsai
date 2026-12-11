@@ -158,7 +158,9 @@ in the standalone TSX configuration's own directory. Require a maintained
 declaration and original files, an exact Bun lock destination, matching ESM metadata, and exact
 Bun/native paths for selected TypeScript exports and their relative closure.
 Bind external resolution in the installed scope. Project only verified
-installed symbols onto their matching authored declarations. Charge maintained
+installed symbols onto their matching authored declarations. Block opaque module
+re-exports into those symbols and alternate native or Bun routes to the files.
+Charge maintained
 files independently of the projection. Historical analysis resolves from its
 own archive location and requires its own inputs.
 

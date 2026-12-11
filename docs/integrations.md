@@ -223,8 +223,9 @@ one matching wildcard can supply the entry. A separate React Native condition
 can coexist with the default entry. Relative imports must resolve to matching
 TypeScript files in the authored package and its copy. External dependencies,
 including the JSX runtime, are resolved from the installed package's context.
-Bonsai binds the verified paths and authored-package bytes to evidence. A missing or divergent copy
-leaves the check incomplete. All maintained code retains its ordinary cost.
+Package ancestry requires a measured path through the owned files. Bonsai
+binds verified resolutions and authored-package bytes to evidence. A missing
+or divergent copy leaves the check incomplete. All maintained code retains its ordinary cost.
 Historical analysis uses the selected archive's own package locations.
 Independent packages outside the maintained boundary keep external resolution.
 

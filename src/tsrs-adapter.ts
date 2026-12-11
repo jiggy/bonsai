@@ -669,6 +669,58 @@ export async function createTsrsProgram(
         locations.set(local, add(await checker.getShorthandAssignmentValueSymbol(native))),
       ),
     )
+    if (filePackageProof) {
+      const projected = new Set(
+        [...filePackageProof.copies].flatMap(([original, copy]) => [
+          canonical(original),
+          canonical(copy),
+        ]),
+      )
+      const seenModules = new Set<string>()
+      let opaque: NativeSymbol[] = []
+      const inspect = (module: NativeSymbol) => {
+        const key = keyOf(module)
+        if (
+          !seenModules.has(key) &&
+          module.declarations.some(
+            (declaration) =>
+              (declaration.kind === SyntaxKind.SourceFile ||
+                declaration.kind === SyntaxKind.ModuleDeclaration) &&
+              !nativeFiles.has(canonical(declaration.path)),
+          )
+        ) {
+          seenModules.add(key)
+          opaque.push(module)
+        }
+      }
+      for (const [node, symbol] of locations)
+        if (symbol && ts.isStringLiteralLike(node)) inspect(symbol)
+      while (opaque.length) {
+        const modules = opaque
+        opaque = []
+        const blocked = await Promise.all(
+          modules.map(async (module) => {
+            const members = await checker.getExportsOfModule(module)
+            const targets = await Promise.all(
+              members.map((member) =>
+                member.flags & SymbolFlags.Alias ? checker.getAliasedSymbol(member) : member,
+              ),
+            )
+            for (const target of targets) {
+              const declaration = target.declarations.find(({ path }) =>
+                projected.has(canonical(path)),
+              )
+              if (declaration)
+                return `External module ${module.name} cannot supply package ancestry for ${relative(root, declaration.path)}`
+              inspect(target)
+            }
+          }),
+        )
+        const problem = blocked.find((item) => item !== undefined)
+        if (problem)
+          return { program: undefined, problems: [...problems, problem], close, graphTimer }
+      }
+    }
     if (appPrefix && pathImports.length) {
       const measured = new Set(maintained.map((file) => canonical(resolve(root, file))))
       const bun = (globalThis as { Bun?: { resolveSync(name: string, from: string): string } }).Bun
