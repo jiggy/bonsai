@@ -423,7 +423,10 @@ export async function proveFilePackages(
           await external(original, installed, dependency)
         }
       }
-      if (jsx) await external(original, installed, 'react/jsx-runtime')
+      if (jsx) {
+        await external(original, installed, 'react/jsx-runtime')
+        await external(original, installed, 'react/jsx-dev-runtime')
+      }
     }
     await resolved(from, specifier, resolve(install, entryPath))
     await visit(resolve(source, entryPath), resolve(install, entryPath))

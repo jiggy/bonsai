@@ -95,13 +95,13 @@ test('a copied file package retains authored ancestry and requires fresh install
     for (const [file, text] of Object.entries(authored)) write(file, text)
     write(
       'vendor/react/package.json',
-      '{"name":"react","version":"1.0.0","type":"module","exports":{".":"./index.ts","./jsx-runtime":"./runtime.ts"}}',
+      '{"name":"react","version":"1.0.0","type":"module","exports":{".":"./index.ts","./jsx-runtime":"./runtime.ts","./jsx-dev-runtime":"./runtime.ts"}}',
     )
     write('vendor/react/index.ts', 'export function format(value: string) { return value }')
     write(
       'vendor/react/runtime.ts',
       'export namespace JSX { export interface Element { title: string }; export interface IntrinsicElements { mark: Element } }\n' +
-        'export function jsx(_: string, props: JSX.Element) { return props }',
+        'export function jsx(_: string, props: JSX.Element) { return props }\nexport const jsxDEV = jsx',
     )
     bun('install', '--lockfile-only', '--ignore-scripts')
     bun('install', '--frozen-lockfile', '--ignore-scripts', '--backend', 'copyfile')
