@@ -48,32 +48,47 @@
     "commitments": {
       "reviewed-admission": {
         "title": "Evaluate pull requests under reviewed admission rules",
-        "jobs": ["review-change"],
+        "jobs": [
+          "review-change"
+        ],
         "state": "established"
       },
       "global-allowance": {
         "title": "Charge the full retained inventory and verify every required example",
-        "jobs": ["deliver-behavior"],
+        "jobs": [
+          "deliver-behavior"
+        ],
         "state": "established"
       },
       "actionable-verdict": {
         "title": "Explain blocked checks for people and automation",
-        "jobs": ["investigate-check"],
+        "jobs": [
+          "investigate-check"
+        ],
         "state": "established"
       },
       "withdrawal-impact": {
         "title": "Preview withdrawal while preserving shared obligations",
-        "jobs": ["review-change", "learn-what-to-keep"],
+        "jobs": [
+          "review-change",
+          "learn-what-to-keep"
+        ],
         "state": "established"
       },
       "product-review": {
         "title": "See which commitments need a decision in a check report",
-        "jobs": ["review-change", "learn-what-to-keep"],
+        "jobs": [
+          "review-change",
+          "learn-what-to-keep"
+        ],
         "state": "established"
       },
       "intent-navigation": {
         "title": "Try tracing review decisions to product commitments",
-        "jobs": ["review-change", "learn-what-to-keep"],
+        "jobs": [
+          "review-change",
+          "learn-what-to-keep"
+        ],
         "state": "experimental",
         "bet": {
           "hypothesis": "Intent links help maintainers find consequential obligations during ordinary Git review",
@@ -92,6 +107,28 @@
     "bootstrapSurface": 20,
     "perDoubling": 2000,
     "hardLimit": 30000,
-    "maxFeedbackMs": 20000
+    "maxFeedbackMs": 20000,
+    "retainedCost": {
+      "model": "weighted-v3",
+      "weights": {
+        "instructions": 1500,
+        "content": 250
+      },
+      "roles": {
+        "instructions": [
+          "docs/design.md"
+        ],
+        "content": [
+          "docs/verification.md",
+          "skills/bonsai/reference/verification.md",
+          "src/report/assets/fonts/OpenRunde-Medium.woff2.base64.txt",
+          "src/report/assets/fonts/OpenRunde-Regular.woff2.base64.txt",
+          "src/report/assets/fonts/OpenRunde-Semibold.woff2.base64.txt"
+        ]
+      },
+      "copies": {
+        "skills/bonsai/reference/verification.md": "docs/verification.md"
+      }
+    }
   }
 }
