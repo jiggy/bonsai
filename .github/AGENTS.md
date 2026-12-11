@@ -18,6 +18,10 @@ When the reviewed configuration enforces product intent, the adapter passes the 
 
 ## Local Contracts
 
+The reusable Action preserves raw retained tokens and reports weighted cost
+and allowance units when the effective reviewed policy selects that model.
+Summaries and annotations use the active allowance unit.
+
 The PR template requires change classification before acceptance examples, distinguishing new or changed product rules, missing meaningful examples, and technical regressions. Refactors can preserve existing promises without adding BDD scenarios. Require explicit destinations for moved assertions, meaningful failure evidence, and separate contract-surface, ceiling, retained-size, and gate-verdict reporting. Link scope approval and protected policy reviews where applicable. Record the exact integrated candidate SHA, its check result, and the reviewed base SHA for protected checks. These prompts support human review.
 
 Changes that expose or close an experiment link its existing record with the intended outcome, measure, and decision rule for release and closeout review.

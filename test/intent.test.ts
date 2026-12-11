@@ -599,7 +599,7 @@ test('objective history uses the selected findings and limits only the human vie
     assert.equal(all.status, 0, all.stderr)
     const plain = stripVTControlCharacters(all.stdout)
     assert.match(plain, /pickup-window · established/)
-    assert.match(plain, /No finding recorded/)
+    assert.match(plain, /No product finding recorded/)
     const start = plain.indexOf('Operational guardrail breached')
     const end = plain.indexOf(guardrail.source, start) + guardrail.source.length
     const alert = plain.slice(start, end)

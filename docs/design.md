@@ -12,6 +12,9 @@ Code is a maintained liability. Product behavior, implementation ancestry, and v
 3. Keep every individual behavioral obligation. Deduplicating surface must never deduplicate required verification.
 4. Establish production ancestry from contracts first. Lower-level tests inherit that ancestry; they cannot grant product scope to otherwise unused code.
 5. Measure retained material independently of ancestry, counting shared material once at its full cost. A popular wrapper can still be removed.
+   The reviewed weighted cost policy prices classified material separately
+   from raw tokens. Exact derived Markdown copies retain their inventory and
+   fingerprint while their canonical source carries the authored cost.
 6. Compaction only creates capacity after an actual candidate change demonstrates lower retained cost while preserving required behavior.
 7. Keep authored inputs to executable `.feature` files, ordinary bindings and registrations, and one project policy with optional product intent. Generate the inventory, graph, evidence associations, ancestry, and decisions.
 8. Missing analysis or verification blocks acceptance. Spare size allowance never overrides failed quality requirements.
@@ -77,7 +80,7 @@ observation ancestry remains distinct from evidence and component necessity.
 text assets, standalone serializer, and atomic delivery. Browser details use the
 collected graph with runtime/production eligibility and reconstruct requested paths
 from predecessors. All authored implementation, assets, tests and documentation
-remain maintained and charged. Generated artifacts require an explicitly unmaintained
+remain in maintained inventory under the effective cost policy. Generated artifacts require an explicitly unmaintained
 or effectively excluded destination; report generation never edits policy or exclusions.
 
 Candidate integrity and policy feedback finish before HTML delivery. The command

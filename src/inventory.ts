@@ -51,7 +51,7 @@ export function withBinding(files: string[], binding: string): string[] {
   return files.includes(binding) ? files : [...files, binding].sort()
 }
 
-export function fingerprint(root: string, files: string[], config: Config): string {
+export function fingerprint(root: string, files: string[], config: Config, editorialDigests?: Map<string, string>): string {
   const inputs = withBinding(files, config.bindings)
   if (inputs !== files) {
     if (!/\.[cm]?ts$/.test(config.bindings))
@@ -60,8 +60,12 @@ export function fingerprint(root: string, files: string[], config: Config): stri
       throw new Error(`Binding must be a regular, non-excluded project file: ${config.bindings}`)
   }
   const hash = createHash('sha256').update('bonsai-snapshot-v2\0').update(JSON.stringify(config))
-  for (const file of inputs)
-    hash.update('\0' + file + '\0').update(readFileSync(resolve(root, file)))
+  for (const file of inputs) {
+    const bytes = readFileSync(resolve(root, file))
+    hash.update('\0' + file + '\0').update(bytes)
+    if (editorialDigests && /\.md$/i.test(file))
+      editorialDigests.set(file, createHash('sha256').update(bytes).digest('hex'))
+  }
   // Dependency resolution inputs remain evidence inputs even when not retained inventory.
   for (const file of [
     'bun.lock',

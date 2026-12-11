@@ -26,7 +26,12 @@ export const flags = {
     type: 'string',
     description: 'explicit policy file, or - for piped JSON',
     completion: 'file',
-    scope: ['check', 'explain', 'impact', 'config'],
+    scope: ['check', 'explain', 'impact', 'config', 'history'],
+  },
+  revision: {
+    type: 'string',
+    description: 'full Git commit associated with one saved check report',
+    scope: ['history'],
   },
   engine: {
     type: 'string',
@@ -53,7 +58,7 @@ export const flags = {
   timeout: {
     type: 'string',
     description: 'command deadline in seconds (default none)',
-    scope: ['init', 'check', 'explain', 'impact', 'config'],
+    scope: ['init', 'check', 'explain', 'impact', 'config', 'history'],
   },
   limit: {
     type: 'string',
@@ -153,6 +158,16 @@ export const commands = {
       'bonsai config show --base origin/main --json',
     ],
   },
+  history: {
+    summary: 'Save and compare retained-cost checkpoints',
+    usage: 'bonsai history <report-or-checkpoint>... [flags]',
+    description:
+      'Reads saved check reports or compact checkpoints. Use --json to save checkpoints and --policy to project budget fit under another policy. Use - for one piped input. Never runs historical handlers.',
+    examples: [
+      'bonsai history root-check.json --revision "$REVISION" --json > checkpoint.json',
+      'bonsai history baseline.json checkpoint.json --policy proposed-bonsai.json',
+    ],
+  },
   completion: {
     summary: 'Generate shell completions',
     usage: 'bonsai completion <bash|zsh|fish|powershell> [flags]',
@@ -224,7 +239,7 @@ export function helpText(command?: CommandName, concise = false): string {
   if (command && !concise) lines.push('', commands[command].description)
   if (!command) {
     lines.push('', 'PROJECT COMMANDS')
-    for (const name of ['init', 'check', 'explain', 'impact', 'config'] as const)
+    for (const name of ['init', 'check', 'explain', 'impact', 'config', 'history'] as const)
       lines.push(`  ${name.padEnd(12)}${commands[name].summary}`)
     lines.push('', 'OTHER COMMANDS')
     for (const name of ['completion', 'help', 'version'] as const)

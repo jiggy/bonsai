@@ -104,6 +104,8 @@ export function reportClient(D: ReportData) {
     return D.files.filter((f) => paths.has(f.path))
   }
   const retained = D.decision.retained
+  const budgetUnit = D.decision.allowanceUnit ? 'cost units' : 'tokens'
+  const charged = D.decision.allowanceUnit ? D.decision.retainedCost?.units : retained
   const policy = D.config.policy
   const ceiling = D.decision.ceiling
   const allChecks = D.features.flatMap((f) => f.checks)
@@ -267,6 +269,10 @@ export function reportClient(D: ReportData) {
     return view
   }
   function renderBudgetCurve() {
+    if (charged === undefined) {
+      $('budget-curve').textContent = 'Weighted retained cost is unavailable'
+      return
+    }
     const w = Math.max(280, $('budget-curve').clientWidth || 560),
       h = 260,
       left = 48,
@@ -274,7 +280,7 @@ export function reportClient(D: ReportData) {
       top = 20,
       bottom = 54
     const xDomain = niceDomain(Math.max(policy.bootstrapSurface * 4, D.surface * 2)),
-      yDomain = niceDomain(Math.max(retained, policy.hardLimit, ceiling))
+      yDomain = niceDomain(Math.max(charged, policy.hardLimit, ceiling))
     const maxX = xDomain.max,
       maxY = yDomain.max
     const x = (value: number) => left + ((w - left - right) * value) / maxX,
@@ -294,7 +300,7 @@ export function reportClient(D: ReportData) {
     ).join(' ')
     const yy = yDomain.ticks
     $('budget-curve').innerHTML =
-      `<svg viewBox="0 0 ${w} ${h}" data-domain-x="${maxX}" data-domain-y="${maxY}" role="img" aria-label="Allowance policy, not history. At ${D.surface} unique action–observation pairs, the ceiling is ${n(ceiling)} tokens and retained cost is ${n(retained)}. The maximum possible allowance is ${n(policy.hardLimit)} tokens."><g class="curve-grid">${yy.map((v) => `<line x1="${left}" x2="${w - right}" y1="${y(v)}" y2="${y(v)}"/><text x="${left - 8}" y="${y(v) + 4}" text-anchor="end">${axisNumber(v)}</text>`).join('')}</g><line class="hard-cap-line" x1="${left}" x2="${w - right}" y1="${y(policy.hardLimit)}" y2="${y(policy.hardLimit)}"/><text class="cap-label" x="${w - right}" y="${y(policy.hardLimit) - 7}" text-anchor="end">Maximum allowance ${n(policy.hardLimit)}</text><line class="retained-line" x1="${left}" x2="${w - right}" y1="${y(retained)}" y2="${y(retained)}"/><path class="allowance-line" d="${curve}"/><line class="current-guide" x1="${x(D.surface)}" x2="${x(D.surface)}" y1="${top}" y2="${h - bottom}"/><line class="gap-line" x1="${x(D.surface)}" x2="${x(D.surface)}" y1="${y(retained)}" y2="${y(ceiling)}"/><circle class="retained-dot" cx="${x(D.surface)}" cy="${y(retained)}" r="5"/><circle class="allowance-dot" cx="${x(D.surface)}" cy="${y(ceiling)}" r="5"/><text class="retained-label" x="${x(D.surface) + 10}" y="${y(retained) - 8}">Retained ${n(retained)}</text><text class="allowance-label" x="${x(D.surface) + 10}" y="${y(ceiling) + 19}">Ceiling ${n(ceiling)}</text>${uniq(
+      `<svg viewBox="0 0 ${w} ${h}" data-domain-x="${maxX}" data-domain-y="${maxY}" role="img" aria-label="Allowance policy, not history. At ${D.surface} unique action–observation pairs, the ceiling is ${n(ceiling)} ${budgetUnit} and retained cost is ${n(charged)}. The maximum possible allowance is ${n(policy.hardLimit)} ${budgetUnit}."><g class="curve-grid">${yy.map((v) => `<line x1="${left}" x2="${w - right}" y1="${y(v)}" y2="${y(v)}"/><text x="${left - 8}" y="${y(v) + 4}" text-anchor="end">${axisNumber(v)}</text>`).join('')}</g><line class="hard-cap-line" x1="${left}" x2="${w - right}" y1="${y(policy.hardLimit)}" y2="${y(policy.hardLimit)}"/><text class="cap-label" x="${w - right}" y="${y(policy.hardLimit) - 7}" text-anchor="end">Maximum allowance ${n(policy.hardLimit)}</text><line class="retained-line" x1="${left}" x2="${w - right}" y1="${y(charged)}" y2="${y(charged)}"/><path class="allowance-line" d="${curve}"/><line class="current-guide" x1="${x(D.surface)}" x2="${x(D.surface)}" y1="${top}" y2="${h - bottom}"/><line class="gap-line" x1="${x(D.surface)}" x2="${x(D.surface)}" y1="${y(charged)}" y2="${y(ceiling)}"/><circle class="retained-dot" cx="${x(D.surface)}" cy="${y(charged)}" r="5"/><circle class="allowance-dot" cx="${x(D.surface)}" cy="${y(ceiling)}" r="5"/><text class="retained-label" x="${x(D.surface) + 10}" y="${y(charged) - 8}">Retained ${n(charged)}</text><text class="allowance-label" x="${x(D.surface) + 10}" y="${y(ceiling) + 19}">Ceiling ${n(ceiling)}</text>${uniq(
         [0, D.surface, maxX],
       )
         .map(
@@ -407,7 +413,7 @@ export function reportClient(D: ReportData) {
         b.setAttribute('aria-pressed', String(b.dataset.inventoryView === state.inventoryView)),
       )
     $('inventory-view-total').textContent =
-      `${files.length} files · ${n(amount)} tokens in ${state.inventoryPath || 'the complete inventory'}. Global retained cost stays ${n(retained)}; ceiling stays ${n(ceiling)}.`
+      `${files.length} files · ${n(amount)} tokens in ${state.inventoryPath || 'the complete inventory'}. Global raw inventory stays ${n(retained)} tokens; ceiling stays ${n(ceiling)} ${budgetUnit}.`
     const largest = [...files].sort((a, b) => b.tokens - a.tokens)[0]
     $('inventory-summary').innerHTML =
       `<p class="eyebrow">CURRENT FOLDER</p><h3 class="path">${e(state.inventoryPath ? state.inventoryPath + '/' : 'All maintained files')}</h3>${stat('Retained cost', n(amount) + ' tokens')}${stat('Unique files', files.length)}${stat('Share of global inventory', share(amount, retained))}<p class="caption">Whole files, counted once. Documentation, tests, specifications, settings, and files without declarations remain included.</p>${largest ? `<h4>Largest file here</h4>${fileButton(largest.path)}<p class="caption">${n(largest.tokens)} full retained tokens</p>` : ''}`
@@ -423,24 +429,27 @@ export function reportClient(D: ReportData) {
     $('project-name').textContent = D.project
     $('run-date').textContent = 'Generated ' + D.generatedAt
     $('run-fingerprint').textContent = 'Snapshot ' + D.fingerprint
-    $('retained-number').innerHTML = n(retained) + ' <span>tokens</span>'
-    $('retained-number').classList.toggle('is-over-budget', retained > ceiling)
+    $('retained-number').innerHTML =
+      charged === undefined ? 'Measurement unavailable' : n(charged) + ' <span>' + budgetUnit + '</span>'
+    $('retained-number').classList.toggle('is-over-budget', charged !== undefined && charged > ceiling)
     $('budget-state').textContent =
-      ceiling > 0
-        ? ((100 * retained) / ceiling).toFixed(0) + '% of allowance'
-        : retained
-          ? 'No token allowance'
-          : 'No retained tokens'
-    $('budget-ceiling').textContent = 'Current ceiling ' + n(ceiling) + ' tokens'
+      charged === undefined
+        ? 'Incomplete measurement'
+        : ceiling > 0
+          ? ((100 * charged) / ceiling).toFixed(0) + '% of allowance'
+          : charged
+            ? 'No allowance'
+            : 'No retained cost'
+    $('budget-ceiling').textContent = 'Current ceiling ' + n(ceiling) + ' ' + budgetUnit
     renderBudgetCurve()
     $('reduction').innerHTML =
-      retained > ceiling
-        ? '<strong>' +
-          n(retained - ceiling) +
-          ' tokens above the ceiling.</strong><br><span class="caption">An arithmetic gap, not verified removable code.</span>'
-        : '<strong>' +
-          n(Math.max(0, ceiling - retained)) +
-          ' tokens of headroom.</strong><br><span class="caption">All other requirements remain separate.</span>'
+      charged === undefined
+        ? ''
+        : charged > ceiling
+          ? '<strong>' + n(charged - ceiling) + ' ' + budgetUnit +
+            ' above the ceiling.</strong><br><span class="caption">An arithmetic gap, not verified removable code.</span>'
+          : '<strong>' + n(ceiling - charged) + ' ' + budgetUnit +
+            ' of headroom.</strong><br><span class="caption">All other requirements remain separate.</span>'
     const status = D.decision.status
     const banner = document.querySelector<HTMLElement>('.verdict-banner')!
     $('verdict-icon').textContent = status === 'pass' ? '✓' : status === 'reject' ? '×' : '△'
@@ -873,7 +882,7 @@ export function reportClient(D: ReportData) {
           .join('')
       : '<tr><td colspan="5" class="empty-state">No maintained files match. Clear the search or choose another filter.</td></tr>'
     $('file-subtotal').textContent =
-      `${files.length} of ${D.files.length} files · ${n(sum(files))} tokens in view. Global retained cost stays ${n(retained)} / ${n(ceiling)} ceiling. Link counts include inherited test links; these cannot root unrelated source components.`
+      `${files.length} of ${D.files.length} files · ${n(sum(files))} tokens in view. Global raw inventory stays ${n(retained)} tokens. The allowance is ${n(ceiling)} ${budgetUnit}. Link counts include inherited test links; these cannot root unrelated source components.`
   }
 
   function renderFeatures() {

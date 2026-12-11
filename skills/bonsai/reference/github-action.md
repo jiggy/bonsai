@@ -157,7 +157,9 @@ not supported by the CLI's base comparison; check a repository root.
 | --- | --- |
 | `status` | `pass`, `reject`, `incomplete`, or `error` |
 | `exit-code` | Original CLI exit code, when the CLI ran |
-| `retained-tokens` | Candidate's full retained cost |
+| `retained-tokens` | Candidate's raw retained token count |
+| `retained-cost` | Weighted retained cost when the reviewed policy selects it |
+| `allowance-unit` | `tokens` or `cost-units` for the allowance and required reduction |
 | `allowance` | Global ceiling under the base policy |
 | `required-reduction` | Tokens to reclaim to fit that ceiling |
 | `report-path` | Absolute path to the raw JSON report, suitable for artifact upload |

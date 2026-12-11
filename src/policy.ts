@@ -5,6 +5,7 @@ import { validateRunnerRequirements, validRunnerEvidence, runnerViolations } fro
 import { validJigRouteReceipts, jigEvidenceProblems } from './jig-evidence.ts'
 import { runtimeJigRoutes } from './retention.ts'
 import { isDeepStrictEqual } from 'node:util'
+import { digest, validRetainedInventory, validateRetainedCostPolicy, weightedCost } from './retained-cost.ts'
 import {
   assessIntent,
   authorizedChecks,
@@ -74,6 +75,7 @@ export function validEvidence(value: unknown): value is Evidence {
 
 export function validatePolicy(policy: Policy): void {
   validateStructuralPolicy(policy.structural)
+  validateRetainedCostPolicy(policy.retainedCost)
   for (const key of [
     'bootstrap',
     'bootstrapSurface',
@@ -97,6 +99,20 @@ export function ceiling(surface: number, policy: Policy): number {
 }
 export const retained = (snapshot: Snapshot) =>
   snapshot.source.files.reduce((total, file) => total + file.tokens, 0)
+
+export function measureRetainedCost(snapshot: Snapshot, policy: Policy) {
+  if (!policy.retainedCost) return { problems: [] as string[] }
+  const inventory = snapshot.retainedInventory
+  if (!validRetainedInventory(inventory) || inventory.budgetPolicy !== digest(JSON.stringify(policy)) ||
+      Object.values(inventory.tokens).reduce((total, count) => total + count, 0) !== retained(snapshot))
+    return { problems: ['Required weighted retained inventory is missing or incomplete'] }
+  try {
+    const { problems, ...cost } = weightedCost(inventory, policy.retainedCost)
+    return { cost, problems }
+  } catch (error) {
+    return { problems: [error instanceof Error ? error.message : String(error)] }
+  }
+}
 
 export function unboundActionProblems({ contracts, source }: Snapshot): string[] {
   return contracts.checks
@@ -145,6 +161,10 @@ export function evaluate(
     incomplete = true
     violations.push(message)
   }
+  const measured = measureRetainedCost(candidate, policy)
+  const baseMeasured = base && measureRetainedCost(base, policy)
+  for (const problem of measured.problems) missing(problem)
+  for (const problem of baseMeasured?.problems ?? []) missing(`Base inventory · ${problem}`)
   if (intent) {
     const approved = authorizedChecks(intent)
     if (
@@ -265,12 +285,16 @@ export function evaluate(
           )
   }
   for (const id of candidate.unrooted) violations.push(`No contract ancestry: ${id}`)
-  if (size > budget) violations.push(`Retained size exceeds ceiling by ${size - budget} tokens`)
+  const billable = policy.retainedCost ? measured.cost?.units : size
+  const reduction = billable === undefined ? 0 : Math.max(0, billable - budget)
+  if (reduction) violations.push(retainedOverage(reduction, Boolean(policy.retainedCost)))
   return {
     status: incomplete ? 'incomplete' : violations.length ? 'reject' : 'pass',
     retained: size,
+    ...(policy.retainedCost && { allowanceUnit: 'cost-units' as const }),
+    ...(measured.cost && { retainedCost: measured.cost }),
     ceiling: budget,
-    requiredReduction: Math.max(0, size - budget),
+    requiredReduction: reduction,
     surface,
     violations,
     ...(enduringSurface !== undefined &&
@@ -288,7 +312,16 @@ export function evaluate(
           surface: baseSurface,
           additionalCapacity: budget - ceiling(baseSurface, policy),
           retainedChange: size - retained(base),
+          ...(measured.cost && baseMeasured?.cost && {
+            costChange: measured.cost.units - baseMeasured.cost.units,
+          }),
         },
       }),
   }
+}
+
+export function retainedOverage(reduction: number, weighted: boolean) {
+  return weighted
+    ? `Retained cost exceeds ceiling by ${reduction} cost units`
+    : `Retained size exceeds ceiling by ${reduction} tokens`
 }

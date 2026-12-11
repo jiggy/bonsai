@@ -24,7 +24,8 @@ The root owns `LICENSE.md` (Bonsai adoption, additional generated-output permiss
 and verbatim Bread License 1.0), `PRICING.md`, `LICENSES.md`, and `LICENSE-ACTION`.
 Keep the retained standard unchanged; adopter facts and additional grants stay
 separate. Only `action.yml` and `.github/action/run.ts` use the MIT adapter license;
-their checker imports retain the terms in `LICENSES.md`. Preserve third-party notices.
+their checker imports retain the terms in `LICENSES.md`. The independently
+usable experience-design bundle has its own MIT grant. Preserve third-party notices.
 Ship licensing records and the lockfile with the npm source package. Preserve
 official release IDs, source commits, and first-publication UTC timestamps;
 development snapshots are not automatically official releases. Never replace
@@ -51,7 +52,7 @@ Read [the BDD workflow](docs/bdd.md) before changing product behavior or its con
 - Keep implementation identities, exact schema layout, compiler diagnostics, ANSI codes, worker protocols, and detailed performance regressions in the appropriate tests. A public compatibility promise can justify a feature; visibility of a field alone cannot. Technical tests grant no product allowance and cannot root unsupported production code. Ancestry is structural, not proof of behavioral completeness.
 - Preserve product promises and regression coverage. During a BDD migration, move lower-level assertions into technical tests with explicit destinations and verification; do not simply delete them or keep them in features to retain headroom. Removing a product promise still requires an authorized scope change.
 - For a refactor or technical regression with no product behavior change, say so and use the appropriate tests; do not invent a new feature to justify the work.
-- Review every added action–selector pair against its stakeholder rule. The engine counts literal normalized pairs and cannot assess semantic eligibility. Test counts, examples, fixture names, aliases, and technical proof artifacts must not manufacture allowance. Keep one global ceiling without a second ledger; report changes to allowance separately from actual retained-code savings. All maintained specifications, support, tests, and documentation remain charged.
+- Review every added action–selector pair against its stakeholder rule. The engine counts literal normalized pairs and cannot assess semantic eligibility. Test counts, examples, fixture names, aliases, and technical proof artifacts must not manufacture allowance. Keep one global ceiling without a second ledger; report changes to allowance separately from actual retained-code savings. Keep all maintained specifications, support, tests, and documentation visible under the effective cost policy.
 
 The normal suite executes `features/*.feature` against the real CLI. Use the focused specification command for the red/green loop and `bun run test:features` for the complete self-verification. Keep passing feature evidence distinct from the root retained-code verdict; never change its scope, coefficients, or deadline merely to obtain a pass.
 
@@ -143,7 +144,7 @@ Default section order:
 - Keep automated formatting in CI rather than adding formatting instructions to agent context.
 - During stabilization, report the repository's retained-size overage but defer its remediation. Preserve the gate's measurements and policy while fixing other failures.
 - Keep public setup documentation concise: install from npm, then use `bonsai` commands. Keep temporary release-channel workarounds out of the onboarding flow.
-- Install the consuming skill with `npx skills add jiggy/bonsai`. Keep its reusable guidance canonical in documentation and synchronize packaged references.
+- Install the consuming skill with `npx skills add jiggy/bonsai --skill bonsai`. Keep its reusable guidance canonical in documentation and synchronize packaged references.
 
 ## Child DOX Index
 

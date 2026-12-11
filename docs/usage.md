@@ -455,6 +455,81 @@ input with zero retained tokens. Include bindings with executable setup or
 other declarations in `maintained`. Python and Rust bindings require inventory
 membership.
 
+### Review retained cost
+
+`maintained` and `exclude` define the governed project scope. A complete check
+covers that configured inventory. A repository or npm package can also contain
+independently maintained demonstrations, releases, or other deliverables.
+Document their boundaries in the project. Account for an example in its actual
+implementation or required verification role when the project depends on it.
+
+Checks always report raw lexical tokens. Projects can separately review a
+`policy.retainedCost` profile to use weighted cost units for the same global
+allowance. This example shows the syntax with illustrative weights:
+
+```json
+{
+  "model": "weighted-v1",
+  "weights": { "instructions": 1500, "content": 250 },
+  "copies": { "guide-copy.md": "guide.md" }
+}
+```
+
+Weights are thousandths of a cost unit per token. Implementation, executable
+verification, contracts, configuration, CSS, and unclassified files use 1000.
+Recognized governing files such as `AGENTS.md` and `SKILL.md` use the reviewed
+instruction weight above 1000. Markdown and recognized static media use a
+content weight from 1 to 999. Executable files take the implementation role
+regardless of their name. Add the weighted amounts and round up once.
+
+A reviewed `copies` entry covers a byte-identical, maintained Markdown copy.
+Both paths remain in inventory and fingerprints. The canonical source must
+carry the authored charge. The checker verifies direct byte identity and blocks
+acceptance on a mismatched copy. Generated files with their own content,
+including link-rewritten references, carry their ordinary charge. Instruction
+files and copy chains are ineligible.
+
+For weighted checks, `decision.retained` remains raw tokens and
+`decision.retainedCost.units` is the weighted total. `decision.allowanceUnit`
+identifies the unit of the ceiling and required reduction. Plain checks append
+a tagged `retained-cost` row for a weighted policy. Per-file graphs stay in raw
+tokens. The Git base or an explicit reviewed policy supplies the active profile.
+
+When a capability carries disproportionate cost, distinguish inherent
+difficulty, avoidable implementation burden, extra scope, and measurement
+distortion. Look for an equivalent simpler implementation or make a reviewed
+product trade-off. Keep verified obligations and canonical observations intact.
+Attribute cost to responsibilities for diagnosis under the one global allowance.
+
+### Save checkpoints and compare a policy
+
+Save actual reports at meaningful points such as accepted revisions, releases,
+and scope or policy decisions. Archive compact checkpoints in an existing
+maintainer-controlled location that outlives temporary CI artifacts:
+
+```sh
+bonsai check --no-report --json > root-check.json
+bonsai history root-check.json --revision "$REVISION" --json > checkpoint.json
+bonsai history baseline.json checkpoint.json --policy proposed-bonsai.json --json
+```
+
+Use `--revision` when the report already has a known association with that full
+Git commit, such as a hosted checkout artifact. The checkpoint stores that
+label, the measured fingerprint, and a digest of the saved report. It also
+records scope and policy identities, raw role totals, copy evidence, observed
+verdict, authorization surface, feedback, and verification completeness.
+Store the actual report separately when deeper investigation may be useful.
+
+Replay uses the supplied checkpoints in order and a full proposed config.
+It isolates allowance and weighting changes while holding inventory rules,
+authorization, verification settings, and the measured surface fixed.
+It reports projected budget fit beside the observed verdict. Acquire a fresh
+measurement when reported facts are missing or the fixed rules differ. Older
+reports still provide the observed verdict even if they lack replay inputs.
+Compare cost changes on compatible measurements and distinguish changes in surface, allowance,
+weighting, and actual inventory. Use representative checkpoints to propose
+tighter or looser limits through the existing protected policy review.
+
 ### Optional control-flow nesting limit
 
 A team can enforce a reviewed nesting limit independently of retained-token cost.

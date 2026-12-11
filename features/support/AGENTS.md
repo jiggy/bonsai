@@ -8,6 +8,9 @@ Arrange isolated projects and observe Bonsai's public CLI and reusable GitHub Ac
 
 ## Local Contracts
 
+The history arrangement saves an actual check report, then reads it through the
+public history command with a proposed allowance. The feature owns expectations.
+
 `report.ts` arranges mixed-source, missing-binding, and valid projects; invokes real `check` commands with explicit, default, or disabled HTML output; and independently reads any saved report alongside the original JSON. The opt-out arrangement makes all project inputs and its root read-only, then restores permissions before cleanup. It does not calculate policy decisions or ancestry.
 
 `integrations.ts` arranges publisher vocabulary mapped to separate sample/materials observations and a literal Jig binding route with an explicit project directory. It returns actual check/explain reports and independently reads invocation/context or loading markers. Type-only Jig stand-ins establish static ancestry cases; installed-framework qualification belongs in the explicit network smoke check.

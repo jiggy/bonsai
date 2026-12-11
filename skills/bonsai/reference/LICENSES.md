@@ -9,7 +9,8 @@ authorized seller, effective source, and official releases.
 
 | Material | Applicable terms |
 | --- | --- |
-| Original Bonsai source, documentation, configuration, examples, first-party `skills/bonsai/` and `skills/experience-design/`, website, and artwork | [Bread License 1.0](LICENSE.md), subject to the stated exceptions and generated-output permission |
+| Original Bonsai source, documentation, configuration, examples, first-party `skills/bonsai/`, website, and artwork | [Bread License 1.0](LICENSE.md), subject to the stated exceptions and generated-output permission |
+| First-party standalone `skills/experience-design/` bundle | [MIT](https://github.com/jiggy/bonsai/blob/main/skills/experience-design/LICENSE), including only the material authored for that bundle |
 | GitHub Action adapter: exactly `action.yml` and `.github/action/run.ts` | [MIT](LICENSE-ACTION); this exception takes effect with the Bonsai adoption |
 | Bonsai presentation material embedded in generated HTML reports, and starter material emitted by `bonsai init` | The [additional generated-output permission](LICENSE.md#additional-permission-for-generated-outputs), alongside applicable third-party terms |
 | OpenRunde fonts in `src/report/assets/fonts/`, including encoded copies | SIL Open Font License 1.1; retained in [the report font notice](https://github.com/jiggy/bonsai/blob/main/src/report/assets/fonts/OpenRunde-LICENSE.txt) and embedded in generated reports |

@@ -162,6 +162,11 @@ try {
     !['retained', 'ceiling', 'requiredReduction', 'surface'].every((key) =>
       number(decision[key]),
     ) ||
+    (decision.allowanceUnit !== undefined && decision.allowanceUnit !== 'cost-units') ||
+    (decision.retainedCost !== undefined &&
+      (decision.allowanceUnit !== 'cost-units' || decision.retainedCost?.model !== 'weighted-v1' ||
+        !number(decision.retainedCost?.units) || !number(decision.retainedCost?.derivedTokens))) ||
+    (decision.allowanceUnit === 'cost-units' && decision.status !== 'incomplete' && !decision.retainedCost) ||
     (capacity !== undefined &&
       !['enduringSurface', 'enduringCeiling', 'temporaryAllowance'].every((key) =>
         number(capacity?.[key]),
@@ -196,6 +201,11 @@ try {
   }
   output('status', decision.status)
   output('retained-tokens', decision.retained)
+  const unit = decision.allowanceUnit ? 'cost units' : 'tokens'
+  const charged = decision.allowanceUnit ? decision.retainedCost?.units : decision.retained
+  const chargedText = charged === undefined ? 'Measurement unavailable' : format(charged)
+  output('allowance-unit', decision.allowanceUnit ?? 'tokens')
+  if (decision.retainedCost) output('retained-cost', decision.retainedCost.units)
   output('allowance', decision.ceiling)
   output('required-reduction', decision.requiredReduction)
   const titles: Record<string, string> = {
@@ -207,10 +217,13 @@ try {
   const lines = [
     `## Bonsai · ${title}`,
     '',
-    '| Measurement | Tokens |',
+    decision.allowanceUnit ? '| Measurement | Value |' : '| Measurement | Tokens |',
     '| --- | ---: |',
-    `| Retained code | ${format(decision.retained)} |`,
-    `| Allowance | ${format(decision.ceiling)} |`,
+    decision.allowanceUnit
+      ? `| Raw inventory | ${format(decision.retained)} tokens |`
+      : `| Retained code | ${format(decision.retained)} |`,
+    ...(decision.allowanceUnit ? [`| Weighted retained cost | ${chargedText}${charged === undefined ? '' : ' cost units'} |`] : []),
+    `| Allowance | ${format(decision.ceiling)}${decision.allowanceUnit ? ' cost units' : ''} |`,
     ...(capacity
       ? [
           `| Enduring allowance | ${format(capacity.enduringCeiling)} |`,
@@ -256,18 +269,18 @@ try {
   }
   if (decision.requiredReduction)
     lines.push(
-      'Reclaim retained tokens while preserving required behavior. Extra examples do not buy extra allowance.',
+      `Reclaim retained ${unit} while preserving required behavior. Extra examples do not buy extra allowance.`,
       '',
     )
   if (decision.status !== 'pass')
     lines.push('Fix the blocking issues, then rerun Bonsai locally with the same base commit.', '')
   summary(lines.join('\n'))
   console.log(
-    `Bonsai: ${title} · ${format(decision.retained)} / ${format(decision.ceiling)} tokens`,
+    `Bonsai: ${title} · ${chargedText} / ${format(decision.ceiling)} ${unit}`,
   )
   if (decision.status !== 'pass')
     annotation(
-      `${title}: ${format(decision.retained)} retained tokens / ${format(decision.ceiling)} allowed. ${decision.violations[0] || 'Required verification did not pass.'} See the job summary and JSON report.`,
+      `${title}: ${chargedText} retained ${unit} / ${format(decision.ceiling)} allowed. ${decision.violations[0] || 'Required verification did not pass.'} See the job summary and JSON report.`,
     )
   process.exitCode = result.status
 } catch (error) {

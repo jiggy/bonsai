@@ -266,6 +266,50 @@ See also: bonsai help check, bonsai help explain
 Docs: https://github.com/jiggy/bonsai/blob/main/docs/cli.md#config
 ```
 
+## history
+
+```text
+Save and compare retained-cost checkpoints
+
+USAGE
+  bonsai history <report-or-checkpoint>... [flags]
+
+Reads saved check reports or compact checkpoints. Use --json to save checkpoints and --policy to project budget fit under another policy. Use - for one piped input. Never runs historical handlers.
+
+EXAMPLES
+  $ bonsai history root-check.json --revision "$REVISION" --json > checkpoint.json
+  $ bonsai history baseline.json checkpoint.json --policy proposed-bonsai.json
+
+OPTIONS
+      --policy string       explicit policy file, or - for piped JSON
+      --revision string     full Git commit associated with one saved check report
+      --timeout string      command deadline in seconds (default none)
+  -j, --json                write JSON data and JSON errors
+      --plain               write headerless tab-separated records
+  -o, --output string       output: auto, human, plain, json (default auto)
+      --pretty              indent JSON (default only on a terminal)
+  -q, --quiet               suppress human results and progress
+  -v, --verbose             show detailed results and check timings, overrides --quiet
+  -d, --debug               show error traces on stderr
+      --no-color            disable ANSI color and styling
+      --no-input            disable prompts, including at a terminal
+  -i, --interactive         enable prompts when stdin and stderr are terminals
+  -h, --help                show help (-h concise, --help complete)
+  -V, --version             show the installed version
+
+EXIT CODES
+  0    success or gate pass
+  1    gate rejection or runtime failure
+  2    incomplete gate, invalid input, or usage error
+  3    permission denied
+  4    file, component, commitment, or objective not found
+  130  interrupted by SIGINT
+  143  stopped by SIGTERM
+
+See also: bonsai help check, bonsai help explain
+Docs: https://github.com/jiggy/bonsai/blob/main/docs/cli.md#history
+```
+
 ## completion
 
 ```text

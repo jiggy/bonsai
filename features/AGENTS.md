@@ -1,5 +1,9 @@
 # Purpose
 
+The accounting contracts include a real saved rejection whose projected fit
+changes under a proposed allowance. Preserve the observed verdict and treat
+projected fit as a separate outcome of the public history command.
+
 Specify the developer outcomes and domain rules that make Bonsai useful, through executable Gherkin examples.
 
 ## Ownership

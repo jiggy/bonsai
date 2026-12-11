@@ -3,6 +3,7 @@ import type { HumanLine } from './cli-interface.ts'
 import type { IntentAssessment, IntentConfig } from './intent.ts'
 import type { LifecycleFinding, OperationalGuardrail } from './intent-lifecycle.ts'
 import { checkDiagnostics, type CheckDiagnostic } from './check-diagnostics.ts'
+import { retainedOverage } from './policy.ts'
 
 type Options = {
   bindings: string
@@ -47,7 +48,7 @@ export function lifecycleMessage(finding: LifecycleFinding) {
     case 'contradicted':
       return `Evidence contradicts the hypothesis · ${finding.source}`
     case 'dependency-scope':
-      return `Depends on ${finding.dependsOn.join(', ')}`
+      return `Declared dependencies · ${finding.dependsOn.join(', ')} · See the trial record for what each must provide`
     case 'dependency-open':
       return `Review unsettled dependencies · ${finding.dependsOn.join(', ')}`
   }
@@ -101,7 +102,10 @@ function productReviewLines(assessment: IntentAssessment, options: Options): Hum
     const evidence = commitment?.bet?.evidence
     if (showPending && evidence?.status === 'inconclusive')
       lines.push(line(`${detail}Evidence inconclusive · ${evidence.source}`, 'detail'))
-    if (showPending && evidence?.limitations)
+    if (
+      evidence?.limitations &&
+      (showPending || shown.some((item) => item.status === evidence.status))
+    )
       lines.push(line(`${detail}Evidence limits · ${evidence.limitations}`, 'detail'))
     if (guardrail) lines.push(guardrailLine(guardrail, detail))
     if (retiring) {
@@ -219,12 +223,14 @@ export function checkReport(candidate: Snapshot, decision: Decision, options: Op
   const passed = candidate.evidence?.checks.filter((check) => check.status === 'passed').length ?? 0
   const expected = candidate.contracts.checks.length
   const incomplete = decision.status === 'incomplete'
+  const weighted = decision.allowanceUnit === 'cost-units'
+  const unit = weighted ? 'cost units' : 'tokens'
   const unbound = candidate.contracts.checks.filter(
     (check) => !Object.hasOwn(candidate.source.actions, check.action),
   )
   const secondary = new Set([
     ...candidate.unrooted.map((id) => `No contract ancestry: ${id}`),
-    `Retained size exceeds ceiling by ${decision.requiredReduction} tokens`,
+    retainedOverage(decision.requiredReduction, weighted),
     ...(candidate.contracts.problems.length || candidate.source.problems.length
       ? ['Required evidence is missing, incomplete, or belongs to another candidate']
       : []),
@@ -263,11 +269,11 @@ export function checkReport(candidate: Snapshot, decision: Decision, options: Op
     }
     if (decision.requiredReduction) {
       diagnostics.push({
-        title: `Retained code exceeds the ceiling by ${decision.requiredReduction} tokens`,
+        title: `Retained ${weighted ? 'cost' : 'code'} exceeds the ceiling by ${decision.requiredReduction} ${unit}`,
         detail: [],
-        fix: `Reclaim at least ${decision.requiredReduction} tokens while preserving required behavior`,
+        fix: `Reclaim at least ${decision.requiredReduction} ${unit} while preserving required behavior`,
       })
-      accounted.add(`Retained size exceeds ceiling by ${decision.requiredReduction} tokens`)
+      accounted.add(retainedOverage(decision.requiredReduction, weighted))
     }
     const failed = candidate.evidence?.checks.filter((check) => check.status === 'failed') ?? []
     if (failed.length) {
@@ -386,16 +392,18 @@ export function checkReport(candidate: Snapshot, decision: Decision, options: Op
     line('Inventory measurements', 'heading'),
     ...tree([
       `Retained: ${decision.retained} tokens`,
-      `Configured ceiling: ${decision.ceiling} tokens`,
+      ...(weighted ? [`Weighted retained cost: ${decision.retainedCost ? `${decision.retainedCost.units} ${unit}` : 'measurement unavailable'}`] : []),
+      `Configured ceiling: ${decision.ceiling} ${unit}`,
       ...(decision.capacity
         ? [
-            `Enduring allowance: ${decision.capacity.enduringCeiling} tokens`,
-            `Temporary allowance: ${decision.capacity.temporaryAllowance} tokens`,
+            `Enduring allowance: ${decision.capacity.enduringCeiling} ${unit}`,
+            `Temporary allowance: ${decision.capacity.temporaryAllowance} ${unit}`,
           ]
         : []),
       ...(decision.base
         ? [
             `Retained change: ${decision.base.retainedChange}`,
+            ...(decision.base.costChange === undefined ? [] : [`Weighted cost change: ${decision.base.costChange} ${unit}`]),
             `Additional capacity: ${decision.base.additionalCapacity}`,
           ]
         : []),
@@ -405,7 +413,7 @@ export function checkReport(candidate: Snapshot, decision: Decision, options: Op
   if (incomplete && (candidate.unrooted.length || decision.requiredReduction)) {
     lines.push('', line('△ Budget and ancestry findings are provisional', 'warning'))
     if (decision.requiredReduction)
-      lines.push(line(`  ├─ Potential overage: ${decision.requiredReduction} tokens (provisional)`))
+      lines.push(line(`  ├─ Potential overage: ${decision.requiredReduction} ${unit} (provisional)`))
     lines.push(line(`  └─ ${candidate.unrooted.length} components without traced contracts`))
   }
   if ((verbose || !incomplete) && candidate.unrooted.length) {

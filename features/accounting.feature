@@ -4,6 +4,14 @@ Feature: Earn one global allowance from observable product surface
   These examples start with 1000 tokens for up to two action-observation pairs,
   add 500 tokens per surface doubling, and stop at a hard limit of 1800 tokens.
 
+  Scenario: A proposed allowance does not rewrite the recorded decision
+    An application with passing behavior exceeded its then-current allowance.
+    The maintainer wants to know whether it would have fit a higher allowance
+    without changing the saved decision on that revision.
+    When I invoke "history" with {}
+    Then response "checkpoints[0].actual.status" equals "reject"
+    And response "comparison.records[0].fits" equals true
+
   Scenario: A shared action registry can sit outside the product budget
     The team budgets its application and operations folders together. A root
     registry imports a maintained handler, and its documentation would exceed

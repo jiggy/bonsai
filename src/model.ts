@@ -4,6 +4,7 @@ import type { RunnerRequirement, RunnerEvidence } from './runners.ts'
 import type { DomainStepDefinition } from './domain-steps.ts'
 import type { JigRouteFact, JigRouteReceipt } from './jig-evidence.ts'
 import type { IntentAssessment, IntentConfig } from './intent.ts'
+import type { RetainedCostPolicy, RetainedInventory } from './retained-cost.ts'
 
 export type Reference = { file: string; line: number }
 export type Component = Reference & {
@@ -56,6 +57,7 @@ export type Source = {
 }
 export type Policy = {
   structural?: StructuralPolicy
+  retainedCost?: RetainedCostPolicy
   bootstrap: number
   bootstrapSurface: number
   perDoubling: number
@@ -102,6 +104,7 @@ export type Snapshot = {
   contracts: Contracts
   intent?: IntentAssessment
   source: Source
+  retainedInventory?: RetainedInventory
   ancestry: Record<string, string[]>
   unrooted: string[]
   jigRouteRequirements?: JigRouteFact[]
@@ -136,12 +139,14 @@ export type Snapshot = {
 export type Decision = {
   status: 'pass' | 'reject' | 'incomplete'
   retained: number
+  allowanceUnit?: 'cost-units'
+  retainedCost?: { model: 'weighted-v1'; units: number; derivedTokens: number }
   ceiling: number
   requiredReduction: number
   surface: number
   violations: string[]
   capacity?: { enduringSurface: number; enduringCeiling: number; temporaryAllowance: number }
-  base?: { retained: number; surface: number; additionalCapacity: number; retainedChange: number }
+  base?: { retained: number; surface: number; additionalCapacity: number; retainedChange: number; costChange?: number }
 }
 
 /** Selected application facts crossing the private runtime channel. */

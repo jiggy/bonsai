@@ -91,7 +91,8 @@ surface. Every authored product observation remains required. More test function
 example rows, files, callers, and fixture names do not independently earn capacity.
 Lower-level tests add confidence and can inherit established production ancestry;
 they cannot justify otherwise unsupported production code. All maintained files,
-including technical tests, specification support, and documentation, stay charged.
+including technical tests, specification support, and documentation, remain
+visible in inventory under the effective cost policy.
 
 The engine counts literal action names paired with normalized response
 selectors. In enforce mode the counted set comes from scenarios that match the

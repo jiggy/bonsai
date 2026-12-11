@@ -22,6 +22,7 @@ import { runSupportingVerification, validateRunnerRequirements } from './runners
 import { parseSnapshot } from './snapshot-schema.ts'
 import { verifyJigRoutes } from './jig-evidence.ts'
 import { assessIntent, authorizedChecks, validateIntent } from './intent.ts'
+import { retainedInventory } from './retained-cost.ts'
 
 export { CollectorError } from './collector.ts'
 
@@ -114,7 +115,8 @@ export async function snapshot(
       }
     }
     timer.start('fingerprint')
-    const hash = fingerprint(root, files, config)
+    const editorialDigests = new Map<string, string>()
+    const hash = fingerprint(root, files, config, editorialDigests)
     timer.start('identity')
     const python = config.bindings.endsWith('.py')
     const standaloneRust = config.bindings.endsWith('.rs')
@@ -205,6 +207,7 @@ export async function snapshot(
       execute && intent?.mode === 'enforce' ? authorizedChecks(intent) : undefined,
     )
     if (intent) result.intent = intent
+    result.retainedInventory = retainedInventory(source, config, editorialDigests)
     result.identity = identity
     if (config.runners?.length) result.runners = config.runners
     if (execute) result.verification = verification
