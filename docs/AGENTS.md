@@ -87,7 +87,10 @@ Document native analysis as the default and `--engine rust` as a compatibility s
 
 Document prebuilt platform coverage and source-checkout versus installed-package repairs. Use normal npm installation and short `bonsai` commands in adoption examples. Do not ask users to compile a missing published platform package. Unpublished targets may use an explicit local build matching the pinned SDK through `BONSAI_NATIVE_BINARY`; distinguish this from prebuilt package support and automatic installation.
 
-Document saved HTML reports as projections of the evaluated invocation, including offline operation, partial facts, unchanged machine output, the default `.bonsai/report.html`, explicit destinations, the `--no-report` opt-out, and atomic delivery. Keep delivery errors separate from the gate verdict and generated output outside effective maintained scope; never add exclusions automatically.
+`usage.md` documents offline report destinations, opt-out and delivery. Keep the
+evaluated verdict distinct from delivery, advisory review and structural ancestry.
+`design.md` describes how HTML projects the recorded facts, including raw chart
+tokens and measured file charges.
 
 ## Work Guidance
 

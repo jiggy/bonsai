@@ -1,7 +1,8 @@
 import { relative, resolve, sep } from 'node:path'
-import { guardrailMessage, lifecycleMessage } from '../check-report.ts'
+import { guardrailMessage, lifecycleMessage, productEvidenceLines } from '../check-report.ts'
 import { sameExecutionIdentity } from '../identity.ts'
 import { retainedOverage, validEvidence } from '../policy.ts'
+import { projectProductReview } from '../product-review.ts'
 import { validRunnerEvidence } from '../runners.ts'
 import type { Check, Component, Config, Decision, Snapshot, Timing } from '../model.ts'
 
@@ -47,9 +48,9 @@ export type ReportData = {
   bindings: { action: string; handler: string | null }[]
   config: Config & { origin: string }
   intent?: {
-    asOf: string
-    cases: number
-    authorized: number
+    asOf?: string
+    cases?: number
+    authorized?: number
     problems: string[]
     violations: string[]
     lifecycle: string[]
@@ -85,6 +86,7 @@ export type ReportData = {
 export function buildReportData(input: ReportInput, context: ReportContext): ReportData {
   const { snapshot, decision, timing } = input
   const { source, contracts, intent } = snapshot
+  const review = projectProductReview(context.config.intent, intent)
   const overage = retainedOverage(
     decision.requiredReduction,
     decision.allowanceUnit === 'cost-units',
@@ -193,26 +195,52 @@ export function buildReportData(input: ReportInput, context: ReportContext): Rep
       handler: Object.hasOwn(source.actions, action) ? source.actions[action] : null,
     })),
     config: { ...context.config, origin: context.configFile },
-    ...(intent && {
+    ...((intent || review) && {
       intent: {
-        asOf: intent.asOf,
-        cases: intent.cases.length,
-        authorized: intent.cases.filter((entry) => entry.authorized).length,
-        problems: intent.problems,
-        violations: intent.violations,
-        lifecycle: Object.entries(intent.review).flatMap(([id, findings]) => {
-          const commitment = context.config.intent?.commitments[id]
-          const evidence = commitment?.bet?.evidence
-          const guardrail = commitment?.bet?.guardrail
-          return [
-            ...findings.map(lifecycleMessage),
-            ...(evidence?.status === 'inconclusive'
-              ? [`Evidence inconclusive · ${evidence.source}`]
-              : []),
-            ...(evidence?.limitations ? [`Evidence limits · ${evidence.limitations}`] : []),
-            ...(guardrail ? [guardrailMessage(guardrail)] : []),
-          ].map((text) => `${id} · ${text}`)
+        ...(intent && {
+          asOf: intent.asOf,
+          cases: intent.cases.length,
+          authorized: intent.cases.filter((entry) => entry.authorized).length,
         }),
+        problems: review?.problems ?? intent?.problems ?? [],
+        violations: intent?.violations ?? [],
+        lifecycle:
+          review?.entries.flatMap((entry) => {
+            const { id, objective, unknownObjective, findings, evidence, guardrail, upstream } =
+              entry
+            return [
+              ...(objective
+                ? [
+                    `Objective ${objective.id} · ${objective.outcome}`,
+                    `Metric definition · ${objective.metric}`,
+                  ]
+                : []),
+              ...(unknownObjective ? [`Unknown objective · ${unknownObjective}`] : []),
+              ...findings.map(lifecycleMessage),
+              ...(entry.review && !findings.some((finding) => 'review' in finding)
+                ? [`Review · ${entry.review}`]
+                : []),
+              ...(entry.reviewBy && !findings.some((finding) => finding.status === 'due')
+                ? [`Review by ${entry.reviewBy} UTC`]
+                : []),
+              ...productEvidenceLines(
+                evidence,
+                '',
+                findings.some((finding) => finding.status === evidence?.status),
+              ),
+              ...(guardrail ? [guardrailMessage(guardrail)] : []),
+              ...upstream.flatMap((dependency) => [
+                `Upstream commitment ${dependency.id} · ${dependency.state ?? 'unknown'}`,
+                ...productEvidenceLines(dependency.evidence, `Upstream ${dependency.id} · `),
+                ...(dependency.guardrail
+                  ? [`Upstream ${dependency.id} · ${guardrailMessage(dependency.guardrail)}`]
+                  : []),
+              ]),
+              ...(entry.state === 'retiring' ? ['Retiring commitment'] : []),
+              ...(entry.obligation ? [`Active obligation · ${entry.obligation}`] : []),
+              ...(entry.retirement ? [`Migration plan · ${entry.retirement}`] : []),
+            ].map((fact) => `${id} · ${typeof fact === 'string' ? fact : fact.text}`)
+          }) ?? [],
       },
     }),
     maintainedEntries: context.config.maintained.map((entry) => {
