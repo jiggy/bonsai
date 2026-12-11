@@ -8,6 +8,7 @@ import { requestNativeSession, SessionInterrupted, spawnNativeWorker } from './n
 import { nativeBinary, nativeRepair, NativeInstallError } from './native-install.ts'
 import { withBinding } from './inventory.ts'
 import type { HttpRoutes } from './http-routes.ts'
+import type { OnePages } from './one-pages.ts'
 
 type Collection = {
   source: Source
@@ -267,6 +268,7 @@ async function nativeSource(
   signal?: AbortSignal,
   timeoutMs?: number,
   httpRoutes?: HttpRoutes,
+  onePages?: OnePages,
 ): Promise<NativeResponse> {
   const began = performance.now()
   if (signal?.aborted) throw new CollectorInterrupted('Command interrupted')
@@ -285,6 +287,7 @@ async function nativeSource(
     bindings,
     cwd: process.cwd(),
     httpRoutes,
+    onePages,
   })
   const inputs = withBinding(files, bindings)
   try {
@@ -404,11 +407,20 @@ export async function collectRustSource(
   timeoutMs?: number,
   timer?: Timer,
   httpRoutes?: HttpRoutes,
+  onePages?: OnePages,
 ): Promise<Collection> {
   let timing: Timing = { elapsedMs: 0, stages: [] }
   timer?.start('native', { report: () => timing })
   try {
-    const native = await nativeSource(root, files, bindings, signal, timeoutMs, httpRoutes)
+    const native = await nativeSource(
+      root,
+      files,
+      bindings,
+      signal,
+      timeoutMs,
+      httpRoutes,
+      onePages,
+    )
     timing = native.timing
     timer?.finishWith(timing.stages)
     return {

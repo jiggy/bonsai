@@ -37,6 +37,10 @@ Check the nested settings in human and plain output as well as JSON.
 Exercise automatic instruction scope, passive font pricing, and fresh
 classification requirements with the real CLI under weighted-v3.
 
+`one-pages.test.ts` checks the native route relationship with the real CLI,
+including an unimported named default TSX export and a contradictory manifest.
+Rendered page outcomes require independent browser verification.
+
 Assert outputs, streams, exit codes, and candidate behavior. Check presentation regressions use real PTYs and inspect ANSI foreground/dim state on meaningful text, including wrapped continuations and independently redirected streams. Use isolated fixtures and remove them in cleanup. CLI tests must exercise the executable rather than duplicate its parser.
 
 `explanation-human.test.ts` checks static paths, output limits, and amber warnings across wrapped intent findings. Verbose explanations preserve recorded evidence through graduation, while ordinary explanations remain concise. Enforcing explanations retain authored paths, selected observations, and the read-only exit status even when the reviewed plan rejects the scope. `html-report-client.test.ts` checks effective intent, authority and lifecycle findings, and escaping in saved settings.

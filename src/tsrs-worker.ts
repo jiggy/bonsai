@@ -9,6 +9,7 @@ import ts from 'typescript'
 import { withBinding } from './inventory.ts'
 import { isDeclarativeRegistry, registryScopeProblem } from './binding-registry.ts'
 import type { HttpRoutes } from './http-routes.ts'
+import type { OnePages } from './one-pages.ts'
 
 type Request = {
   protocol: 2
@@ -17,6 +18,7 @@ type Request = {
   bindings: string
   cwd: string
   httpRoutes?: HttpRoutes
+  onePages?: OnePages
 }
 
 const cancellation = new AbortController()
@@ -43,6 +45,7 @@ async function analyze(request: Request) {
           source,
           adapter.program,
           request.httpRoutes,
+          request.onePages,
         )
         if (inputs !== request.files) {
           const registry = adapter.program.getSourceFile(resolve(root, request.bindings))

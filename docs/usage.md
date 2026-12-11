@@ -744,13 +744,15 @@ required supporting reports and floors, and
 This is a static ancestry approximation. Classes and function bodies are atomic.
 References establish eligibility. Runtime use and necessity require other
 evidence. The file-based HTTP adapter checks a declared route's handler
-connection. Framework dispatch, rendered behavior, queues, dependency injection,
+connection. The One page adapter connects a reviewed literal SPA action to the
+built route's maintained TSX export. Framework dispatch, rendered behavior, queues, dependency injection,
 general asset reads, and dynamically accessed exports need separate support.
 Literal dynamic imports support statically selected named exports, including
 named destructuring within functions. General computed module paths and computed
 namespace selections remain incomplete within the collector's detection boundary.
-Binary assets and JSX also need dedicated adapters.
-[File-based HTTP routes](https://github.com/jiggy/bonsai/blob/main/docs/integrations.md#connect-a-literal-file-based-http-route)
+Binary assets and other JSX modes need dedicated support.
+[File-based HTTP routes](https://github.com/jiggy/bonsai/blob/main/docs/integrations.md#connect-a-literal-file-based-http-route) ·
+[Literal One pages](https://github.com/jiggy/bonsai/blob/main/docs/integrations.md#connect-a-literal-one-page)
 
 Bonsai's internal binding-loader adapter recognizes the exact collector pattern
 that imports a validated project target. Before importing, it checks the selected

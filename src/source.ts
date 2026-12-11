@@ -12,6 +12,7 @@ import { createJigRouteAdapter } from './jig-routes.ts'
 import type { JigRouteFact } from './jig-evidence.ts'
 import { plainTokens } from './source-cost.ts'
 import { checkHttpRoutes, type HttpRoutes } from './http-routes.ts'
+import { onePageEntries, type OnePages } from './one-pages.ts'
 
 export { inventory, fingerprint } from './inventory.ts'
 
@@ -82,6 +83,7 @@ export function collectSourceGraph(
   source: Source,
   program: ts.Program,
   httpRoutes?: HttpRoutes,
+  onePages?: OnePages,
 ): Source {
   const scriptFiles = files.filter((file) => /\.[cm]?ts$/.test(file))
   source.controlDepth = { metric: 'control-depth-v1', complete: false, regions: [] }
@@ -420,6 +422,16 @@ export function collectSourceGraph(
     }
   }
   if (httpRoutes) checkHttpRoutes(ts, root, httpRoutes, source, program, nodes, symbols)
+  if (onePages)
+    for (const { owner, target, declaration } of onePageEntries(
+      ts,
+      root,
+      onePages,
+      source,
+      program,
+      nodes,
+    ))
+      connect(owner, target, declaration, 'entry-point')
   moduleInitialization(root, source, program, nodes, entries, runtimeUses, launches, connect)
   // Imported local modules must be inside the measured inventory.
   const included = new Set(files.map((file) => resolve(root, file)))

@@ -23,7 +23,7 @@ Explain Bonsai’s product purpose, supported behavior, and limits.
   matching execution profile for exact plan comparisons.
 - `verification.md` owns supporting-runner configuration, exercised versions,
   report scope and floors, and versioned execution identities.
-- `integrations.md` owns literal domain steps, named HTTP routes, and reviewed
+- `integrations.md` owns literal domain steps, named HTTP routes, One pages, and reviewed
   Jig bindings. Record canonical actions, independent observations, definition
   provenance, ancestry, and approval freshness. Specify the HTTP root, suffix,
   export, and maintained action separately from routing, middleware, context,

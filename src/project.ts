@@ -25,6 +25,7 @@ import { verifyJigRoutes } from './jig-evidence.ts'
 import { assessIntent, authorizedChecks, validateIntent } from './intent.ts'
 import { retainedInventory } from './retained-cost.ts'
 import { validateHttpRoutes } from './http-routes.ts'
+import { validateOnePages } from './one-pages.ts'
 
 export { CollectorError } from './collector.ts'
 
@@ -81,6 +82,7 @@ export function readConfig(
     throw new Error('Configuration exclude must be an array of non-empty ignore patterns')
   validatePolicy(config.policy)
   validateHttpRoutes(config.httpRoutes, config.bindings)
+  validateOnePages(config.onePages, config.bindings)
   validateRunnerRequirements(config.runners)
   validateIntent(config.intent)
   if (Object.hasOwn(config, 'verification'))
@@ -102,6 +104,7 @@ export async function snapshot(
   try {
     timer.start('inventory')
     validateHttpRoutes(config.httpRoutes, config.bindings)
+    validateOnePages(config.onePages, config.bindings)
     const files = inventory(root, config.maintained, config.exclude)
     const inputs = withBinding(files, config.bindings)
     const maintained = config.runners?.length
@@ -154,7 +157,7 @@ export async function snapshot(
     ] as const
     const collected = collectSource
       ? await collectSource(...collectionInputs)
-      : await collectRustSource(...collectionInputs, config.httpRoutes)
+      : await collectRustSource(...collectionInputs, config.httpRoutes, config.onePages)
     const source = collected.source
     if ('identity' in collected) identity = collected.identity
     if (!identity && !collected.interrupted) throw new Error('Missing source analysis identity')

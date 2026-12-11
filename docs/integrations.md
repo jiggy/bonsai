@@ -1,8 +1,8 @@
 # TypeScript integrations
 
 Bonsai can connect publisher-facing Gherkin to its existing action and
-observation model, verify a connection to a literal file-based HTTP route, and
-follow a literal Jig binding into the selected local TypeScript Flow.
+observation model, connect actions to literal HTTP and One page routes, and follow
+a literal Jig binding into the selected local TypeScript Flow.
 
 Use the normal [installation and initialization](../README.md#in-your-project)
 steps and run `bonsai check` with the project's maintained scope and policy. The
@@ -189,6 +189,36 @@ Bonsai checks the file-to-method connection and verifies the response fields
 from the maintained bridge's direct handler call. Exercise deployment routing,
 middleware, and framework-supplied context through the deployed request path.
 Use the project's browser suite for rendered behavior. [Supporting verification](verification.md)
+
+## Connect a literal One page
+
+Select an action that exercises the rendered page. Build the candidate with One
+and include its generated `dist/buildInfo.json`, owning standalone TypeScript
+configuration, route module, and local dependencies in the maintained inventory.
+Rebuild the manifest for each candidate and run browser verification against that
+build. [One build](https://onestack.dev/docs/one-build)
+
+```json
+{
+  "onePages": {
+    "buildInfo": "app/dist/buildInfo.json",
+    "actions": { "open-preview": "/preview" }
+  }
+}
+```
+
+For a router rooted at `routes`, the build must describe a unique literal SPA at
+`/preview` and map it to `./preview.tsx` in both the page manifest and the path
+table. Keep a named default function export in `app/routes/preview.tsx` and in any
+listed literal ancestor layouts. Bonsai connects the registered action to those
+production exports. Missing or conflicting
+build facts make the check incomplete. Index routes, parameterized paths, groups,
+and other render modes remain outside this adapter.
+
+The manifest and route source are part of the checked fingerprint and inventory.
+Verify browser navigation and rendered observations using the project's action
+implementation or supporting runner. The static route connection establishes
+source ancestry. The browser verifies the actual interaction.
 
 ## Follow a literal local Jig binding
 

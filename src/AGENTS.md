@@ -105,6 +105,13 @@ Keep project orchestration independent of eager compiler and Gherkin imports. St
 
 `http-routes.ts` checks opt-in literal method and path actions against one effective route root and file suffix. Require a unique named method export in the expected maintained production file. Match the maintained action function's direct awaited call to a named import from that exact file, using native symbol resolution through re-exports. Failed connections make source incomplete and remove that action's root. The ordinary registry and graph retain execution, observations, and ancestry. Framework routing and middleware remain separate verification boundaries.
 
+`one-pages.ts` connects a registered action to named default functions in a
+maintained TSX page and its declared literal ancestor layouts. Use the exact
+built One manifest and path table. Require
+both build and source facts in inventory. Keep that static edge separate from
+verification of routing and rendered behavior. On a missing or contradictory
+connection, remove the action root and report incomplete source analysis.
+
 `jig-routes.ts` recognizes the literal local Jig binding subset by imported symbol identity and explicit project cwd. Connect only selected package startup and reviewed configuration declarations; unrelated packages remain unrooted. `jig-evidence.ts` computes the official FLOW-Package/0 digest over complete maintained package bytes and reads installed Jig approval before application import and after all verification. Require matching selected package/settings/digest and stable approval/revision under the existing deadline. Never run review, use editable lock metadata as approval evidence, or run Jig during explain. Runtime eligibility determines required route receipts; type-only ancestry and test support cannot activate routes. These receipts establish freshness and selection, not hostile-executable authenticity or runtime coverage.
 
 Run the full preprocessor when current source contains a case-insensitive
