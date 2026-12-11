@@ -255,7 +255,9 @@ progress, and retry hints.
 
 The human **Product review** section groups findings by commitment so each
 commitment uses one entry under `--limit`. It shows the UTC assessment date
-and selects decisions ahead of pending details. Commitments with the same
+and selects open decisions ahead of pending details and established experiment
+history. The offline report shows established findings under **Experiment history**,
+with their recorded evidence, limitations, and guardrails. Commitments with the same
 declared objective appear together under its outcome and metric reference.
 The group includes pending experiments, with recorded inconclusive evidence
 and any limits. Its next command looks up current commitments and past experiments

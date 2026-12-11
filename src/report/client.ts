@@ -94,10 +94,10 @@ export function reportClient(D: ReportData) {
   const roots = (f: File) => uniq(prod(f).flatMap((c) => c.features))
   const naked = (f: File, kind: string = 'production') =>
     cs(f).filter((c) => !c.features.length && (kind === 'all' || c.kind === kind))
-  const matches = (entry: string) => {
-    const paths = new Set(D.maintainedEntries.find((item) => item.entry === entry)?.files ?? [])
-    return D.files.filter((f) => paths.has(f.path))
-  }
+  const entryPaths = new Map(D.maintainedEntries.map(({ entry, files }) => [entry, new Set(files)]))
+  const matches = (entry: string) => D.files.filter((f) => entryPaths.get(entry)?.has(f.path))
+  const entriesFor = (path: string) =>
+    D.config.maintained.filter((entry) => entryPaths.get(entry)?.has(path))
   const { retained, retainedMeasurement, allowanceUnit, retainedCost, ceiling } = D.decision
   const budgetUnit = allowanceUnit ? 'cost units' : 'tokens'
   const charged = retainedMeasurement?.units ?? (allowanceUnit ? retainedCost?.units : retained)
@@ -816,8 +816,13 @@ export function reportClient(D: ReportData) {
         observation && selected.id !== D.registry
           ? sourcePath(observation.action, selected.id)
           : null
-      const outgoing = uniq(selected.calls).map(component).filter(Boolean)
-      const incoming = D.components.filter((c) => c.calls.includes(selected.id))
+      const outgoing = uniq((sourceEdges.get(selected.id) ?? []).map(({ to }) => to))
+        .map(component)
+        .filter(Boolean)
+      const callers = new Set(
+        D.relationships.filter(({ to }) => to === selected.id).map(({ from }) => from),
+      )
+      const incoming = D.components.filter((c) => callers.has(c.id))
       detail = `<div class="workspace-selection"><p class="eyebrow">SELECTED COMPONENT</p><h4>${e(componentName(selected))}</h4><p class="caption">${e(selected.file)}:${selected.line} · ${n(selected.tokens)} component tokens</p>${tag(selected.features.length ? 'Has specification links' : 'No specification link', selected.features.length ? '' : 'warn')}</div>`
       if (!selected.features.length)
         detail +=
@@ -1157,11 +1162,7 @@ export function reportClient(D: ReportData) {
     $('maintained-entries').innerHTML = D.config.maintained
       .map((entry) => {
         const fs = matches(entry),
-          overlap = fs.filter(
-            (f) =>
-              D.config.maintained.filter((other) => matches(other).some((g) => g.path === f.path))
-                .length > 1,
-          )
+          overlap = fs.filter((f) => entriesFor(f.path).length > 1)
         return `<button type="button" class="entry-row" data-entry="${e(entry)}" aria-pressed="${state.entry === entry}"><span class="mono">${e(entry)}</span><strong>${fs.length} files</strong><span>${n(sum(fs))} tokens</span>${overlap.length ? tag(overlap.length + ' overlapping', 'warn') : !fs.length ? tag('Empty entry', 'muted') : ''}</button>`
       })
       .join('')
@@ -1174,9 +1175,7 @@ export function reportClient(D: ReportData) {
         fs.length
           ? fs
               .map((f) => {
-                const others = D.config.maintained.filter(
-                  (p) => p !== state.entry && matches(p).some((g) => g.path === f.path),
-                )
+                const others = entriesFor(f.path).filter((entry) => entry !== state.entry)
                 return `<div>${fileButton(f.path)}<span class="caption">${n(f.tokens)} tokens${others.length ? ' · also matched by ' + others.map(e).join(', ') : ''}</span></div>`
               })
               .join('')
@@ -1236,6 +1235,9 @@ export function reportClient(D: ReportData) {
         (assessment?.lifecycle.length
           ? '<h4>Product review</h4><p class="caption">Advisory findings from the effective intent.</p>' +
             list(assessment.lifecycle)
+          : '') +
+        (assessment?.experimentHistory?.length
+          ? '<h4>Experiment history</h4>' + list(assessment.experimentHistory)
           : '')
     }
     $('exclusion-rules').innerHTML = (D.config.exclude ?? [])

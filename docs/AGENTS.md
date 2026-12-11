@@ -21,7 +21,7 @@ activation subject to independent review.
 Compact checkpoints are advisory. Root transition review uses full reports
 bound to the actual integration tree and protected policy.
 
-Document human and JSON Product review entries, optional shared objectives, UTC dates, and retirement guidance against the effective policy. Show recorded product findings, limits, and operational guardrails with or without grouping. Document declared upstream facts without inferring readiness and keep advisory review distinct from gate acceptance.
+Document open decisions and established experiment history in Product review, including saved findings, limits, and operational guardrails. Cover shared objectives, UTC dates, retirement guidance, and complete JSON facts under the effective policy. Document declared upstream facts without inferring readiness and keep advisory review distinct from gate acceptance.
 Document objective lookup of terminal history and current experimental or retiring commitments from effective intent. Keep individual trials in their linked decision records so findings remain discoverable after pruning or revising an experiment.
 Document direct declared dependents separately from shared ancestry in the withdrawal preview. Show the recorded migration plan beside the obligation.
 Document optional rollout flag references and shared declarations as review inputs for the existing release workflow.

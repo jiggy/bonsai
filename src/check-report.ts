@@ -1,28 +1,32 @@
 import type { CheckTiming, Decision, Snapshot, TimingStage } from './model.ts'
 import type { HumanLine } from './cli-interface.ts'
-import type { IntentConfig } from './intent.ts'
 import type { LifecycleFinding, OperationalGuardrail } from './intent-lifecycle.ts'
 import { checkDiagnostics, type CheckDiagnostic } from './check-diagnostics.ts'
 import { retainedOverage } from './policy.ts'
-import { projectProductReview, type ProductReview } from './product-review.ts'
+import type { ProductReview } from './product-review.ts'
 
 type Options = {
   bindings: string
   verbose: boolean
   limit: number
   invocation: (words: string[]) => string
-  intent?: IntentConfig
   productReview?: ProductReview
 }
-const line = (text: string, role: Exclude<HumanLine, string>['role'] = 'text'): HumanLine => ({
+type ReviewEntry = ProductReview['entries'][number]
+type StyledLine = Exclude<HumanLine, string>
+const line = (text: string, role: StyledLine['role'] = 'text'): StyledLine => ({
   text,
   role,
 })
 
-export function guardrailLine(guardrail: OperationalGuardrail, indent: string) {
+export function guardrailLine(
+  guardrail: OperationalGuardrail,
+  indent: string,
+  historical = false,
+) {
   return line(
     indent + guardrailMessage(guardrail),
-    guardrail.status === 'met' ? 'detail' : 'warning',
+    historical || guardrail.status === 'met' ? 'detail' : 'warning',
   )
 }
 
@@ -31,10 +35,10 @@ export function guardrailMessage(guardrail: OperationalGuardrail) {
 }
 
 export function productEvidenceLines(
-  evidence: ProductReview['entries'][number]['evidence'],
+  evidence: ReviewEntry['evidence'],
   indent: string,
   findingShown = false,
-): HumanLine[] {
+): StyledLine[] {
   if (!evidence) return []
   return [
     ...(findingShown
@@ -56,7 +60,7 @@ export function upstreamReviewLines(
       state ? 'detail' : 'warning',
     ),
     ...productEvidenceLines(evidence, indent + '  '),
-    ...(guardrail ? [guardrailLine(guardrail, indent + '  ')] : []),
+    ...(guardrail ? [guardrailLine(guardrail, indent + '  ', state === 'established')] : []),
   ])
 }
 
@@ -90,16 +94,41 @@ export function lifecycleMessage(finding: LifecycleFinding) {
   }
 }
 
-function productReviewLines(review: ProductReview, options: Options): HumanLine[] {
+export function productReviewDetails(
+  entry: ReviewEntry,
+  findings = entry.findings,
+  indent = '',
+): StyledLine[] {
+  const { review, evidence, guardrail, state } = entry
+  return [
+    ...findings.map((item) => line(indent + lifecycleMessage(item), 'detail')),
+    ...(review && !findings.some((item) => 'review' in item)
+      ? [line(`${indent}Review · ${review}`, 'detail')]
+      : []),
+    ...productEvidenceLines(
+      evidence,
+      indent,
+      findings.some((item) => item.status === evidence?.status),
+    ),
+    ...(guardrail ? [guardrailLine(guardrail, indent, state === 'established')] : []),
+  ]
+}
+
+function productReviewLines(
+  review: ProductReview,
+  lifecycle: NonNullable<Snapshot['intent']>['review'] | undefined,
+  options: Options,
+): HumanLine[] {
   const { limit, verbose } = options
   const actionable: {
-    objective?: ProductReview['entries'][number]['objective']
+    objective?: ReviewEntry['objective']
     lines: HumanLine[]
   }[] =
     review.mode === 'review'
       ? review.problems.map((problem) => ({ lines: [line(`  △ ${problem}`, 'warning')] }))
       : []
   const details: typeof actionable = []
+  const history: typeof actionable = []
   const actions = [
     ['contradicted', 'Review whether to revise or withdraw'],
     ['supported', 'Review whether to establish the commitment'],
@@ -109,7 +138,12 @@ function productReviewLines(review: ProductReview, options: Options): HumanLine[
     const { id, state, findings, objective, unknownObjective, evidence, guardrail, upstream } =
       entry
     const retiring = state === 'retiring'
-    const needsGuardrailReview = guardrail && guardrail.status !== 'met'
+    const historical = state === 'established'
+    const dependencyOpen =
+      lifecycle &&
+      Object.hasOwn(lifecycle, id) &&
+      lifecycle[id]!.some((item) => item.status === 'dependency-open')
+    const needsGuardrailReview = !historical && guardrail && guardrail.status !== 'met'
     const showPending = Boolean(objective || guardrail || evidence || upstream.length)
     const shown = findings.filter((item) => verbose || item.status !== 'pending' || showPending)
     if (
@@ -128,27 +162,30 @@ function productReviewLines(review: ProductReview, options: Options): HumanLine[
         : (actions.find(([status]) => findings.some((item) => item.status === status))?.[1] ??
           (unknownObjective
             ? 'Review the objective link'
-            : state === 'experimental' && upstream.length
+            : dependencyOpen
               ? 'Review declared dependencies'
               : undefined))
     const indent = objective ? '    ' : '  '
     const detail = indent + '  '
-    const pending = showPending && shown.some((item) => item.status === 'pending')
+    const status = historical
+      ? 'Experiment history'
+      : showPending && shown.some((item) => item.status === 'pending')
+        ? 'Review what evidence is still needed'
+        : 'Review details'
     const lines: HumanLine[] = [
       line(
-        `${indent}${action ? '△ ' : ''}${id} · ${action ?? (pending ? 'Review what evidence is still needed' : 'Review details')}`,
+        `${indent}${action ? '△ ' : ''}${id} · ${action ?? status}`,
         action ? 'warning' : 'text',
       ),
-      ...shown.map((item) => line(`${detail}${lifecycleMessage(item)}`, 'detail')),
     ]
     if (unknownObjective)
       lines.push(line(`${detail}Unknown objective · ${unknownObjective}`, 'warning'))
-    if (entry.review && !shown.some((item) => 'review' in item))
-      lines.push(line(`${detail}Review · ${entry.review}`, 'detail'))
-    const findingShown = shown.some((item) => item.status === evidence?.status)
-    lines.push(...productEvidenceLines(evidence, detail, findingShown))
-    if (guardrail) lines.push(guardrailLine(guardrail, detail))
-    lines.push(...upstreamReviewLines(upstream, detail))
+    const facts = [
+      ...productReviewDetails(entry, shown, detail),
+      ...upstreamReviewLines(upstream, detail),
+    ]
+    if (historical && action && facts.length) lines.push(line(detail + status, 'detail'))
+    lines.push(...facts)
     if (retiring) {
       if (entry.obligation)
         lines.push(line(`${detail}Active obligation · ${entry.obligation}`, 'warning'))
@@ -156,10 +193,10 @@ function productReviewLines(review: ProductReview, options: Options): HumanLine[
         lines.push(line(`${detail}Migration plan · ${entry.retirement}`, 'detail'))
       lines.push(line(`${detail}Next → ${options.invocation(['impact', id])}`, 'command'))
     }
-    if (action) actionable.push({ objective, lines })
-    else details.push({ objective, lines })
+    const section = action ? actionable : historical ? history : details
+    section.push({ objective, lines })
   }
-  const entries = [...actionable, ...details]
+  const entries = [...actionable, ...details, ...history]
   if (!entries.length) return []
   const hidden = limit ? entries.length - limit : 0
   const groups = new Map<string, HumanLine[]>()
@@ -455,8 +492,8 @@ export function checkReport(candidate: Snapshot, decision: Decision, options: Op
         : []),
     ]),
   )
-  const review = options.productReview ?? projectProductReview(options.intent, candidate.intent)
-  if (review) lines.push(...productReviewLines(review, options))
+  if (options.productReview)
+    lines.push(...productReviewLines(options.productReview, candidate.intent?.review, options))
   if (incomplete && (candidate.unrooted.length || decision.requiredReduction)) {
     lines.push('', line('△ Budget and ancestry findings are provisional', 'warning'))
     if (decision.requiredReduction)

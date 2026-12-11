@@ -196,8 +196,7 @@ b {
   height: 34px;
   flex: none;
 }
-.sample,
-.badge {
+.sample {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -218,21 +217,6 @@ b {
   background: var(--wash);
   border-color: #e6e0f9;
   color: var(--purple);
-}
-.badge.good {
-  color: var(--green);
-  background: var(--green-wash);
-  border-color: #d7eadc;
-}
-.badge.bad {
-  color: var(--red);
-  background: var(--red-wash);
-  border-color: #f1d9d4;
-}
-.badge.warn {
-  color: var(--amber);
-  background: var(--amber-wash);
-  border-color: #f0e1c8;
 }
 .button {
   display: inline-flex;
@@ -957,25 +941,6 @@ details > summary::-webkit-details-marker {
 .methodology {
   margin-top: 25px;
 }
-.methodology > summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 15px;
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1.6;
-  min-height: 28px;
-}
-.methodology > summary:after {
-  content: "+";
-  color: #8d7daa;
-  font-size: 19px;
-  font-weight: 400;
-}
-.methodology[open] > summary:after {
-  content: "−";
-}
 .methodology .method-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1432,9 +1397,6 @@ footer .brand svg {
     grid-template-columns: minmax(0, 1fr);
     gap: 22px;
     padding-top: 19px;
-  }
-  .methodology > summary {
-    font-size: 12px;
   }
   footer {
     display: block;
@@ -2974,8 +2936,7 @@ body.report .blocker-details {
   background: #fffdf8;
   overflow: hidden;
 }
-body.report .blocker-details > summary,
-body.report .newcomer-guide > summary {
+body.report .blocker-details > summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2988,12 +2949,10 @@ body.report .newcomer-guide > summary {
   line-height: 1.7;
   font-weight: 500;
 }
-body.report .blocker-details > summary::-webkit-details-marker,
-body.report .newcomer-guide > summary::-webkit-details-marker {
+body.report .blocker-details > summary::-webkit-details-marker {
   display: none;
 }
-body.report .blocker-details > summary:after,
-body.report .newcomer-guide > summary:after {
+body.report .blocker-details > summary:after {
   content: "+";
   flex: none;
   font-size: 20px;
@@ -3001,8 +2960,7 @@ body.report .newcomer-guide > summary:after {
   color: #8f7aa9;
   font-weight: 400;
 }
-body.report .blocker-details[open] > summary:after,
-body.report .newcomer-guide[open] > summary:after {
+body.report .blocker-details[open] > summary:after {
   content: "−";
 }
 body.report .blocker-details[open] > summary {
@@ -3047,70 +3005,6 @@ body.report .blocker-item .caption {
 }
 body.report .blocker-item .caption {
   color: #78694f;
-}
-body.report .newcomer-guide {
-  padding: 0;
-  border: 1px solid #e5e0ee;
-  border-radius: 14px;
-  background: #fcfbfe;
-  overflow: hidden;
-}
-body.report .newcomer-guide > summary {
-  padding: 16px 20px;
-  color: #5b4a72;
-}
-body.report .newcomer-guide > summary:hover {
-  background: #f7f3fd;
-}
-body.report .newcomer-guide > summary .caption {
-  color: var(--secondary);
-  font-size: 13px;
-  font-weight: 400;
-}
-body.report .newcomer-guide[open] > summary {
-  border-bottom: 1px solid #e8e2f0;
-}
-body.report .legend-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 22px 34px;
-  padding: 23px 24px 26px;
-}
-body.report .legend-grid > article,
-body.report .legend-grid > div {
-  min-width: 0;
-}
-body.report .legend-grid h3,
-body.report .legend-grid dt {
-  font-size: 14px;
-  line-height: 1.6;
-  font-weight: 500;
-  color: #4b3e5b;
-  margin-bottom: 8px;
-}
-body.report .legend-grid p,
-body.report .legend-grid dd {
-  font-size: 14px;
-  line-height: 1.85;
-  color: var(--secondary);
-  margin: 0;
-}
-body.report .legend-grid .mono,
-body.report .legend-grid code {
-  font-size: 13px;
-  color: #71617f;
-  overflow-wrap: anywhere;
-}
-body.report .legend-grid .caption {
-  font-size: 13px;
-  line-height: 1.8;
-  margin-top: 8px;
-}
-body.report .legend-grid dl {
-  margin: 0;
-}
-body.report .legend-grid dl > dt:not(:first-child) {
-  margin-top: 20px;
 }
 body.report .feature-map-panel {
   margin-bottom: 22px;
@@ -3223,13 +3117,6 @@ body.report .map-note p {
   body.report .gate-indicator {
     padding-block: 18px;
   }
-  body.report .legend-grid {
-    gap: 20px 26px;
-    padding: 20px;
-  }
-  body.report .newcomer-guide > summary {
-    padding: 15px 18px;
-  }
 }
 @media (max-width: 600px) {
   body.report .indicator-heading {
@@ -3240,8 +3127,7 @@ body.report .map-note p {
   body.report .indicator-note {
     font-size: 13px;
   }
-  body.report .blocker-details > summary,
-  body.report .newcomer-guide > summary {
+  body.report .blocker-details > summary {
     font-size: 14px;
     gap: 12px;
     padding: 15px 16px;
@@ -3249,14 +3135,12 @@ body.report .map-note p {
     position: relative;
     padding-right: 42px;
   }
-  body.report .blocker-details > summary:after,
-  body.report .newcomer-guide > summary:after {
+  body.report .blocker-details > summary:after {
     position: absolute;
     right: 17px;
     top: 21px;
   }
-  body.report .blocker-details > summary .caption,
-  body.report .newcomer-guide > summary .caption {
+  body.report .blocker-details > summary .caption {
     display: block;
     flex-basis: 100%;
     font-size: 13px;
@@ -3265,17 +3149,6 @@ body.report .map-note p {
     padding: 14px 16px;
     gap: 5px 18px;
     font-size: 13px;
-  }
-  body.report .legend-grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 23px;
-    padding: 20px 17px 23px;
-  }
-  body.report .legend-grid h3,
-  body.report .legend-grid dt,
-  body.report .legend-grid p,
-  body.report .legend-grid dd {
-    font-size: 14px;
   }
   body.report .feature-scatter {
     display: none;
@@ -3300,7 +3173,6 @@ body.report .map-note p {
   }
 }
 @media print {
-  body.report .newcomer-guide,
   body.report .blocker-details {
     break-inside: avoid;
   }
@@ -4211,10 +4083,6 @@ body.report .summary-grid .insight > span:last-child {
   line-height: 1.75;
   display: block;
   margin-top: 4px;
-}
-body.report .newcomer-guide {
-  margin-top: 25px;
-  margin-bottom: 0;
 }
 @container (max-width: 125px) {
   .inventory-tile .tile-value {
