@@ -269,9 +269,9 @@ export function collectSourceGraph(
       }
     }
   }
-  const subprocess = createSubprocessAdapter(root, files, program)
+  const { launch: subprocess, globalReference } = createSubprocessAdapter(root, files, program)
   const jigRoute = createJigRouteAdapter(root, files, program)
-  const resource = createResourceAdapter(root, files, program)
+  const resource = createResourceAdapter(root, files, program, globalReference)
   const resources = new Map<string, Component>()
   const entries = new Map<string, Component[]>()
   for (const [node, component] of nodes)
