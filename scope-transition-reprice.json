@@ -1,0 +1,54 @@
+{
+  "checkerSource": "3ec84ccbe2dca803bcb279ba11fcb052fa8c1827",
+  "draftPolicy": "6b8641cc07da18859af8c22184931311a562d929",
+  "method": "Reprice exact archived inventories, using matching original input fingerprints and fresh protected role proofs. No historical handlers or verification ran. Preserve the observed raw verdicts.",
+  "comparison": "Use the before and after reports of merged retained-history support as an observed authorized scope increase under the same active configuration.",
+  "observations": [
+    {
+      "revision": "ff86ed969e1558abe7b297d6e23e23d703050785",
+      "run": 48564608023,
+      "artifact": 16414517666,
+      "originalReportSha256": "41808fe063c98041c437ea582a95f885aa1350beadf647711e1e43fc76101370",
+      "original": {
+        "status": "reject",
+        "retained": 705168,
+        "ceiling": 24307,
+        "surface": 89,
+        "requiredReduction": 680861,
+        "recordedFeedbackMs": 17816.068361
+      },
+      "originalObservationCount": 332,
+      "originalScope": "37a039fa7d0c619141f606d6e4a07ecf25199ccad8c847a20ab92324bb03fe7d",
+      "reweighted": 687965,
+      "roles": {
+        "fonts": 3,
+        "instructionFiles": 13,
+        "copyTokens": 1847
+      }
+    },
+    {
+      "revision": "354de5b5cbb0ba4f98a55436269c7dd2721119da",
+      "run": 48730633941,
+      "artifact": 16493758500,
+      "originalReportSha256": "f5554761df814c39a4f2d1ea20a5e2b86ad8fca52b63d66b7eb2bcc79f7f4072",
+      "original": {
+        "status": "reject",
+        "retained": 709347,
+        "ceiling": 24371,
+        "surface": 91,
+        "requiredReduction": 684976,
+        "recordedFeedbackMs": 17774.121363000002
+      },
+      "originalObservationCount": 334,
+      "originalScope": "37a039fa7d0c619141f606d6e4a07ecf25199ccad8c847a20ab92324bb03fe7d",
+      "reweighted": 692328,
+      "roles": {
+        "fonts": 3,
+        "instructionFiles": 13,
+        "copyTokens": 1847
+      }
+    }
+  ],
+  "rawDelta": 4179,
+  "costDelta": 4363
+}

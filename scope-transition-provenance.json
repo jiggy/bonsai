@@ -1,0 +1,42 @@
+[
+  {
+    "revision": "ff86ed969e1558abe7b297d6e23e23d703050785",
+    "tree": "47c8aad5f5fe57c6b2b82ab974a744fe1c30d7ed",
+    "configBlob": "ef64979a8863bb2066bb950f687d9de5acd17e41",
+    "run": 48564608023,
+    "attempt": 1,
+    "artifact": 16414517666,
+    "artifactSha256": "81bec11bc4e039959a709207caa48362d6502840c6cfad6315b126163e4fbd7b",
+    "reportSha256": "41808fe063c98041c437ea582a95f885aa1350beadf647711e1e43fc76101370",
+    "decision": {
+      "retained": 705168,
+      "ceiling": 24307,
+      "requiredReduction": 680861,
+      "surface": 89,
+      "status": "reject"
+    },
+    "passedObservations": 332,
+    "unrooted": 0,
+    "checkoutProvenance": "Git and original CI run. The report did not embed a revision or a policy locator."
+  },
+  {
+    "revision": "354de5b5cbb0ba4f98a55436269c7dd2721119da",
+    "tree": "75462a50b13b52c8d255855ceae8827e6deb14d5",
+    "configBlob": "ef64979a8863bb2066bb950f687d9de5acd17e41",
+    "run": 48730633941,
+    "attempt": 1,
+    "artifact": 16493758500,
+    "artifactSha256": "648400e47f3e945fa309587d88f3a97a29d53b684b98b405b27811567a9cb525",
+    "reportSha256": "f5554761df814c39a4f2d1ea20a5e2b86ad8fca52b63d66b7eb2bcc79f7f4072",
+    "decision": {
+      "retained": 709347,
+      "ceiling": 24371,
+      "requiredReduction": 684976,
+      "surface": 91,
+      "status": "reject"
+    },
+    "passedObservations": 334,
+    "unrooted": 0,
+    "checkoutProvenance": "Git and original CI run. The report did not embed a revision or a policy locator."
+  }
+]

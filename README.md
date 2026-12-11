@@ -158,3 +158,18 @@ weighted-v3 policy gives 724,744 cost units for PR #74 and 724,188 for the
 combined PR #75, a reduction of 556 units. Both exact archived input inventories
 matched the original fingerprints before computing fresh role facts. Keep those
 prices separate from the observed size rejections and the active raw allowance.
+
+## Reviewed expansion of the history capability
+
+Merged PR #67 authorized a new history-replay behavior while preserving the
+same `bonsai.json` blob. The complete CI reports preserve the broader PR's net
+effect. Surface rose from 89 to 91 pairs and passing receipts from 332 to 334.
+Retained size rose 4,179 raw tokens while allowance rose 64, widening the gap
+by 4,115. These are the observed before/after differences for the whole change.
+They do not assign all changed material to the new observation pairs.
+
+Repricing the archived inventories on the same draft weighted-v3 facts gives
+687,965 and 692,328 cost units. The 4,363-unit increase is retrospective. The
+observed decisions remain raw size rejections with complete evidence and zero
+unrooted production. See [verified CI provenance](scope-transition-provenance.json)
+and [same-basis pricing](scope-transition-reprice.json).
