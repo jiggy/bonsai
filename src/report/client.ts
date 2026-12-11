@@ -430,8 +430,13 @@ export function reportClient(D: ReportData) {
     $('run-date').textContent = 'Generated ' + D.generatedAt
     $('run-fingerprint').textContent = 'Snapshot ' + D.fingerprint
     $('retained-number').innerHTML =
-      charged === undefined ? 'Measurement unavailable' : n(charged) + ' <span>' + budgetUnit + '</span>'
-    $('retained-number').classList.toggle('is-over-budget', charged !== undefined && charged > ceiling)
+      charged === undefined
+        ? 'Measurement unavailable'
+        : n(charged) + ' <span>' + budgetUnit + '</span>'
+    $('retained-number').classList.toggle(
+      'is-over-budget',
+      charged !== undefined && charged > ceiling,
+    )
     $('budget-state').textContent =
       charged === undefined
         ? 'Incomplete measurement'
@@ -446,9 +451,15 @@ export function reportClient(D: ReportData) {
       charged === undefined
         ? ''
         : charged > ceiling
-          ? '<strong>' + n(charged - ceiling) + ' ' + budgetUnit +
+          ? '<strong>' +
+            n(charged - ceiling) +
+            ' ' +
+            budgetUnit +
             ' above the ceiling.</strong><br><span class="caption">An arithmetic gap, not verified removable code.</span>'
-          : '<strong>' + n(ceiling - charged) + ' ' + budgetUnit +
+          : '<strong>' +
+            n(ceiling - charged) +
+            ' ' +
+            budgetUnit +
             ' of headroom.</strong><br><span class="caption">All other requirements remain separate.</span>'
     const status = D.decision.status
     const banner = document.querySelector<HTMLElement>('.verdict-banner')!

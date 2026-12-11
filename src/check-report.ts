@@ -392,7 +392,11 @@ export function checkReport(candidate: Snapshot, decision: Decision, options: Op
     line('Inventory measurements', 'heading'),
     ...tree([
       `Retained: ${decision.retained} tokens`,
-      ...(weighted ? [`Weighted retained cost: ${decision.retainedCost ? `${decision.retainedCost.units} ${unit}` : 'measurement unavailable'}`] : []),
+      ...(weighted
+        ? [
+            `Weighted retained cost: ${decision.retainedCost ? `${decision.retainedCost.units} ${unit}` : 'measurement unavailable'}`,
+          ]
+        : []),
       `Configured ceiling: ${decision.ceiling} ${unit}`,
       ...(decision.capacity
         ? [
@@ -403,7 +407,9 @@ export function checkReport(candidate: Snapshot, decision: Decision, options: Op
       ...(decision.base
         ? [
             `Retained change: ${decision.base.retainedChange}`,
-            ...(decision.base.costChange === undefined ? [] : [`Weighted cost change: ${decision.base.costChange} ${unit}`]),
+            ...(decision.base.costChange === undefined
+              ? []
+              : [`Weighted cost change: ${decision.base.costChange} ${unit}`]),
             `Additional capacity: ${decision.base.additionalCapacity}`,
           ]
         : []),
@@ -413,7 +419,9 @@ export function checkReport(candidate: Snapshot, decision: Decision, options: Op
   if (incomplete && (candidate.unrooted.length || decision.requiredReduction)) {
     lines.push('', line('△ Budget and ancestry findings are provisional', 'warning'))
     if (decision.requiredReduction)
-      lines.push(line(`  ├─ Potential overage: ${decision.requiredReduction} ${unit} (provisional)`))
+      lines.push(
+        line(`  ├─ Potential overage: ${decision.requiredReduction} ${unit} (provisional)`),
+      )
     lines.push(line(`  └─ ${candidate.unrooted.length} components without traced contracts`))
   }
   if ((verbose || !incomplete) && candidate.unrooted.length) {

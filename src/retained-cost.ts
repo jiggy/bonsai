@@ -23,35 +23,60 @@ const scale = 1000
 const positiveInteger = (value: number) => Number.isSafeInteger(value) && value > 0
 const editorial = (path: string) => /\.md$/i.test(path)
 const authority = (path: string) => /(?:^|\/)(?:AGENTS|SKILL|CLAUDE|GEMINI)\.md$/i.test(path)
-const media = (path: string) => /\.(?:(?:woff2?|ttf|otf)\.base64\.txt|woff2?|ttf|otf|png|jpe?g|gif|webp|avif|ico)$/i.test(path)
+const media = (path: string) =>
+  /\.(?:(?:woff2?|ttf|otf)\.base64\.txt|woff2?|ttf|otf|png|jpe?g|gif|webp|avif|ico)$/i.test(path)
 const local = (path: unknown): path is string =>
   typeof path === 'string' &&
   !/[\\\x00-\x1f]/.test(path) &&
   path.split('/').every((part) => part && part !== '.' && part !== '..')
-const object = (value: unknown) => value !== null && typeof value === 'object' && !Array.isArray(value)
+const object = (value: unknown) =>
+  value !== null && typeof value === 'object' && !Array.isArray(value)
 
 export const digest = (text: string | Buffer) => createHash('sha256').update(text).digest('hex')
 
 export function replayBasis(config: Config) {
-  const { bootstrap, bootstrapSurface, perDoubling, hardLimit, retainedCost, ...fixed } = config.policy
+  const { bootstrap, bootstrapSurface, perDoubling, hardLimit, retainedCost, ...fixed } =
+    config.policy
   return digest(JSON.stringify({ ...config, policy: fixed }))
 }
 
 export function validateRetainedCostPolicy(cost: RetainedCostPolicy | undefined) {
   if (cost === undefined) return
-  if (!object(cost) || cost.model !== 'weighted-v1' ||
-      Object.keys(cost).some((key) => !['model', 'weights', 'copies'].includes(key)))
+  if (
+    !object(cost) ||
+    cost.model !== 'weighted-v1' ||
+    Object.keys(cost).some((key) => !['model', 'weights', 'copies'].includes(key))
+  )
     throw new Error('Set policy.retainedCost.model to weighted-v1')
   const { weights, copies } = cost
-  if (!object(weights) || Object.keys(weights).length !== 2 ||
-    !positiveInteger(weights.instructions) || weights.instructions <= scale ||
-    !positiveInteger(weights.content) || weights.content >= scale)
-    throw new Error('Set instruction weight above 1000 and content weight between 1 and 999 in policy.retainedCost.weights')
+  if (
+    !object(weights) ||
+    Object.keys(weights).length !== 2 ||
+    !positiveInteger(weights.instructions) ||
+    weights.instructions <= scale ||
+    !positiveInteger(weights.content) ||
+    weights.content >= scale
+  )
+    throw new Error(
+      'Set instruction weight above 1000 and content weight between 1 and 999 in policy.retainedCost.weights',
+    )
   if (copies === undefined) return
-  if (!object(copies) || Object.entries(copies).some(([path, canonical]) =>
-    !local(path) || !local(canonical) || !editorial(path) || !editorial(canonical) ||
-    authority(path) || authority(canonical) || Object.hasOwn(copies, canonical),
-  )) throw new Error('Set policy.retainedCost.copies to direct maintained Markdown copies and their canonical paths')
+  if (
+    !object(copies) ||
+    Object.entries(copies).some(
+      ([path, canonical]) =>
+        !local(path) ||
+        !local(canonical) ||
+        !editorial(path) ||
+        !editorial(canonical) ||
+        authority(path) ||
+        authority(canonical) ||
+        Object.hasOwn(copies, canonical),
+    )
+  )
+    throw new Error(
+      'Set policy.retainedCost.copies to direct maintained Markdown copies and their canonical paths',
+    )
 }
 
 export function retainedInventory(
@@ -102,7 +127,8 @@ export function weightedCost(inventory: RetainedInventory, policy: RetainedCostP
     }
     derivedTokens += copy.tokens
   }
-  const total = implementation * scale +
+  const total =
+    implementation * scale +
     instructions * policy.weights.instructions +
     (content - derivedTokens) * policy.weights.content
   if (!Number.isSafeInteger(total) || total < 0)
@@ -114,20 +140,39 @@ export function validRetainedInventory(value: unknown): value is RetainedInvento
   if (!object(value)) return false
   const inventory = value as RetainedInventory
   const hash = (value: unknown) => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value)
-  const amount = (value: unknown) => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
-  const strings = (value: unknown) => Array.isArray(value) && value.every((item) => typeof item === 'string')
-  if (inventory.schema !== 'retained-inventory-v1' || !hash(inventory.scope) || !hash(inventory.policy) ||
-    !hash(inventory.replayBasis) || !hash(inventory.budgetPolicy) ||
-    !strings(inventory.maintained) || !strings(inventory.excluded) ||
-    !object(inventory.tokens) || Object.keys(inventory.tokens).length !== 3 ||
-    !amount(inventory.tokens.implementation) || !amount(inventory.tokens.instructions) ||
-    !amount(inventory.tokens.content) || !Array.isArray(inventory.copyCandidates))
+  const amount = (value: unknown) =>
+    typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
+  const strings = (value: unknown) =>
+    Array.isArray(value) && value.every((item) => typeof item === 'string')
+  if (
+    inventory.schema !== 'retained-inventory-v1' ||
+    !hash(inventory.scope) ||
+    !hash(inventory.policy) ||
+    !hash(inventory.replayBasis) ||
+    !hash(inventory.budgetPolicy) ||
+    !strings(inventory.maintained) ||
+    !strings(inventory.excluded) ||
+    !object(inventory.tokens) ||
+    Object.keys(inventory.tokens).length !== 3 ||
+    !amount(inventory.tokens.implementation) ||
+    !amount(inventory.tokens.instructions) ||
+    !amount(inventory.tokens.content) ||
+    !Array.isArray(inventory.copyCandidates)
+  )
     return false
   const seen = new Set<string>()
   let total = 0
   for (const item of inventory.copyCandidates) {
-    if (!object(item) || !local(item.path) || !editorial(item.path) || authority(item.path) ||
-      seen.has(item.path) || !hash(item.digest) || !amount(item.tokens)) return false
+    if (
+      !object(item) ||
+      !local(item.path) ||
+      !editorial(item.path) ||
+      authority(item.path) ||
+      seen.has(item.path) ||
+      !hash(item.digest) ||
+      !amount(item.tokens)
+    )
+      return false
     seen.add(item.path)
     total += item.tokens
   }

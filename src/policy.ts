@@ -5,7 +5,12 @@ import { validateRunnerRequirements, validRunnerEvidence, runnerViolations } fro
 import { validJigRouteReceipts, jigEvidenceProblems } from './jig-evidence.ts'
 import { runtimeJigRoutes } from './retention.ts'
 import { isDeepStrictEqual } from 'node:util'
-import { digest, validRetainedInventory, validateRetainedCostPolicy, weightedCost } from './retained-cost.ts'
+import {
+  digest,
+  validRetainedInventory,
+  validateRetainedCostPolicy,
+  weightedCost,
+} from './retained-cost.ts'
 import {
   assessIntent,
   authorizedChecks,
@@ -103,8 +108,12 @@ export const retained = (snapshot: Snapshot) =>
 export function measureRetainedCost(snapshot: Snapshot, policy: Policy) {
   if (!policy.retainedCost) return { problems: [] as string[] }
   const inventory = snapshot.retainedInventory
-  if (!validRetainedInventory(inventory) || inventory.budgetPolicy !== digest(JSON.stringify(policy)) ||
-      Object.values(inventory.tokens).reduce((total, count) => total + count, 0) !== retained(snapshot))
+  if (
+    !validRetainedInventory(inventory) ||
+    inventory.budgetPolicy !== digest(JSON.stringify(policy)) ||
+    Object.values(inventory.tokens).reduce((total, count) => total + count, 0) !==
+      retained(snapshot)
+  )
     return { problems: ['Required weighted retained inventory is missing or incomplete'] }
   try {
     const { problems, ...cost } = weightedCost(inventory, policy.retainedCost)
@@ -312,9 +321,10 @@ export function evaluate(
           surface: baseSurface,
           additionalCapacity: budget - ceiling(baseSurface, policy),
           retainedChange: size - retained(base),
-          ...(measured.cost && baseMeasured?.cost && {
-            costChange: measured.cost.units - baseMeasured.cost.units,
-          }),
+          ...(measured.cost &&
+            baseMeasured?.cost && {
+              costChange: measured.cost.units - baseMeasured.cost.units,
+            }),
         },
       }),
   }

@@ -164,9 +164,13 @@ try {
     ) ||
     (decision.allowanceUnit !== undefined && decision.allowanceUnit !== 'cost-units') ||
     (decision.retainedCost !== undefined &&
-      (decision.allowanceUnit !== 'cost-units' || decision.retainedCost?.model !== 'weighted-v1' ||
-        !number(decision.retainedCost?.units) || !number(decision.retainedCost?.derivedTokens))) ||
-    (decision.allowanceUnit === 'cost-units' && decision.status !== 'incomplete' && !decision.retainedCost) ||
+      (decision.allowanceUnit !== 'cost-units' ||
+        decision.retainedCost?.model !== 'weighted-v1' ||
+        !number(decision.retainedCost?.units) ||
+        !number(decision.retainedCost?.derivedTokens))) ||
+    (decision.allowanceUnit === 'cost-units' &&
+      decision.status !== 'incomplete' &&
+      !decision.retainedCost) ||
     (capacity !== undefined &&
       !['enduringSurface', 'enduringCeiling', 'temporaryAllowance'].every((key) =>
         number(capacity?.[key]),
@@ -222,7 +226,9 @@ try {
     decision.allowanceUnit
       ? `| Raw inventory | ${format(decision.retained)} tokens |`
       : `| Retained code | ${format(decision.retained)} |`,
-    ...(decision.allowanceUnit ? [`| Weighted retained cost | ${chargedText}${charged === undefined ? '' : ' cost units'} |`] : []),
+    ...(decision.allowanceUnit
+      ? [`| Weighted retained cost | ${chargedText}${charged === undefined ? '' : ' cost units'} |`]
+      : []),
     `| Allowance | ${format(decision.ceiling)}${decision.allowanceUnit ? ' cost units' : ''} |`,
     ...(capacity
       ? [
@@ -275,9 +281,7 @@ try {
   if (decision.status !== 'pass')
     lines.push('Fix the blocking issues, then rerun Bonsai locally with the same base commit.', '')
   summary(lines.join('\n'))
-  console.log(
-    `Bonsai: ${title} · ${chargedText} / ${format(decision.ceiling)} ${unit}`,
-  )
+  console.log(`Bonsai: ${title} · ${chargedText} / ${format(decision.ceiling)} ${unit}`)
   if (decision.status !== 'pass')
     annotation(
       `${title}: ${chargedText} retained ${unit} / ${format(decision.ceiling)} allowed. ${decision.violations[0] || 'Required verification did not pass.'} See the job summary and JSON report.`,

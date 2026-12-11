@@ -51,7 +51,12 @@ export function withBinding(files: string[], binding: string): string[] {
   return files.includes(binding) ? files : [...files, binding].sort()
 }
 
-export function fingerprint(root: string, files: string[], config: Config, editorialDigests?: Map<string, string>): string {
+export function fingerprint(
+  root: string,
+  files: string[],
+  config: Config,
+  editorialDigests?: Map<string, string>,
+): string {
   const inputs = withBinding(files, config.bindings)
   if (inputs !== files) {
     if (!/\.[cm]?ts$/.test(config.bindings))
