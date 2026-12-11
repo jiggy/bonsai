@@ -1,0 +1,52 @@
+name: Bonsai offline report qualification
+on:
+  push:
+    branches: [evidence/browser-8eecd0c]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      CANDIDATE: 8eecd0c14b624610067a2db0af0e5b78854745e9
+      BONSAI_BROWSER_QA: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 8eecd0c14b624610067a2db0af0e5b78854745e9
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile
+      - name: Record exact source and configure temporary browser paths
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CANDIDATE"
+          test -z "$(git status --porcelain)"
+          mkdir -p "$RUNNER_TEMP/bonsai-report-browser"
+          git show -s --format='revision=%H%ntree=%T' "$CANDIDATE" > "$RUNNER_TEMP/bonsai-report-browser/source-tree.txt"
+          printf 'BONSAI_BROWSER_TOOLING=%s\n' "$RUNNER_TEMP/bonsai-browser-tooling" >> "$GITHUB_ENV"
+          printf 'BONSAI_BROWSER_ARTIFACTS=%s\n' "$RUNNER_TEMP/bonsai-report-browser" >> "$GITHUB_ENV"
+          printf 'PLAYWRIGHT_BROWSERS_PATH=%s\n' "$RUNNER_TEMP/bonsai-chromium" >> "$GITHUB_ENV"
+      - name: Install pinned Chromium using the runner's installed libraries
+        run: |
+          mkdir -p "$BONSAI_BROWSER_TOOLING"
+          printf '%s\n' '{"private":true}' > "$BONSAI_BROWSER_TOOLING/package.json"
+          bun add --cwd "$BONSAI_BROWSER_TOOLING" --exact --ignore-scripts playwright@1.64.1
+          bun "$BONSAI_BROWSER_TOOLING/node_modules/playwright/cli.js" install chromium
+      - name: Check generated HTML in Chromium
+        run: bun test --isolate --timeout 180000 test/report-browser.test.ts
+      - name: Save browser captures and actual check reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: bonsai-report-browser-exact-source
+          path: ${{ runner.temp }}/bonsai-report-browser
+          if-no-files-found: ignore
+          retention-days: 30
