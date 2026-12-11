@@ -83,8 +83,8 @@ Verify Bonsai’s acceptance, source facts and CLI behavior.
   [contract evidence](evidence-contracts.test.ts) tests on actual processes. The blocking fixture
   owns launch, abort and completion before deleting its project. Tests assert worker and descendant
   shutdown before fixture cleanup. Tests use live barriers for bounded overlap, new-group priority,
-  single-file progress, action-count ties and suppression of queued work after a fault. Require all
-  observations and original reporting order. Preserve fresh
+  short-queue dispatch, single-file progress, action-count ties and suppression of queued work
+  after a fault. Require all observations and original reporting order. Preserve fresh
   scenario isolation, shared serial state, per-step order, CPU/scenario bounds, mismatch rejection,
   queued-input drift before import and shared deadline cleanup. Publish PID readiness atomically and
   confirm positive PIDs. Keep each lane's broker independent.

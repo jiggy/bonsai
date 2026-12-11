@@ -166,9 +166,10 @@ Implement Bonsai’s CLI and contract-rooted budget gate. See the
   after confirmed close and kill remaining process-group descendants.
 - Use the [invocation profiles](../docs/usage.md#concurrent-and-serial-verification). Isolated
   lanes have independent non-inherited brokers. Bound lanes by available CPU and scenario count.
-  Fill lanes across feature groups, prefer idle groups and prioritize action count with authored
-  ties within each group. Preserve original report order and the full plan. Ordered serial checks
-  share fresh application state. Neither scheduling nor workers belong to saved configuration.
+  Fill lanes across feature groups and prefer idle groups. Once the remaining groups fit the lane
+  pool, prefer shorter eligible queues and keep rotation for ties. Prioritize action count with
+  authored ties within each group. Preserve original report order and the full plan. Ordered serial
+  checks share fresh application state. Neither scheduling nor workers belong to saved configuration.
 - Keep failed-response previews bounded and safe and cache once per action occurrence. Preserve the
   distinction between returned application values and thrown errors. Never run getters, proxies or
   custom inspection for previews. Validate optional previews across shards and keep reading legacy
