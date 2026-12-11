@@ -23,6 +23,14 @@ evidence boundary described below.
 New official releases retain the projection as `bonsai-checkpoint.json` with
 its original CI run and attempt recorded in the release notes. [Release records](releases.md)
 
+For significant integrations and policy decisions between releases, preserve the
+original CI report and replayable checkpoint in the
+[retained evidence archive](https://github.com/jiggy/bonsai/tree/evidence/retained-checkpoints).
+Link to the exact archive commit and retain the input digest, source revision,
+tree, run, and attempt. Save generated observations there while keeping authored
+decisions and the maintained code that interprets the evidence in their own
+inventory. A storage move is separate from a reduction in maintained code.
+
 ## Integrated main checkpoint for PR #70
 
 Successful `main` push CI for `729f218` archived `bonsai-self-check.json` and
@@ -35,10 +43,19 @@ locator are unknown. [CI run, attempt 1](https://github.com/jiggy/bonsai/actions
 
 The check rejected solely on size at 744,388 of 24,371 raw tokens across 272
 files. Analysis completed with zero unrooted components, 91 surface pairs, and
-337 of 337 observations passed. `bonsai history docs/retained-history.json`
-shows the observed verdict. Both replay modes report the compact checkpoint as
-unavailable because its inventory and per-file charges are in the expiring
-archive. The three earlier records retain their replay evidence. [Saved checkpoints](retained-history.json)
+337 of 337 observations passed. The committed summary shows the observed
+verdict. Use `bonsai-checkpoint.json` or `bonsai-self-check.json` from the exact
+[archived ZIP](https://github.com/jiggy/bonsai/blob/b8a4d8b890d05a85f61c7989809b4896d7fcef7c/729f218.zip)
+for the original replay inputs. The paired raw and proposed-weight measurements
+of `10ce638` are also [preserved](https://github.com/jiggy/bonsai/blob/b8a4d8b890d05a85f61c7989809b4896d7fcef7c/10ce638-calibration.zip).
+[Saved checkpoints](retained-history.json)
+
+The [source-only reconstruction](https://github.com/jiggy/bonsai/blob/6e28bad58e6c18f67592d95093cb540230821f34/source-inventory-reconstruction.json)
+samples six exact trees around self-hosting, the offline report, and current
+accounting. It measures the same six directory roots with alpha.3's lexical
+functions. Its counts do not represent the historical configured inventory.
+Past verification, ancestry, allowance, feedback, and verdict remain unknown
+where no contemporaneous report exists.
 
 ## Compare a policy against saved measurements
 

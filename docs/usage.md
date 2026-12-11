@@ -137,7 +137,7 @@ continue to measure every file under their declared maintained paths.
 
 TypeScript projects can declare literal method and path actions with `httpRoutes`
 in the effective configuration. The route file, method, and maintained action
-bridge must agree. [File-based HTTP routes](integrations.md#connect-a-literal-file-based-http-route)
+bridge must agree. [File-based HTTP routes](https://github.com/jiggy/bonsai/blob/main/docs/integrations.md#connect-a-literal-file-based-http-route)
 
 `NO_COLOR`, `BONSAI_NO_COLOR`, `TERM=dumb`, and `--no-color` disable ANSI styling,
 even with `FORCE_COLOR`. Otherwise `FORCE_COLOR=1` enables color, while

@@ -40,8 +40,10 @@ Explain Bonsai’s product purpose, supported behavior, and limits.
   official record recovery from the original attempt and registry time.
 - `retained-history.md` owns replay procedures, the unactivated root non-growth
   review, milestone provenance, frozen weighted-v1 evidence, and advisory
-  weighted-v2 calibration. Keep checkpoints in `retained-history.json`. Label
-  missing provenance and replay evidence, archived classification, units, and
+  weighted-v2 calibration. Keep curated checkpoint summaries in
+  `retained-history.json` and original non-release reports and replay inputs in
+  the retained evidence archive. Label source-only reconstructions separately.
+  Label missing provenance and replay evidence, archived classification, units, and
   lexical/role versions. Distinguish observed verdicts from projected fit,
   full-config from budget-only replay, and same-tree pricing from inventory
   reduction. Independent review owns activation.
