@@ -54,6 +54,12 @@ Formatting covers Biome-managed files. Read-only validation installs the pinned 
 
 `ci.yml` supplies the exact tested tarball and root checkpoint inputs for a main push. `npm-publish.yml` publishes only after successful CI on current main. Qualify the archive and checkpoint artifact IDs from the same CI attempt. Match the advisory checkpoint's revision, tree, policy reference, observation time, and full report digest before requesting npm OIDC. Persist those artifact IDs and qualified digests in the publisher attempt before invoking npm. Publish without a candidate checkout or lifecycle scripts. The record job confirms registry integrity and first-publication time and attaches the exact checkpoint before making the GitHub release public. The manual record-only path uses the original publisher attempt, qualified artifact bytes, and first-publication time within its npm step. Preserve existing tags, assets, and published notes. Keep registry publication and repository writes in separate jobs. [npm release setup](../docs/releases.md)
 
+The read-only qualification job compares the checkpoint's recorded verdict and
+retained measurement summary with the original full report. Use the same
+projection for both inputs and preserve the recorded allowance unit, weighted
+totals, and measurement model. Both publication and record-only recovery use
+this comparison.
+
 `runner-adapters` separately runs `test:runners` with Bun and Node 24 in a read-only job. Its disposable consumer installs pinned framework versions and verifies actual Vitest/Cucumber/Stryker reports, coverage, and skipped-work rejection. Preserve formatted-commit validation and include this job in the reported formatting-commit conclusion. The ordinary suite remains network-free.
 
 `jig-adapter` qualifies the installed named-route integration on an ephemeral

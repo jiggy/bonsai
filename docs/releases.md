@@ -11,6 +11,14 @@ New official releases also carry the advisory `bonsai-checkpoint.json` asset
 from the root check on the same source commit, CI run, and run attempt as the
 tested archive. Release notes record the attempt and checkpoint SHA-256.
 
+Publication and record-only recovery check the checkpoint against the full
+report's verdict status, contract surface, raw retained tokens, allowance
+ceiling, and required reduction. They also compare the allowance unit and
+weighted totals when recorded and the retained measurement's schema, model,
+and totals. To qualify this comparison in a disposable repository, keep the
+full report and checkpoint status intact while changing or removing each of
+the other recorded fields individually. Each mismatch must block both paths.
+
 ## Set up the publisher once
 
 1. In [GitHub Actions settings](https://github.com/jiggy/bonsai/settings/actions),

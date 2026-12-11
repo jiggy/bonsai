@@ -234,23 +234,33 @@ jobs:
             jq -er --arg sha "$SOURCE_SHA" 'select(.sha == $sha) | .tree.sha | select(test("^[0-9a-f]{40}$"))')
           report_digest=$(sha256sum "$report" | cut -d ' ' -f1)
           jq -se --slurpfile report "$report" --arg sha "$SOURCE_SHA" --arg tree "$tree" --arg digest "$report_digest" '
+            def verdict($decision; $measurement):
+              {
+                actual: ($decision | with_entries(select(.key | IN(
+                  "status", "surface", "retained", "ceiling", "requiredReduction", "allowanceUnit", "retainedCost"
+                )))),
+                measurement: ($measurement | del(.files))
+              };
             {revision: $sha, path: "bonsai.json"} as $policy |
+            $report[0] as $saved |
             length == 1 and ($report | length) == 1 and
-            ($report[0] | .revision == $sha and .sourceTree == $tree and .policyReference == $policy and
+            ($saved | .revision == $sha and .sourceTree == $tree and .policyReference == $policy and
               (.observedAt | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$"))) and
             (.[0] |
               .schema == "bonsai-history-v2" and .authority == "advisory" and
               (.checkpoints | length) == 1 and (.checkpoints[0] |
                 .revision == $sha and .sourceTree == $tree and .policyReference == $policy and
-                .observedAt == $report[0].observedAt and .reportDigest == $digest and
+                .observedAt == $saved.observedAt and .reportDigest == $digest and
                 (.inventory.policy | test("^[0-9a-f]{64}$")) and
-                .inventory.policy == $report[0].snapshot.retainedInventory.policy and
+                .inventory.policy == $saved.snapshot.retainedInventory.policy and
                 (.fingerprint | test("^[0-9a-f]{64}$")) and
-                .fingerprint == $report[0].snapshot.fingerprint and
+                .fingerprint == $saved.snapshot.fingerprint and
                 .analysisComplete == true and .evidence.complete == true and
                 .evidence.passed == .evidence.required and
-                (.actual.status == "pass" or .actual.status == "reject") and
-                .actual.status == $report[0].decision.status))
+                (.actual | (.status | IN("pass", "reject")) and
+                  all(.surface, .retained, .ceiling, .requiredReduction; type == "number")) and
+                (.measurement | (.schema | type == "string") and (.model | type == "string")) and
+                verdict(.actual; .measurement) == verdict($saved.decision; $saved.decision.retainedMeasurement)))
           ' "$checkpoint" >/dev/null
           digest=$(sha256sum "$checkpoint" | cut -d ' ' -f1)
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
