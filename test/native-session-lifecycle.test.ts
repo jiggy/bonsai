@@ -1,45 +1,34 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createRequire } from 'node:module'
 import { collectRustSource, CollectorError } from '../src/collector.ts'
 import { openNativeSession } from '../src/native-session.ts'
+import { createProject } from './project.ts'
 
 const repository = resolve('.')
 const sessionModule = pathToFileURL(resolve('src/native-session.ts')).href
 const ownerEntry = fileURLToPath(new URL('./native-session-owner.ts', import.meta.url))
 
 function fixture() {
-  const root = mkdtempSync(join(tmpdir(), 'bonsai-session-lifecycle-'))
-  const files = ['handler.ts', 'bindings.ts', 'sample.feature', 'bonsai.json']
-  writeFileSync(join(root, 'handler.ts'), 'export function sample() { return { status: "ok" } }\n')
-  writeFileSync(
-    join(root, 'bindings.ts'),
-    "import { sample } from './handler.ts'\nexport const actions = { sample: sample }\n",
+  return createProject(
+    {
+      'handler.ts': 'export function sample() { return { status: "ok" } }\n',
+      'bindings.ts':
+        "import { sample } from './handler.ts'\nexport const actions = { sample: sample }\n",
+      'sample.feature':
+        'Feature: Sample\nScenario: Run\n When I invoke "sample" with {}\n Then response "status" equals "ok"\n',
+    },
+    {},
+    'bonsai-session-lifecycle-',
   )
-  writeFileSync(
-    join(root, 'sample.feature'),
-    'Feature: Sample\nScenario: Run\n When I invoke "sample" with {}\n Then response "status" equals "ok"\n',
-  )
-  writeFileSync(
-    join(root, 'bonsai.json'),
-    JSON.stringify({
-      maintained: files,
-      bindings: 'bindings.ts',
-      policy: {
-        bootstrap: 10000,
-        bootstrapSurface: 1,
-        perDoubling: 0,
-        hardLimit: 10000,
-        maxFeedbackMs: 15000,
-      },
-    }),
-  )
-  return { root, files, dispose: () => rmSync(root, { recursive: true, force: true }) }
+}
+
+function collect(project: ReturnType<typeof fixture>, timeout = 5000, signal?: AbortSignal) {
+  return collectRustSource(project.root, project.files, 'bindings.ts', signal, timeout)
 }
 
 function run(script: string, environment: NodeJS.ProcessEnv = {}, args: string[] = []) {
@@ -99,6 +88,23 @@ function running(pid: number) {
   return true
 }
 
+function hangingCompiler(root: string) {
+  const marker = join(root, 'native-pid')
+  const binary = join(root, 'hanging-native.mjs')
+  writeFileSync(
+    binary,
+    `#!${process.execPath}\nimport { writeFileSync, renameSync } from 'node:fs'\nconst marker = ${JSON.stringify(marker)}\nwriteFileSync(marker + '.pending', String(process.pid))\nrenameSync(marker + '.pending', marker)\nsetInterval(() => {}, 1000)\n`,
+    { mode: 0o755 },
+  )
+  return { binary, marker }
+}
+
+function observedCompilerPid(marker: string) {
+  const pid = Number(readFileSync(marker, 'utf8'))
+  assert.ok(Number.isSafeInteger(pid) && pid > 0, 'Compiler marker must contain a complete PID')
+  return pid
+}
+
 function preload(root: string, body: string) {
   const file = join(root, 'preload.mjs')
   writeFileSync(
@@ -118,14 +124,15 @@ if (process.argv[1]?.endsWith('tsrs-worker.ts') && process.argv[2] === '--sessio
   return `--preload ${pathToFileURL(file).href}`
 }
 
-async function scoped(options: string, body: (session: string) => Promise<void>) {
+async function scoped(options: string, body: (session: string) => Promise<void>, binary?: string) {
   const previous = {
     session: process.env.BONSAI_NATIVE_SESSION,
     binary: process.env.BONSAI_NATIVE_BINARY,
     options: process.env.BUN_OPTIONS,
   }
   delete process.env.BONSAI_NATIVE_SESSION
-  delete process.env.BONSAI_NATIVE_BINARY
+  if (binary === undefined) delete process.env.BONSAI_NATIVE_BINARY
+  else process.env.BONSAI_NATIVE_BINARY = binary
   process.env.BUN_OPTIONS = options
   let session: Awaited<ReturnType<typeof openNativeSession>> | undefined
   try {
@@ -156,13 +163,7 @@ test('shared native diagnostics are bounded per request instead of over the work
   try {
     await scoped(preload(project.root, "process.stderr.write('x'.repeat(10 * 1024))"), async () => {
       for (let index = 0; index < 8; index++) {
-        const result = await collectRustSource(
-          project.root,
-          project.files,
-          'bindings.ts',
-          undefined,
-          5000,
-        )
+        const result = await collect(project)
         assert.deepEqual(result.source.problems, [])
         assert.equal(result.analysis.status, 'complete')
       }
@@ -195,13 +196,7 @@ if (process.argv[1]?.endsWith('tsrs-worker.ts') && process.argv[2] === '--sessio
     )
     await scoped(`--preload ${pathToFileURL(file).href}`, async (session) => {
       let firstCompleted = false
-      const first = collectRustSource(
-        project.root,
-        project.files,
-        'bindings.ts',
-        undefined,
-        10000,
-      ).then((result) => {
+      const first = collect(project, 10000).then((result) => {
         firstCompleted = true
         return result
       })
@@ -240,13 +235,7 @@ if (process.argv[1]?.endsWith('tsrs-worker.ts') && process.argv[2] === '--sessio
         cli?.child.kill('SIGKILL')
         await cli?.completion
       }
-      const next = await collectRustSource(
-        project.root,
-        project.files,
-        'bindings.ts',
-        undefined,
-        5000,
-      )
+      const next = await collect(project)
       assert.deepEqual(next.source.problems, [])
       assert.equal(readFileSync(pids, 'utf8').trim().split('\n').length, 1)
     })
@@ -271,28 +260,16 @@ test('malformed shared response identities and DTOs retire the worker before ano
       )
       await scoped(options, async () => {
         await assert.rejects(
-          collectRustSource(project.root, project.files, 'bindings.ts', undefined, 5000),
+          collect(project),
           (error: unknown) => error instanceof CollectorError && error.code === 'RUST_COLLECTOR',
         )
         const first = Number(readFileSync(join(project.root, 'worker-pids'), 'utf8').trim())
         await until(() => !running(first), 'Rejected worker must stop')
-        const repaired = await collectRustSource(
-          project.root,
-          project.files,
-          'bindings.ts',
-          undefined,
-          5000,
-        )
+        const repaired = await collect(project)
         assert.deepEqual(repaired.source.problems, [])
         // The first healthy caller may use the busy fallback while close events
         // settle. A later caller must obtain a new reusable worker, not old data.
-        const reused = await collectRustSource(
-          project.root,
-          project.files,
-          'bindings.ts',
-          undefined,
-          5000,
-        )
+        const reused = await collect(project)
         assert.deepEqual(reused.source.problems, [])
         const pids = readFileSync(join(project.root, 'worker-pids'), 'utf8').trim().split('\n')
         assert.equal(pids.length, 2)
@@ -350,60 +327,26 @@ test('aborting a shared request reaps its compiler and lexical worker', {
   timeout: 15000,
 }, async () => {
   const project = fixture()
-  const previous = {
-    binary: process.env.BONSAI_NATIVE_BINARY,
-    session: process.env.BONSAI_NATIVE_SESSION,
-    options: process.env.BUN_OPTIONS,
-  }
-  let close: (() => Promise<void>) | undefined
   try {
-    const nativePid = join(project.root, 'native-pid')
-    const binary = join(project.root, 'hanging-native.mjs')
-    writeFileSync(
+    const { binary, marker: nativePid } = hangingCompiler(project.root)
+    await scoped(
+      preload(project.root, ''),
+      async () => {
+        const controller = new AbortController()
+        const request = collect(project, 5000, controller.signal)
+        await until(() => existsSync(nativePid), 'Compiler must start before cancellation')
+        const compiler = observedCompilerPid(nativePid)
+        const worker = Number(readFileSync(join(project.root, 'worker-pids'), 'utf8').trim())
+        controller.abort()
+        const result = await request
+        assert.equal(result.interrupted, true)
+        assert.equal(result.analysis.status, 'unsupported')
+        await until(() => !alive(compiler), 'Compiler child must be reaped')
+        await until(() => !running(worker), 'Cancelled lexical worker must stop')
+      },
       binary,
-      `#!${process.execPath}\nimport { writeFileSync, renameSync } from 'node:fs'\nconst marker = ${JSON.stringify(nativePid)}\nwriteFileSync(marker + '.pending', String(process.pid))\nrenameSync(marker + '.pending', marker)\nsetInterval(() => {}, 1000)\n`,
-      { mode: 0o755 },
     )
-    delete process.env.BONSAI_NATIVE_SESSION
-    process.env.BONSAI_NATIVE_BINARY = binary
-    process.env.BUN_OPTIONS = preload(project.root, '')
-    const session = await openNativeSession()
-    close = session.close
-    process.env.BONSAI_NATIVE_SESSION = session.value
-    const controller = new AbortController()
-    const request = collectRustSource(
-      project.root,
-      project.files,
-      'bindings.ts',
-      controller.signal,
-      5000,
-    )
-    await until(() => existsSync(nativePid), 'Compiler must start before cancellation')
-    const compiler = Number(readFileSync(nativePid, 'utf8'))
-    assert.ok(
-      Number.isSafeInteger(compiler) && compiler > 0,
-      'Compiler marker must contain a complete PID',
-    )
-    const worker = Number(readFileSync(join(project.root, 'worker-pids'), 'utf8').trim())
-    controller.abort()
-    const result = await request
-    assert.equal(result.interrupted, true)
-    assert.equal(result.analysis.status, 'unsupported')
-    await until(() => !alive(compiler), 'Compiler child must be reaped')
-    await until(() => !running(worker), 'Cancelled lexical worker must stop')
-    await session.close()
-    close = undefined
-    assert.equal(existsSync(dirname(JSON.parse(session.value).path)), false)
   } finally {
-    await close?.()
-    for (const [key, value] of [
-      ['BONSAI_NATIVE_BINARY', previous.binary],
-      ['BONSAI_NATIVE_SESSION', previous.session],
-      ['BUN_OPTIONS', previous.options],
-    ] as const) {
-      if (value === undefined) delete process.env[key]
-      else process.env[key] = value
-    }
     project.dispose()
   }
 })
@@ -415,13 +358,7 @@ test('hard owner death reaps the active compiler even when stdin EOF is withheld
   let owner: ReturnType<typeof run> | undefined
   try {
     const descriptor = join(project.root, 'descriptor')
-    const nativePid = join(project.root, 'native-pid')
-    const binary = join(project.root, 'hanging-native.mjs')
-    writeFileSync(
-      binary,
-      `#!${process.execPath}\nimport { writeFileSync, renameSync } from 'node:fs'\nconst marker = ${JSON.stringify(nativePid)}\nwriteFileSync(marker + '.pending', String(process.pid))\nrenameSync(marker + '.pending', marker)\nsetInterval(() => {}, 1000)\n`,
-      { mode: 0o755 },
-    )
+    const { binary, marker: nativePid } = hangingCompiler(project.root)
     const options = preload(project.root, '')
     const script = join(project.root, 'preload.mjs')
     writeFileSync(
@@ -435,38 +372,27 @@ if (process.argv[1]?.endsWith('tsrs-worker.ts') && process.argv[2] === '--sessio
 }
 `,
     )
-    owner = capture(
-      spawn(
-        process.execPath,
-        [ownerEntry, project.root, JSON.stringify(project.files), descriptor],
-        {
-          cwd: repository,
-          env: {
-            ...process.env,
-            BONSAI_NATIVE_SESSION: undefined,
-            BONSAI_NATIVE_BINARY: binary,
-            BUN_OPTIONS: options,
-          },
-          stdio: ['ignore', 'pipe', 'pipe'],
-        },
-      ),
+    owner = run(
+      ownerEntry,
+      {
+        BONSAI_NATIVE_SESSION: undefined,
+        BONSAI_NATIVE_BINARY: binary,
+        BUN_OPTIONS: options,
+      },
+      [project.root, JSON.stringify(project.files), descriptor],
     )
     await until(() => existsSync(nativePid), 'Compiler must be active before owner death')
     assert.equal(existsSync(join(project.root, 'eof-withheld')), true)
-    const compiler = Number(readFileSync(nativePid, 'utf8'))
-    assert.ok(
-      Number.isSafeInteger(compiler) && compiler > 0,
-      'Compiler marker must contain a complete PID',
-    )
+    const compiler = observedCompilerPid(nativePid)
     const worker = Number(readFileSync(join(project.root, 'worker-pids'), 'utf8').trim())
     const path = JSON.parse(readFileSync(descriptor, 'utf8')).path
     owner.child.kill('SIGKILL')
     await owner.completion
     await until(() => !alive(compiler), 'Orphaned worker must reap the compiler')
-    await until(() => !running(worker), 'Orphaned worker must exit after stdin EOF')
+    await until(() => !running(worker), 'Orphaned worker must exit after owner death')
     await until(
       () => !existsSync(dirname(path)),
-      'Warm session directory must be removed after EOF',
+      'Warm session directory must be removed after owner death',
     )
   } finally {
     owner?.child.kill('SIGKILL')
@@ -479,12 +405,6 @@ test('shared requests await compiler shutdown and can abort after the SDK clears
   timeout: 15000,
 }, async () => {
   const project = fixture()
-  const previous = {
-    binary: process.env.BONSAI_NATIVE_BINARY,
-    session: process.env.BONSAI_NATIVE_SESSION,
-    options: process.env.BUN_OPTIONS,
-  }
-  let close: (() => Promise<void>) | undefined
   try {
     const require = createRequire(import.meta.url)
     const manifest = require.resolve('tsrs/package.json')
@@ -514,60 +434,38 @@ child.once('close', code => {
 `,
       { mode: 0o755 },
     )
-    delete process.env.BONSAI_NATIVE_SESSION
-    process.env.BONSAI_NATIVE_BINARY = proxy
-    process.env.BUN_OPTIONS = preload(project.root, '')
-    const session = await openNativeSession()
-    close = session.close
-    process.env.BONSAI_NATIVE_SESSION = session.value
+    await scoped(
+      preload(project.root, ''),
+      async () => {
+        const first = await collect(project, 7000)
+        assert.deepEqual(first.source.problems, [])
+        const firstProxy = Number(readFileSync(current, 'utf8'))
+        assert.equal(readFileSync(exited, 'utf8'), String(firstProxy))
+        assert.equal(alive(firstProxy), false, 'A successful request must reap its compiler proxy')
 
-    const first = await collectRustSource(
-      project.root,
-      project.files,
-      'bindings.ts',
-      undefined,
-      7000,
+        rmSync(pending)
+        rmSync(exited)
+        const controller = new AbortController()
+        const next = collect(project, 7000, controller.signal)
+        await until(
+          () => existsSync(pending),
+          'The real compiler must close before aborting its proxy',
+        )
+        const secondProxy = Number(readFileSync(pending, 'utf8'))
+        assert.notEqual(secondProxy, firstProxy)
+        assert.equal(alive(secondProxy), true)
+        const workers = readFileSync(join(project.root, 'worker-pids'), 'utf8').trim().split('\n')
+        assert.equal(workers.length, 1, 'Both compiler runs must use the same lexical worker')
+        controller.abort()
+        const interrupted = await next
+        assert.equal(interrupted.interrupted, true)
+        await until(() => !alive(secondProxy), 'Abort must reap a proxy after SDK process clearing')
+        await until(() => !running(Number(workers[0])), 'Abort must stop the lexical worker')
+        assert.equal(existsSync(exited), false, 'Abort must interrupt the delayed proxy exit')
+      },
+      proxy,
     )
-    assert.deepEqual(first.source.problems, [])
-    const firstProxy = Number(readFileSync(current, 'utf8'))
-    assert.equal(readFileSync(exited, 'utf8'), String(firstProxy))
-    assert.equal(alive(firstProxy), false, 'A successful request must reap its compiler proxy')
-
-    rmSync(pending)
-    rmSync(exited)
-    const controller = new AbortController()
-    const next = collectRustSource(
-      project.root,
-      project.files,
-      'bindings.ts',
-      controller.signal,
-      7000,
-    )
-    await until(() => existsSync(pending), 'The real compiler must close before aborting its proxy')
-    const secondProxy = Number(readFileSync(pending, 'utf8'))
-    assert.notEqual(secondProxy, firstProxy)
-    assert.equal(alive(secondProxy), true)
-    const workers = readFileSync(join(project.root, 'worker-pids'), 'utf8').trim().split('\n')
-    assert.equal(workers.length, 1, 'Both compiler runs must use the same lexical worker')
-    controller.abort()
-    const interrupted = await next
-    assert.equal(interrupted.interrupted, true)
-    await until(() => !alive(secondProxy), 'Abort must reap a proxy after SDK process clearing')
-    await until(() => !running(Number(workers[0])), 'Abort must stop the lexical worker')
-    assert.equal(existsSync(exited), false, 'Abort must interrupt the delayed proxy exit')
   } finally {
-    try {
-      await close?.()
-    } finally {
-      for (const [key, value] of [
-        ['BONSAI_NATIVE_BINARY', previous.binary],
-        ['BONSAI_NATIVE_SESSION', previous.session],
-        ['BUN_OPTIONS', previous.options],
-      ] as const) {
-        if (value === undefined) delete process.env[key]
-        else process.env[key] = value
-      }
-      project.dispose()
-    }
+    project.dispose()
   }
 })
