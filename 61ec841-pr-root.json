@@ -1,0 +1,69 @@
+{
+  "head": "61ec841ede0cecb4cf6604f159651b74f0332821",
+  "revision": "92294c735ca4458b2a0dc392ba5e45b577af46e3",
+  "tree": "451edb0c5ba8a605e8cfa63b06b8d436a150f7e6",
+  "reportDigest": "fa061e8823e0d3adf19951cf7e681e3aad8d401dfcc31cd42c0d5fa9be028e7f",
+  "run": 48850882151,
+  "attempt": 1,
+  "artifact": 16557646681,
+  "artifactSha256": "34f44d21ee33ee32355a606c7389c09555d91dc40457fec72d2e772c0184252e",
+  "retained": 718871,
+  "weightedUnits": 697525,
+  "ceiling": 703000,
+  "headroom": 5475,
+  "status": "pass",
+  "violations": [],
+  "requiredReduction": 0,
+  "surface": 91,
+  "passing": 337,
+  "required": 337,
+  "complete": true,
+  "unrooted": 0,
+  "feedback": {
+    "elapsedMs": 19389.783250999997,
+    "limitMs": 20000
+  },
+  "approvalStatus": "proposal under separate review",
+  "policyFileRawChange": 166,
+  "eligibleFonts": [
+    {
+      "path": "src/report/assets/fonts/OpenRunde-Medium.woff2.base64.txt",
+      "rawTokens": 12965,
+      "role": "content",
+      "reason": "declared-passive-font",
+      "weight": 250,
+      "chargedThousandths": 3241250
+    },
+    {
+      "path": "src/report/assets/fonts/OpenRunde-Regular.woff2.base64.txt",
+      "rawTokens": 12187,
+      "role": "content",
+      "reason": "declared-passive-font",
+      "weight": 250,
+      "chargedThousandths": 3046750
+    },
+    {
+      "path": "src/report/assets/fonts/OpenRunde-Semibold.woff2.base64.txt",
+      "rawTokens": 12887,
+      "role": "content",
+      "reason": "declared-passive-font",
+      "weight": 250,
+      "chargedThousandths": 3221750
+    }
+  ],
+  "verifiedCopies": [
+    {
+      "path": "skills/bonsai/reference/verification.md",
+      "rawTokens": 1880,
+      "role": "content",
+      "reason": "declared-passive-content",
+      "weight": 250,
+      "chargedThousandths": 0,
+      "canonical": {
+        "path": "docs/verification.md",
+        "digest": "1ec6b28a344bec03e46b99d6e9e41800ca57b06e28447df9a5e85b9409f13f60"
+      }
+    }
+  ],
+  "instructionFileCount": 14
+}

@@ -1,0 +1,42 @@
+{
+  "f6ee960": {
+    "run": 48850183269,
+    "attempt": 1,
+    "artifact": 16559130154,
+    "artifactSha256": "ccadf4059ff2bdef5ece9bf192d5699858a8c20506e8b7ed3a8da679400307b3",
+    "reportSha256": "33d342f31801753b726cf9a417e4e873ed5e24c14e0c8c3af68f380f00835dc3",
+    "retained": 718705,
+    "ceiling": 24371,
+    "status": "incomplete",
+    "violations": [
+      "Evidence collection interrupted: Error: Verification feedback deadline expired",
+      "Required evidence is missing, incomplete, or belongs to another candidate",
+      "Retained size exceeds ceiling by 694334 tokens"
+    ],
+    "feedback": {
+      "elapsedMs": 20031.290552,
+      "limitMs": 20000
+    },
+    "recordedChecks": 0
+  },
+  "61ec841": {
+    "run": 48850882171,
+    "attempt": 1,
+    "artifact": 16556624921,
+    "artifactSha256": "706003551c735890ab72c68da47dbb555be57996f156e482d5210c0932dfe753",
+    "reportSha256": "b854fe614d4cccaf53305633303eb97c7dbf4138cc8096bba7b6d7ad1765e183",
+    "retained": 718871,
+    "ceiling": 24371,
+    "status": "incomplete",
+    "violations": [
+      "Evidence collection interrupted: Error: Verification feedback deadline expired",
+      "Required evidence is missing, incomplete, or belongs to another candidate",
+      "Retained size exceeds ceiling by 694500 tokens"
+    ],
+    "feedback": {
+      "elapsedMs": 20050.896911,
+      "limitMs": 20000
+    },
+    "recordedChecks": 0
+  }
+}

@@ -57,3 +57,41 @@ agent-effectiveness evaluations deferred until implementation is complete.
 - [Recorded necessary maintenance](maintenance-reprice.json)
 - [Recorded authorized scope change](scope-transition-reprice.json)
 - [Earlier independent calibration review](retained-target-review.md)
+
+## Exact hosted candidate results
+
+The current-policy candidate at `f6ee960` completed all 337 observations in
+19.52 seconds with zero unrooted production. Its actual code-admission verdict
+rejected at 718,705 raw tokens against 24,371. The weighted candidate at
+`61ec841` differs only in the root policy file. It retained 166 more raw
+tokens from that file, charged 697,525 weighted units at a 703,000 ceiling,
+and passed all 337 observations in 19.39 seconds with zero unrooted
+production. The unchanged native archive check independently completed in
+19.27 seconds. The source paths, graph, ancestry, and obligations matched
+exactly across the two policy candidates. Three validated fonts and one
+exact Markdown copy qualified for the proposed roles.
+
+The exact proposed policy leaves 5,475 units of headroom after including
+its own maintained configuration cost. Adding the two archived cost
+increments as a fixed-surface stress gives 702,236 units and 764 units of
+headroom. The selected checkout and archive establish a pass under this
+draft policy. They do not activate it or show that the margin remains
+appropriate across future scopes and implementations.
+
+Independent review favored this narrower target over the earlier report-only
+proposal. The strongest limitation is the evidence behind the margin.
+One publisher repair and one historical authorized PR offer concrete
+costs but do not establish recurring demand or tell which smaller changes
+deserve capacity. Keep observing the trend and retain separate policy
+authorization.
+
+The independent x64 development Action measurement used the pinned raw
+base policy in both runs and missed the unchanged feedback deadline.
+Both invocations correctly recorded incomplete evidence. Ordinary
+consumer Action checks and the complete checkout and archive jobs have
+different verification responsibilities. Preserve every result.
+
+- [Current raw-policy candidate](f6ee960-pr-root.json)
+- [Proposed weighted candidate](61ec841-pr-root.json)
+- [Exact proposal configuration](root-weighted-policy-candidate.json)
+- [Observed pinned-base development Action results](compact-root-action-measurements.json)

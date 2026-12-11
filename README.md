@@ -265,3 +265,12 @@ The [weighted-policy review](root-weighted-policy-proposal.md) compares its
 source measurement with two exact variants restoring prior retained material.
 It proposes a target for separate review. The original measurements and raw
 verdict remain authoritative.
+
+### Exact hosted policy candidates
+
+The [current raw-policy result](f6ee960-pr-root.json) rejects at 718,705
+tokens with complete evidence. The [weighted-policy draft result](61ec841-pr-root.json)
+passes at 697,525 of 703,000 units. The measured trees differ only in the
+root configuration. Both complete checkout and archive jobs passed.
+[See the separate policy proposal](root-weighted-policy-proposal.md#exact-hosted-candidate-results)
+and [the incomplete pinned-base x64 measurements](compact-root-action-measurements.json).
