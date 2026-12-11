@@ -9,6 +9,8 @@ import {
 import type { ContractCase, Contracts, Snapshot, Verification } from './model.ts'
 import { pairKey } from './surface.ts'
 
+export { objectiveHistory } from './product-review.ts'
+
 const states = ['experimental', 'established', 'retiring', 'retired'] as const
 type CommitmentState = (typeof states)[number]
 
@@ -273,20 +275,6 @@ export function assessIntent(
 
 export function authorizedChecks(intent: IntentAssessment) {
   return new Set(intent.cases.flatMap((entry) => (entry.authorized ? entry.checks : [])))
-}
-
-export function objectiveHistory(intent: IntentConfig | undefined, id: string) {
-  if (!intent?.objectives || !Object.hasOwn(intent.objectives, id)) return
-  const { outcome, metric } = intent.objectives[id]!
-  const experiments = Object.keys(intent.commitments)
-    .sort()
-    .flatMap((commitment) => {
-      const { objective, title, state, bet } = intent.commitments[commitment]!
-      if (objective !== id || !bet || (state !== 'established' && state !== 'retired')) return []
-      const { hypothesis, review, evidence, guardrail } = bet
-      return [{ id: commitment, title, state, hypothesis, review, evidence, guardrail }]
-    })
-  return { objective: { id, outcome, metric }, experiments }
 }
 
 export function withdrawalImpact(config: IntentConfig, snapshot: Snapshot, id: string) {

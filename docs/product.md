@@ -75,8 +75,8 @@ to the reported cause. Then check the candidate again.
 
 Purpose and user needs provide continuity across product revisions. Evidence
 accumulates as teams learn which outcomes matter and under which conditions.
-Maintainers act on that evidence by revising commitments deliberately. Each
-commitment can outlive several implementations.
+Maintainers use that evidence to decide which behavior to keep, revise, or
+withdraw. Each commitment can outlive several implementations.
 
 - **Behavioral evidence** shows whether the candidate fulfills its executable
   promises. Bonsai uses fresh verification, ancestry, and retained size for merge admission.
@@ -90,9 +90,9 @@ Collect live evidence in the systems that run the application and link it from
 the decision record. Established obligations still justify retention while
 people rely on them. [Release and review a product experiment](agent-workflow.md#release-and-review-a-product-experiment)
 
-The human report groups open decisions by commitment, including retirement
-while users are still owed behavior. A maintainer can see the experiment and
-retirement decisions alongside a passing check. [See which commitments need review](../features/product-review.feature)
+Product review groups open decisions by commitment, including retirement while
+users are still owed behavior. It shows the recorded sources and limitations
+alongside the actual check verdict. [See which commitments need review](../features/product-review.feature)
 
 An experiment can improve the intended outcome and breach its operating
 limit. Product review prompts the maintainer to review the guardrail while
@@ -100,13 +100,19 @@ keeping the supporting product evidence visible. [Review an operational breach](
 
 An optional objective puts experiments aimed at the same outcome in one place.
 Reviewers can see the shared metric definition and the separate decisions that
-each experiment's findings call for. [Configure a shared objective](adoption.md#review-experiments-and-retire-commitments)
+each experiment's findings call for. Ungrouped commitments also show their
+recorded product and operational findings. Direct upstream records show the
+commitment's lifecycle state, evidence, and operating findings. Use the linked
+decision record to determine what the dependency needs and whether it is ready.
+[Configure a shared objective](adoption.md#review-experiments-and-retire-commitments)
 
 Before proposing another trial, a maintainer can look up an objective's past
 experiments and recover their product and operational findings, limitations,
-and linked decision records.
+and linked decision records. The same lookup shows current records for linked
+experimental and retiring commitments alongside the past experiments.
 A retired inconclusive trial still records what the team could establish,
-even after the variant's code and contracts have been removed.
+even after the variant's code and contracts have been removed. Keep distinct
+trial records in the project's existing decision log when revising a bet.
 [Find what earlier trials taught after pruning a variant](../features/product-review.feature)
 
 ```mermaid

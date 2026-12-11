@@ -42,7 +42,8 @@
     "jobs": {
       "review-change": "Decide which promises a proposed change must preserve",
       "deliver-behavior": "Deliver agreed behavior within the reviewed allowance",
-      "investigate-check": "Find and repair the cause of a blocked check"
+      "investigate-check": "Find and repair the cause of a blocked check",
+      "learn-what-to-keep": "Decide whether trial findings justify keeping, revising, or withdrawing behavior"
     },
     "commitments": {
       "reviewed-admission": {
@@ -67,12 +68,12 @@
       },
       "product-review": {
         "title": "See which commitments need a decision in a check report",
-        "jobs": ["review-change"],
+        "jobs": ["review-change", "learn-what-to-keep"],
         "state": "established"
       },
       "intent-navigation": {
         "title": "Try tracing review decisions to product commitments",
-        "jobs": ["review-change"],
+        "jobs": ["review-change", "learn-what-to-keep"],
         "state": "experimental",
         "bet": {
           "hypothesis": "Intent links help maintainers find consequential obligations during ordinary Git review",

@@ -12,16 +12,15 @@ checkpoint replay. Label observed verdicts independently of projected fit.
 Keep the calibration checkpoints with the performance record, and identify
 archive-derived classifications separately from measurements recorded at check time.
 
-Document grouped human Product review entries, optional shared objectives, UTC dates, and retirement guidance against the effective policy, with advisory review distinct from gate acceptance.
-Document recorded operational guardrail findings alongside product evidence and the release owner's decision.
-Document objective history lookup from effective intent, including stored guardrails, and how linked trial records keep findings discoverable after pruning an experiment.
+Document human Product review entries, optional shared objectives, UTC dates, and retirement guidance against the effective policy. Show recorded product findings, limits, and operational guardrails with or without grouping. Document declared upstream facts without inferring readiness and keep advisory review distinct from gate acceptance.
+Document objective lookup of terminal history and current experimental or retiring commitments from effective intent. Keep individual trials in their linked decision records so findings remain discoverable after pruning or revising an experiment.
 Document direct declared dependents separately from shared ancestry in the withdrawal preview. Show the recorded migration plan beside the obligation.
 Document optional rollout flag references and shared declarations as review inputs for the existing release workflow.
 
 `maintainers.md` owns checkout verification, source builds, contribution terms, and the verified release archive workflow. Keep ordinary npm setup in the README and source-preview instructions in the maintainer guide.
 
 `product.md` owns Bonsai's purpose, audience, use cases, links to executable contracts, and the maintainer comparison's measure, decision rule, and evidence. Distinguish the agent rehearsal from the maintainer comparison.
-`agent-workflow.md` owns the consuming agent's request entry, recurring experience-design handoff, delivery, experiment decisions, and gate operation. Distinguish requirements from working methods. Keep specialist selection with the consuming project and use linked references for tool mechanics.
+`agent-workflow.md` owns the consuming agent's request entry, recurring experience-design handoff, delivery, trial decisions, exceptional-cost choices, and gate operation. Distinguish requirements from working methods. Use local guidance first, keep specialist selection with the consuming project, and use linked references for tool mechanics.
 `adoption.md` owns first-time project setup, intent review and enforcement, the lifecycle walkthrough, withdrawal preview, protected transitions, and rejection/recovery checks.
 The agent workflow, adoption guide, and other selected public references are canonical inputs to the installed Bonsai skill. Update them before synchronizing references.
 
