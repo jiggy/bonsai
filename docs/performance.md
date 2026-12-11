@@ -37,8 +37,9 @@ bytes without executing historical handlers. The third carries the classified
 inventory recorded by the check itself.
 
 Copied router license and pricing records account for 7,714 of the added
-8,304 tokens between the first two checkpoints. Save later
-checkpoints with their [measurement and policy identities](usage.md#save-checkpoints-and-compare-a-policy).
+8,304 tokens between the first two checkpoints. The operator guide records
+how to compare later checkpoints, the draft weighted replay, and the
+evidence needed for a root transition review. [Retained history](retained-history.md)
 
 `native:bench` protocol 3 records repeated fresh native checks, their individual
 samples, fact consistency, and verification completion. It does not compare the

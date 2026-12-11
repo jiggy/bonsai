@@ -20,8 +20,15 @@ content. Require passive bytes and protect known executable, verification, and
 code-owned files. Keep undeclared material at full weight. Fingerprint Markdown
 role facts with the bytes for `weighted-v2`. Archive projections use captured
 eligibility, and a v1 aggregate alone cannot establish it.
-`history.ts` extracts observed checkpoints and reuses the cost calculation
-for compatible budget projections without executing historical inputs.
+`history.ts` preserves v1 checkpoints and extracts v2 checkpoints with
+versioned retained measurement, verification and authorization identities.
+Keep observed verdicts, including archive-derived classifications, separate
+from advisory budget fit. Full-config replay matches the saved non-budget
+configuration. Budget-only replay prices each record's own surface, scope,
+inventory and role evidence. Keep metric, scope, classification, policy and
+verification changes visible. Only carry immutable Git provenance when known.
+Change the history measurement identity when lexical accounting changes.
+Compact history cannot supply admission evidence.
 
 The configured TypeScript registry may be outside the maintained paths. Keep it
 in analysis and every fingerprint. Only a declarative registry earns zero file

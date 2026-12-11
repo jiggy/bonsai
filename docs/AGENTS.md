@@ -9,8 +9,12 @@ GitHub Action adoption (`github-action.md`), design baseline, BDD workflow (`bdd
 `usage.md` owns command behavior, configuration, contract and binding examples, and adapter limits. Its optional structural-policy section defines `control-depth-v1` counting and limit semantics. Keep configured enforcement distinct from additive source diagnostics and retained-token accounting.
 It also owns governed inventory boundaries, weighted cost policy, and saved
 checkpoint replay. Label observed verdicts independently of projected fit.
-Keep the calibration checkpoints with the performance record, and identify
-archive-derived classifications separately from measurements recorded at check time.
+`retained-history.md` owns the history operator procedure, the unactivated
+root non-growth review, and the draft weighted proposal. Keep saved
+checkpoints with the performance record. Identify archive-derived
+classification and distinguish same-tree accounting from retained reductions.
+Compact checkpoints are advisory. Root transition review uses full reports
+bound to the actual integration tree and protected policy.
 
 Document human Product review entries, optional shared objectives, UTC dates, and retirement guidance against the effective policy. Show recorded product findings, limits, and operational guardrails with or without grouping. Document declared upstream facts without inferring readiness and keep advisory review distinct from gate acceptance.
 Document objective lookup of terminal history and current experimental or retiring commitments from effective intent. Keep individual trials in their linked decision records so findings remain discoverable after pruning or revising an experiment.
