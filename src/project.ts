@@ -3,7 +3,7 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { createRequire } from 'node:module'
 import { isDeepStrictEqual } from 'node:util'
-import { inventory, fingerprint, withBinding, type MarkdownFingerprint } from './inventory.ts'
+import { inventory, fingerprint, withBinding, type RetainedFingerprint } from './inventory.ts'
 import { buildSnapshot } from './retention.ts'
 import { runEvidence, verificationPlan } from './evidence.ts'
 import { validatePolicy } from './policy.ts'
@@ -119,8 +119,8 @@ export async function snapshot(
       }
     }
     timer.start('fingerprint')
-    const markdown = new Map<string, MarkdownFingerprint>()
-    const hash = fingerprint(root, files, config, markdown)
+    const retainedFormats = new Map<string, RetainedFingerprint>()
+    const hash = fingerprint(root, files, config, retainedFormats)
     timer.start('identity')
     const python = config.bindings.endsWith('.py')
     const standaloneRust = config.bindings.endsWith('.rs')
@@ -214,7 +214,7 @@ export async function snapshot(
       execute && intent?.mode === 'enforce' ? authorizedChecks(intent) : undefined,
     )
     if (intent) result.intent = intent
-    result.retainedInventory = retainedInventory(source, config, markdown)
+    result.retainedInventory = retainedInventory(source, config, retainedFormats)
     result.identity = identity
     if (config.runners?.length) result.runners = config.runners
     if (execute) result.verification = verification
@@ -272,11 +272,11 @@ export async function snapshot(
       feedbackElapsed = performance.now() - started
       if (result.evidence) result.evidence.elapsedMs = feedbackElapsed
       timer.start('integrity')
-      const currentMarkdown = new Map<string, MarkdownFingerprint>()
+      const currentFormats = new Map<string, RetainedFingerprint>()
       const currentFiles = inventory(root, config.maintained, config.exclude)
       if (
-        fingerprint(root, currentFiles, config, currentMarkdown) !== hash ||
-        !isDeepStrictEqual(markdown, currentMarkdown)
+        fingerprint(root, currentFiles, config, currentFormats) !== hash ||
+        !isDeepStrictEqual(retainedFormats, currentFormats)
       ) {
         source.problems.push('Maintained files changed during verification')
       }
