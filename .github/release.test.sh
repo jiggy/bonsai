@@ -3,6 +3,25 @@ set -euo pipefail
 
 repository=$PWD
 release="$repository/.github/release.sh"
+publisher="$repository/.github/workflows/npm-publish.yml"
+
+# The pinned action puts even one ID-selected artifact in a named subdirectory by default.
+bun - "$publisher" <<'JS'
+import assert from 'node:assert/strict'
+
+const workflow = Bun.YAML.parse(await Bun.file(process.argv[2]).text())
+const downloads = Object.values(workflow.jobs).flatMap(({ steps }) =>
+  steps.filter((step) => step.uses?.startsWith('actions/download-artifact@'))
+)
+assert.ok(downloads.length, 'Expected publisher artifact downloads')
+for (const { name, with: inputs } of downloads) {
+  const label = name ?? inputs.path
+  assert.match(inputs['artifact-ids'], /^\$\{\{\s*(?:steps|needs)\.[\w-]+\.outputs\.[\w-]+\s*\}\}$/, label)
+  assert.equal(inputs.name, undefined, label)
+  assert.equal(inputs['merge-multiple'], true, `${label} must extract directly into its destination`)
+}
+JS
+
 fixture=$(mktemp -d)
 trap 'rm -rf "$fixture"' EXIT
 
@@ -59,7 +78,7 @@ awk '
   step && /^        run: \|$/ { script = 1; next }
   script && !/^          / { exit }
   script { print substr($0, 11) }
-' "$repository/.github/workflows/npm-publish.yml" > "$fixture/qualify.sh"
+' "$publisher" > "$fixture/qualify.sh"
 test -s "$fixture/qualify.sh"
 export RUNNER_TEMP="$fixture" GITHUB_OUTPUT="$fixture/outputs" GITHUB_EVENT_NAME=workflow_run
 export GITHUB_REPOSITORY=fixture/bonsai VERSION=0.0.0-alpha.2

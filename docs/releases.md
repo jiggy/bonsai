@@ -62,6 +62,10 @@ Both artifacts come from the same successful main push attempt. Before the
 publish job can request npm OIDC, qualification checks one `bonsai-history-v2`
 document with `authority: "advisory"` and exactly one checkpoint.
 
+Each publisher download selects one artifact by ID and extracts its files
+directly into the destination directory. Record-only recovery uses the same
+layout for the original publication inputs, archive, and checkpoint.
+
 | Checkpoint field | Expected value |
 | --- | --- |
 | `revision`, `sourceTree` | The pushed commit and that commit's Git tree SHA, matching the saved root report |
