@@ -111,24 +111,20 @@ Exact main runs also carry the source tree, immutable policy reference and UTC
 observation time in the archived report and its digest-bound checkpoint.
 [Retained history](retained-history.md)
 
-During stabilization, remediation of the root's size overage is deferred. The
-regressions require complete passing behavior and contract ancestry for every
-retained component; the size overage remains visible in the real gate verdict.
-They reconcile the exit code and overage with the effective allowance unit,
-whether the policy uses raw tokens or reviewed cost units.
+The checkout and archive regressions require every observation to pass, every
+retained component to have contract ancestry, and the root verdict to pass
+within the effective size and feedback limits. The saved report records the
+actual verdict, exit code, and allowance unit.
 Development comparisons and benchmarks live in `test/native/`, stay measured,
 and inherit ancestry through their actual contracted production subjects.
 
 `bun run bonsai check` inspects the committed root inventory and
 policy. Owned source, tests, contracts, documentation, and configuration remain
 measured; installed third-party CLI skills and the separate checkout example stay
-outside that scope. The root policy keeps its 20,000-token bootstrap, 30,000-token
-hard limit, and 20-second feedback ceiling. Fixed entry-point relationships now
-connect its CLI and both workers. The current inventory still exceeds the allowance,
-while all retained components have contract ancestry. Complete feature evidence
-still produces a genuine size rejection. During the approved window, maintainers
-use [manual non-growth review](retained-history.md#review-a-temporary-root-non-growth-condition)
-for integration while CI reports the actual verdict.
+outside that scope. The root uses one weighted allowance and a 20-second feedback
+limit. Fixed entry-point relationships connect its CLI and both workers. The
+first actual pass on integrated `main` ends the
+[manual non-growth window](retained-history.md#review-a-temporary-root-non-growth-condition).
 
 ## Publishing
 

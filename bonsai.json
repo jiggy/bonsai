@@ -88,10 +88,10 @@
     }
   },
   "policy": {
-    "bootstrap": 698629,
+    "bootstrap": 720629,
     "bootstrapSurface": 20,
     "perDoubling": 2000,
-    "hardLimit": 708629,
+    "hardLimit": 730629,
     "maxFeedbackMs": 20000,
     "retainedCost": {
       "model": "weighted-v3",

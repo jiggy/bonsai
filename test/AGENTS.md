@@ -37,9 +37,9 @@ Verify Bonsai’s acceptance, source facts and CLI behavior.
 - The [self-host regressions](self-host.test.ts) require actual checkout and archived CLI execution
   under full committed inventory and saved feedback policy. Match every observation ID, fingerprint
   and loader receipt, the CLI/evidence/native-worker entry edges and ancestry for every retained
-  component. If the root exceeds its ceiling, require a size-only rejection. Preserve the actual
-  retained unit, verdict and exit, and log feedback even when incomplete. `BONSAI_SELF_CHECK_REPORT`
-  saves checkout JSON before assertions. The archive links dependencies outside authored inventory.
+  component. Require both forms to pass under the reviewed allowance. Preserve the actual verdict,
+  exit and retained unit, and log feedback even when incomplete. `BONSAI_SELF_CHECK_REPORT` saves
+  checkout JSON before assertions. The archive links dependencies outside authored inventory.
 
 ## Work Guidance
 

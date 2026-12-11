@@ -14,8 +14,8 @@ their own work even when the measured inventory also exceeds the ceiling.
 
 The mature-release target is a fresh, complete root pass on the release revision
 and a full committed archive under the reviewed inventory, size, and feedback
-policy. Require every configured observation and no unrooted production. At
-that transition, update the stabilization regression to require actual acceptance.
+policy. Require every configured observation, no unrooted production, and
+actual acceptance in both root regressions.
 Verify the packed consumer separately as part of release qualification.
 
 Bonsai's configured core inventory covers checker, contracts, verification,

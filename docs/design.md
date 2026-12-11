@@ -133,11 +133,9 @@ The native root check measures the complete
 committed inventory and requires every observation under the saved feedback
 policy. Nested check/explain commands use the same sole native engine. A copied
 archive fixture checks the same full inventory under the saved feedback window.
-Both preserve the budget and must reject genuine retained-size violations. The retired prototype was deleted, without exclusions or a claim of
-Rust source ancestry support.
-
-The root's size overage is deferred during stabilization. Both regressions require
-ancestry for every retained component and allow only that budget violation.
+Both regressions require a complete passing verdict under the reviewed allowance
+and contract ancestry for every retained component. The retired prototype was
+deleted, without exclusions or a claim of Rust source ancestry support.
 Development comparison and benchmark tools live under `test/native/`: their
 actual references to already-contracted production establish test ancestry,
 without allowing tests to justify unrelated production code. Maintained test
