@@ -202,3 +202,12 @@ unrooted production. The raw decision rejected solely on size at 745,119 of
 weighted-v3 policy, the retained cost is 728,285, up 3,541 projected units.
 The [record](3a6471e-verification.json) and [draft comparison](3a6471e-reprice.json)
 preserve the observed and projected results independently.
+
+## Independent offline report reduction
+
+PR #76 preserves the report work on an independent topic against alpha.3. The
+exact checkout and complete archive checks passed. Its checkout passed 337
+observations in 17.41 seconds with zero unrooted production and rejected solely
+on size at 729,520 of 24,371 raw tokens. The maintained scope, policy, authorized
+surface, and 274-file inventory boundary are the same as the verified alpha.3
+baseline. The reduction is 12,183 raw tokens. [Verification record](9265f78-verification.json)
