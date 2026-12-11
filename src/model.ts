@@ -4,7 +4,12 @@ import type { RunnerRequirement, RunnerEvidence } from './runners.ts'
 import type { DomainStepDefinition } from './domain-steps.ts'
 import type { JigRouteFact, JigRouteReceipt } from './jig-evidence.ts'
 import type { IntentAssessment, IntentConfig } from './intent.ts'
-import type { RetainedCostPolicy, RetainedInventory } from './retained-cost.ts'
+import type {
+  RetainedCostPolicy,
+  RetainedInventory,
+  RetainedMeasurement,
+  WeightedRetainedCost,
+} from './retained-cost.ts'
 
 export type Reference = { file: string; line: number }
 export type Component = Reference & {
@@ -140,7 +145,8 @@ export type Decision = {
   status: 'pass' | 'reject' | 'incomplete'
   retained: number
   allowanceUnit?: 'cost-units'
-  retainedCost?: { model: 'weighted-v1'; units: number; derivedTokens: number }
+  retainedCost?: WeightedRetainedCost
+  retainedMeasurement?: RetainedMeasurement
   ceiling: number
   requiredReduction: number
   surface: number

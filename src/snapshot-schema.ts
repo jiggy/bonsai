@@ -6,7 +6,7 @@ import { validRunnerEvidence, validateRunnerRequirements } from './runners.ts'
 import { validDomainStepDefinitions } from './domain-steps.ts'
 import { validJigRouteFacts } from './jig-evidence.ts'
 import { validIntentAssessment } from './intent.ts'
-import { validRetainedInventory } from './retained-cost.ts'
+import { retainedInventoryMatchesSource, validRetainedInventory } from './retained-cost.ts'
 
 export const SNAPSHOT_SCHEMA = 'bonsai-snapshot-v1'
 export type SerializedSnapshot = Snapshot & {
@@ -66,7 +66,7 @@ function contracts(value: unknown): boolean {
   )
 }
 
-function source(value: unknown): boolean {
+function source(value: unknown): value is Snapshot['source'] {
   return (
     object(value) &&
     strings(value.problems) &&
@@ -153,7 +153,10 @@ export function validSnapshot(value: unknown): value is SerializedSnapshot {
     !contracts(value.contracts) ||
     (value.intent !== undefined && !validIntentAssessment(value.intent)) ||
     !source(value.source) ||
-    (value.retainedInventory !== undefined && !validRetainedInventory(value.retainedInventory)) ||
+    (value.retainedInventory !== undefined &&
+      (!validRetainedInventory(value.retainedInventory) ||
+        (value.retainedInventory.schema === 'retained-inventory-v2' &&
+          !retainedInventoryMatchesSource(value.retainedInventory, value.source)))) ||
     !object(value.ancestry) ||
     !Object.values(value.ancestry).every(strings) ||
     !strings(value.unrooted) ||

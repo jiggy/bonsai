@@ -10,10 +10,16 @@ Implement Bonsai’s CLI and contract-rooted budget gate.
 
 `inventory.ts` owns filesystem scope and content fingerprints without loading the TypeScript compiler. Verification workers use this lean boundary; `source.ts` reexports its existing inventory API for compatibility. Inventory resolves the root once per synchronous walk while individually checking every maintained path and freshly hashing all selected bytes; no cross-walk fingerprint cache is allowed.
 
-`retained-cost.ts` classifies raw inventory and prices an explicit reviewed
-weighted policy. Keep executable material at full weight and validate the
-canonical bytes of direct copies against the measured inventory. The snapshot
-keeps scope and policy identity; the verdict uses one active allowance.
+`retained-cost.ts` owns versioned file facts and the evaluator's per-file cost
+measurement. Keep raw tokens, role and reason, weight, exact thousandths, and
+the canonical digest for each verified direct copy. Sum charges before rounding
+once for the single active allowance. `retained-inventory-v2` preserves frozen
+v1 aggregates and records per-file eligibility for replay. `weighted-v2`
+requires reviewed exact Markdown paths for mandatory instructions or passive
+content. Require passive bytes and protect known executable, verification, and
+code-owned files. Keep undeclared material at full weight. Fingerprint Markdown
+role facts with the bytes for `weighted-v2`. Archive projections use captured
+eligibility, and a v1 aggregate alone cannot establish it.
 `history.ts` extracts observed checkpoints and reuses the cost calculation
 for compatible budget projections without executing historical inputs.
 
