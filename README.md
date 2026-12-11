@@ -303,3 +303,13 @@ The [exact combined page candidate](e9629db-pr-root.json) completed all
 337 observations and preserves the actual raw-size rejection, with 5,099
 raw tokens saved from alpha.3. The [scope comparison](compact-page-preview.md#combined-raw-verification-and-scope-dependent-budgeting)
 shows how the same calibration rule treats a larger product commitment.
+
+### Release transition and comparative evaluation
+
+The [maturity transition record](maturity-transition.md) identifies the
+remaining policy, exact-revision, package and catalog evidence. The
+[strict checkout and archive assertion patch](require-mature-root-pass.patch)
+applies to both reviewed candidate lineages and is staged for the eventual
+policy transition. No final release result is inferred from patch
+applicability. The [comparative evaluation protocol](agent-effectiveness-protocol.md)
+fixes the four conditions and measurement rules before execution.

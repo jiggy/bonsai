@@ -1,0 +1,62 @@
+diff --git a/test/AGENTS.md b/test/AGENTS.md
+index d24990c..1b3b489 100644
+--- a/test/AGENTS.md
++++ b/test/AGENTS.md
+@@ -37,9 +37,9 @@ Verify Bonsai’s acceptance, source facts and CLI behavior.
+ - The [self-host regressions](self-host.test.ts) require actual checkout and archived CLI execution
+   under full committed inventory and saved feedback policy. Match every observation ID, fingerprint
+   and loader receipt, the CLI/evidence/native-worker entry edges and ancestry for every retained
+-  component. If the root exceeds its ceiling, require a size-only rejection. Preserve the actual
+-  retained unit, verdict and exit, and log feedback even when incomplete. `BONSAI_SELF_CHECK_REPORT`
+-  saves checkout JSON before assertions. The archive links dependencies outside authored inventory.
++  component. Require both forms to pass under the reviewed allowance. Preserve the actual verdict,
++  exit and retained unit, and log feedback even when incomplete. `BONSAI_SELF_CHECK_REPORT` saves
++  checkout JSON before assertions. The archive links dependencies outside authored inventory.
+ 
+ ## Work Guidance
+ 
+diff --git a/test/self-host.test.ts b/test/self-host.test.ts
+index d902bed..e7c95a2 100644
+--- a/test/self-host.test.ts
++++ b/test/self-host.test.ts
+@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url'
+ import { availableParallelism } from 'node:os'
+ import { compileContracts } from '../src/contracts.ts'
+ import { readConfig } from '../src/project.ts'
+-import { ceiling, retainedOverage } from '../src/policy.ts'
++import { ceiling } from '../src/policy.ts'
+ import { inventory } from '../src/source.ts'
+ import type { CheckTiming, Config, Decision, Snapshot } from '../src/model.ts'
+ 
+@@ -83,9 +83,9 @@ function fulfilled(
+     }),
+   )
+   const { decision } = report
+-  assert.notEqual(
++  assert.equal(
+     decision.status,
+-    'incomplete',
++    'pass',
+     JSON.stringify({ violations: decision.violations, timing: candidate.timing }, null, 2),
+   )
+   assert.deepEqual(
+@@ -161,15 +161,10 @@ function fulfilled(
+     (candidate.intent?.mode === 'enforce' ? candidate.intent.pairs : required.pairs).length,
+   )
+   assert.equal(decision.ceiling, ceiling(decision.surface, config.policy))
+-  const reduction = Math.max(0, charged - decision.ceiling)
+-  assert.equal(decision.requiredReduction, reduction)
+-  assert.equal(decision.status, reduction ? 'reject' : 'pass')
+-  assert.equal(report.status, reduction ? 1 : 0)
+-  assert.deepEqual(
+-    decision.violations,
+-    reduction ? [retainedOverage(reduction, Boolean(model))] : [],
+-    'Only the deferred size overage may reject the root',
+-  )
++  assert.ok(charged <= decision.ceiling, 'The retained charge must fit the reviewed allowance')
++  assert.equal(decision.requiredReduction, 0)
++  assert.equal(report.status, 0)
++  assert.deepEqual(decision.violations, [])
+ }
+ 
+ test('the native root gate verifies its full committed inventory within the saved feedback policy', {
