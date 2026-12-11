@@ -1,0 +1,54 @@
+{
+  "checkerSource": "3ec84ccbe2dca803bcb279ba11fcb052fa8c1827",
+  "draftPolicy": "6b8641cc07da18859af8c22184931311a562d929",
+  "method": "Reprice exact archived inventories, using matching original input fingerprints and fresh protected role proofs. No historical handlers or verification ran. Preserve the observed raw verdicts.",
+  "comparison": "Use the inspected redundant report aggregation before and after consolidation as a preserved-behavior reduction under the same authorized surface and policy.",
+  "observations": [
+    {
+      "revision": "f17bc21d41d6c51fd1b0bdbb52f919854782a0b5",
+      "run": 48785691280,
+      "artifact": 16523691144,
+      "originalReportSha256": "3be84200dd57337dec5b404caefc53dedf56888e7c94017d1ed0923d16611d96",
+      "original": {
+        "status": "reject",
+        "retained": 741592,
+        "ceiling": 24371,
+        "surface": 91,
+        "requiredReduction": 717221,
+        "recordedFeedbackMs": 17689.929702
+      },
+      "originalObservationCount": 337,
+      "originalScope": "37a039fa7d0c619141f606d6e4a07ecf25199ccad8c847a20ab92324bb03fe7d",
+      "reweighted": 725074,
+      "roles": {
+        "fonts": 3,
+        "instructionFiles": 14,
+        "copyTokens": 1880
+      }
+    },
+    {
+      "revision": "2937ece85e7b00fffe1bb5aaf064ee091ba1f207",
+      "run": 48790792255,
+      "artifact": 16524993880,
+      "originalReportSha256": "8b8a0684302fc72ec995d46d129fe816b33bc04b5cbadc9fe5380c6262f8eafe",
+      "original": {
+        "status": "reject",
+        "retained": 741363,
+        "ceiling": 24371,
+        "surface": 91,
+        "requiredReduction": 716992,
+        "recordedFeedbackMs": 19671.52174
+      },
+      "originalObservationCount": 337,
+      "originalScope": "37a039fa7d0c619141f606d6e4a07ecf25199ccad8c847a20ab92324bb03fe7d",
+      "reweighted": 724845,
+      "roles": {
+        "fonts": 3,
+        "instructionFiles": 14,
+        "copyTokens": 1880
+      }
+    }
+  ],
+  "rawDelta": -229,
+  "costDelta": -229
+}

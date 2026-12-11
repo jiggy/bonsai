@@ -118,3 +118,22 @@ weighted-v3 policy gives 724,744 cost units for PR #74 and 724,455 for the
 combined PR #75, a reduction of 289 units. Both exact archived input inventories
 matched the original fingerprints before computing fresh role facts. Keep those
 prices separate from the observed size rejections and the active raw allowance.
+
+## Redundant report work and necessary maintenance at the same surface
+
+The full reports in `f17bc21-pr-root.zip` and `2937ece-pr-root.zip` record 337
+passing observations each at 91 authorized pairs. Both rejected on size. The
+changes between these exact commits shared redundant analyses used by different
+report views with the same results. Related browser checks also passed before
+and after. See [the reproduction record](duplicate-reprice.json) and
+[before](https://github.com/jiggy/bonsai/actions/runs/48785691280) and
+[after](https://github.com/jiggy/bonsai/actions/runs/48790792255) jobs.
+
+The duplicated version cost 725,074 draft-weighted units. Consolidation saved
+229 raw tokens and 229 cost units, yielding 724,845. The separate publisher
+repair preserved the same 91-pair surface and brought its release baseline
+from 724,845 to 725,193 weighted units. The baseline trees are distinct and
+have the same reported retained charge. For these two observations, a simple
+threshold high enough for the publisher repair also fits the version carrying
+redundant report work. Consider the checks and cost deltas together when
+reviewing necessary increases. No target has been approved from these data.
