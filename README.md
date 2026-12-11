@@ -349,3 +349,12 @@ file by SHA-256. A separate fresh consumer installed experience-design alone
 with byte-for-byte parity, including the MIT license and provider reference.
 This staged measurement precedes the public catalog refresh and fresh
 installation of the eventual published revision.
+
+### Weighted-v2 calibration before v3
+
+The [preserved paired result](a30fca2-v2-calibration.json) records the same
+source tree at 744,370 raw tokens and 756,334 weighted-v2 units. Both runs
+executed all 337 observations without unrooted production. The unchanged
+numerical ceiling isolates the accounting change. The archive retains the
+original reports, policy commit and replay inputs, as well as the separate
+[reconciliation record](a30fca2-v2-reconciliation.zip).

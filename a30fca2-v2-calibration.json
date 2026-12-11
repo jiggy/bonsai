@@ -1,0 +1,99 @@
+{
+  "provenance": {
+    "authority": "observational",
+    "repository": "jiggy/bonsai",
+    "revision": "a30fca2a7b43155521e5f0bb72bd75ec542aa5cc",
+    "sourceTree": "156ad348798feb56212abf8d9688fd8ba1a58897",
+    "policyProposalSource": {
+      "path": "docs/retained-history.md",
+      "blob": "b37db1a818ed37dc03f668065d6634642ae1e24e"
+    },
+    "governingPolicy": {
+      "revision": "a30fca2a7b43155521e5f0bb72bd75ec542aa5cc",
+      "path": "bonsai.json",
+      "blob": "558374f34d2ff4b96f77e587db3eda3ef2812867",
+      "sha256": "819e8ae2f2a90dc4f85fcf05df207b92f7f64624c91fea48dcc5a345e912a1b5"
+    },
+    "draftPolicy": {
+      "revision": "4cf48293230926ddbde82b4b975b64fc4fdfff9a",
+      "tree": "74287dbcc59987c6004c3b01a34a6acb7aa2cedf",
+      "path": "bonsai.json",
+      "blob": "dfe108093b449b5ab937c8a696c5228b04cc64cc",
+      "sha256": "a1d39072e95d4531877a04696b58891695008dbd7c683aa825184114b13c64c5"
+    },
+    "lockfile": {
+      "blob": "0f6b4afe59d415aa0ac6428a25034ffb95be32cc",
+      "sha256": "0fd3479c3d8e38bd0176c29c2c68cf5705eed11fc5c00774f595b9a9ed841824"
+    },
+    "profile": "isolated-scenarios-v1",
+    "feedbackLimitMs": 20000,
+    "githubRun": {
+      "GITHUB_RUN_ID": "48773786000",
+      "GITHUB_RUN_ATTEMPT": "1",
+      "GITHUB_SHA": "b6e9f05ee643b5491d03fe84de8a530ca0f0e86f",
+      "GITHUB_REF": "refs/heads/evidence/post70-root-calibration-a30fca2",
+      "RUNNER_ARCH": "ARM64",
+      "ImageOS": "ubuntu24-arm64",
+      "ImageVersion": "20261207.207.1"
+    }
+  },
+  "originalArtifacts": [
+    {
+      "file": "a30fca2-v2-calibration.zip",
+      "run": 48773786000,
+      "attempt": 1,
+      "artifact": 16516149326,
+      "sha256": "1c69dc3c1c5652db99b4ac9ad05c979d29509ad06bc9aa470f83f73ee25cbcfc"
+    },
+    {
+      "file": "a30fca2-v2-reconciliation.zip",
+      "run": 48774254098,
+      "artifact": 16518120296,
+      "sha256": "ededbba61c0d0fb8edc2170d9dd7ac8e482eb8bb477fbc399ee7d4f7254bf53c"
+    }
+  ],
+  "results": {
+    "raw": {
+      "reportDigest": "7a6b4f9889a2d40c017a207a1edfaeac2dd731a431eeddaaa5bf2948ab660b1e",
+      "decision": {
+        "status": "reject",
+        "retained": 744370,
+        "ceiling": 24371,
+        "requiredReduction": 719999,
+        "surface": 91
+      },
+      "retainedCost": null,
+      "required": 337,
+      "passed": 337,
+      "complete": true,
+      "unrooted": 0,
+      "feedback": {
+        "elapsedMs": 19432.212638,
+        "limitMs": 20000
+      }
+    },
+    "weighted": {
+      "reportDigest": "89c20ce3f6a635ba8905bb56bb4af3081c4f4f71d8ef32f6fab7f1dd0481357e",
+      "decision": {
+        "status": "reject",
+        "retained": 744370,
+        "ceiling": 24371,
+        "requiredReduction": 731963,
+        "surface": 91
+      },
+      "retainedCost": {
+        "model": "weighted-v2",
+        "units": 756334,
+        "derivedTokens": 1880
+      },
+      "required": 337,
+      "passed": 337,
+      "complete": true,
+      "unrooted": 0,
+      "feedback": {
+        "elapsedMs": 19291.181792,
+        "limitMs": 20000
+      }
+    }
+  }
+}
