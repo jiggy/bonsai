@@ -1,0 +1,152 @@
+{
+  "head": "8eecd0c14b624610067a2db0af0e5b78854745e9",
+  "base": "546d09733e37c86ba1663cabf3b4a282209f7239",
+  "reviewedTree": "863b488862d08aa35d6be33f9a54c4602fefa474",
+  "runs": [
+    {
+      "id": 48863268414,
+      "name": "Website",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 48863268415,
+      "name": "Bonsai action",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 48863268425,
+      "name": "Standalone Rust adapter",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 48863268566,
+      "name": "CI",
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "jobs": [
+    {
+      "id": 150267031459,
+      "name": "report-browser",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150267034237,
+      "name": "format",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150267034724,
+      "name": "python-arm",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150267035064,
+      "name": "Complete-root verification",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150267035587,
+      "name": "verify",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150267035910,
+      "name": "python-contract",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150267088043,
+      "name": "runner-adapters",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150267093755,
+      "name": "Native recovery (darwin-x64)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150267116877,
+      "name": "integration-contracts",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150267122939,
+      "name": "jig-adapter",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150267126860,
+      "name": "verify-tests",
+      "status": "completed",
+      "conclusion": "success",
+      "reportedSteps": [
+        {
+          "name": "Verify ordinary unit and CLI regressions",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Set up npm for release packaging",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Verify the production package with a fresh cache",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run bun run demo",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Set up npm for release packaging",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 150267128461,
+      "name": "apply-formatting",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 150267137083,
+      "name": "Native recovery (darwin-arm64)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150267970911,
+      "name": "report-formatting-check",
+      "status": "completed",
+      "conclusion": "skipped"
+    }
+  ],
+  "ordinaryBrowserRetry": {
+    "job": 150267031459,
+    "artifact": 16563554233,
+    "sha256": "cbb937219c0253035721a959a9b69998f3935f6b5eb8aa8e0b7c4b1ab777a8b5",
+    "browserResultsDigest": "6a0908fbfac0b1eba707d974b01ee28afab42d69148595726ad1165bccb399c8",
+    "matchesIndependentlyArchivedCheckpoints": true
+  },
+  "currentRootAuthority": "Raw policy. Ordinary CI and the Action completed evidence and reported actual size rejection. The separate weighted observation used the proposal as an external input."
+}

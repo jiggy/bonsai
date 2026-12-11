@@ -459,3 +459,9 @@ checkpoints passed and the report made no network requests. Desktop and
 390-pixel captures show the verdict and recovery link in the overview and
 legible file selection and costs at both widths. The archived reports keep
 both the rejected and incomplete cases. [Browser review](8eecd0c-browser-review.json) · [Captures and reports](8eecd0c-browser-qualification.zip) · [Hosted job](https://github.com/jiggy/bonsai/actions/runs/48864926389/job/150265510381)
+
+The targeted retry of the ordinary browser job subsequently passed the same
+checkpoints. The exact candidate completed all four hosted workflows, including
+native recovery, the fresh packed consumer and the full committed archive.
+Ordinary CI preserves the actual raw-size rejection of the candidate.
+[Workflow and artifact record](8eecd0c-ordinary-verification.json)
