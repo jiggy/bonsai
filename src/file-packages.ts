@@ -176,24 +176,21 @@ export async function proveFilePackages(
   }
   if (!declared) return undefined
   const declarations = declared
-  if (
-    !dependencyGroups.some((group) =>
-      Object.values(object(declarations[group]) ?? {}).some(
-        (entry) => typeof entry === 'string' && entry.startsWith('file:'),
-      ),
-    )
-  )
-    return undefined
+  const owned = new Set<string>()
+  for (const group of dependencyGroups) {
+    for (const [name, entry] of Object.entries(object(declarations[group]) ?? {})) {
+      if (typeof entry !== 'string' || !entry.startsWith('file:')) continue
+      const directory = resolve(root, entry.slice('file:'.length))
+      for (const input of maintained) {
+        if (!inside(directory, input)) continue
+        owned.add(name)
+        break
+      }
+    }
+  }
+  if (!owned.size) return undefined
   const imported = [...files.values()].flatMap((ast) => specifiers(ast))
-  const selected = imported.filter((specifier) => {
-    const name = packageName(specifier.text)
-    return (
-      name &&
-      dependencies(declarations, name).some(
-        (entry) => typeof entry === 'string' && entry.startsWith('file:'),
-      )
-    )
-  })
+  const selected = imported.filter((specifier) => owned.has(packageName(specifier.text) ?? ''))
   if (!selected.length) return undefined
   assert(maintained.has(rootManifest), 'The dependency declaration must be maintained')
   const copies = new Map<string, string>()

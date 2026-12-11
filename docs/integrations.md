@@ -222,6 +222,7 @@ the selected package. Bonsai checks that tsrs and Bun agree on the installed pat
 and binds those paths and bytes to verification. A missing or divergent copy
 leaves the check incomplete. All maintained code retains its ordinary cost.
 Historical analysis uses the selected archive's own package locations.
+Independent packages outside the maintained boundary keep external resolution.
 
 ```json
 {

@@ -122,6 +122,14 @@ test('a copied file package retains authored ancestry and requires fresh install
     )
     assert.equal(existsSync(marker), true)
 
+    const external = await collectRustSource(
+      root,
+      maintained.filter((file) => !file.startsWith('vendor/labels/')),
+      config.bindings,
+    )
+    assert.deepEqual(external.source.problems, [])
+    assert.equal(external.filePackages, undefined)
+
     const lock = read('bun.lock')
     const unchangedEntry = read(entry)
     const good = read(copy)

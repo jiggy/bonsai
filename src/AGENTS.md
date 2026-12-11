@@ -153,8 +153,8 @@ snapshot that masks one declaration, using an exact JSX attribute location.
 Keep the original source and program for all candidate facts. Every declaration
 is fully charged. Unused augmentations acquire no ancestry.
 
-`file-packages.ts` recognizes copied root `file:` packages in the bounded TSX
-configuration. Require a maintained declaration and original files, an exact
+`file-packages.ts` recognizes copied root `file:` packages with maintained
+inputs in the bounded TSX configuration. Require a maintained declaration and original files, an exact
 Bun lock destination, matching ESM metadata, and exact Bun/native paths for
 literal TypeScript exports and their relative closure. Project only verified
 installed symbols onto their matching authored declarations. Charge maintained
