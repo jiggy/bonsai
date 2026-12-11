@@ -26,6 +26,7 @@ import { assessIntent, authorizedChecks, validateIntent } from './intent.ts'
 import { retainedInventory } from './retained-cost.ts'
 import { validateHttpRoutes } from './http-routes.ts'
 import { validateOnePages } from './one-pages.ts'
+import { captureOnePageBuild, requiredOnePageJourneys } from './one-page-journey.ts'
 import { packageFingerprint, recaptureFilePackageReceipt } from './file-package-receipt.ts'
 
 export { CollectorError } from './collector.ts'
@@ -240,6 +241,17 @@ export async function snapshot(
     if (execute && !contracts.problems.length && !source.problems.length) {
       timer.start('verification')
       try {
+        const journeys = requiredOnePageJourneys(contracts, source.onePageJourneys)
+        const captureBuild = () =>
+          captureOnePageBuild(
+            root,
+            config.onePages!.buildInfo,
+            source.onePageJourneys!,
+            journeys.values(),
+            started + config.policy.maxFeedbackMs,
+            signal,
+          )
+        const onePageBuild = journeys.size ? captureBuild() : undefined
         const routes = result.jigRouteRequirements ?? []
         const approvedRoutes = routes.length
           ? await verifyJigRoutes(root, files, routes, {
@@ -259,6 +271,7 @@ export async function snapshot(
           'pythonSources' in collected ? collected.pythonSources : undefined,
           rustContext,
           filePackages,
+          onePageBuild,
         )
         if (config.runners?.length) {
           result.runnerEvidence = await runSupportingVerification(
@@ -282,6 +295,8 @@ export async function snapshot(
             },
             approvedRoutes,
           )
+        if (onePageBuild && !isDeepStrictEqual(onePageBuild, captureBuild()))
+          throw new Error('One build output changed during verification. Rebuild before checking')
         timer.finish()
       } catch (error) {
         timer.finish('interrupted')

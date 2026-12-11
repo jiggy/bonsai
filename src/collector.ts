@@ -3,6 +3,7 @@ import { createRequire } from 'node:module'
 import type { Snapshot, Source, Timing, TimingStage } from './model.ts'
 import { validDomainStepDefinitions } from './domain-steps.ts'
 import { validJigRouteFacts } from './jig-evidence.ts'
+import { validOnePageJourneys } from './one-page-journey.ts'
 import type { Timer } from './timing.ts'
 import { requestNativeSession, SessionInterrupted, spawnNativeWorker } from './native-session.ts'
 import { nativeBinary, nativeRepair, NativeInstallError } from './native-install.ts'
@@ -76,6 +77,7 @@ function validSource(value: unknown): value is Source {
     'stepRegistry',
     'stepDefinitions',
     'jigRoutes',
+    'onePageJourneys',
     'bindingImports',
     'controlDepth',
     'problems',
@@ -125,6 +127,7 @@ function validSource(value: unknown): value is Source {
     (value.stepRegistry === undefined || typeof value.stepRegistry === 'string') &&
     (value.stepDefinitions === undefined || validDomainStepDefinitions(value.stepDefinitions)) &&
     (value.jigRoutes === undefined || validJigRouteFacts(value.jigRoutes)) &&
+    (value.onePageJourneys === undefined || validOnePageJourneys(value.onePageJourneys)) &&
     (value.bindingImports === undefined ||
       (Array.isArray(value.bindingImports) &&
         value.bindingImports.every(
@@ -202,6 +205,14 @@ function consistentSource(source: Source, files: string[], bindings: string): bo
   }
   if (!Object.values(source.actions).every((id) => components.get(id)?.kind === 'production'))
     return false
+  for (const [action, { start }] of Object.entries(source.onePageJourneys?.actions ?? {})) {
+    if (
+      !Object.hasOwn(source.actions, action) ||
+      components.get(start)?.kind !== 'production' ||
+      start === source.actions[action]
+    )
+      return false
+  }
   for (const route of source.jigRoutes ?? []) {
     const caller = components.get(route.from)
     if (

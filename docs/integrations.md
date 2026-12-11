@@ -250,13 +250,73 @@ table. Keep a named default function export in `app/routes/preview.tsx` and in a
 listed literal ancestor layouts. Register the browser action from a maintained
 test file. Bonsai roots production at the verified page and layout exports and
 associates the test action as verification support. Missing or conflicting
-build facts make the check incomplete. Index routes, parameterized paths, groups,
-and other render modes remain outside this adapter.
+build facts make the check incomplete. The string form covers non-index literal
+SPA routes.
 
 The manifest and route source are part of the checked fingerprint and inventory.
 Verify browser navigation and rendered observations using the project's action
 implementation or supporting runner. The static route connection establishes
 source ancestry. The browser verifies the actual interaction.
+
+### Verify an SSG-to-SPA journey
+
+Use the ordered pair for an existing reviewed browser action with product observations.
+
+```json
+{
+  "onePages": {
+    "buildInfo": "app/dist/buildInfo.json",
+    "actions": { "open-preview": ["/start", "/preview"] }
+  }
+}
+```
+
+Both literal URLs must resolve uniquely in the same manifest and path table, in
+SSG then SPA mode. Match `./path.tsx` or `./path+ssg.tsx` and `./path+spa.tsx`
+for the respective modes. For `/`, use `./index` as the stem. Both routes use
+maintained named default function and literal `_layout.tsx` exports. The adapter
+uses the start module's `routeToBuildInfo` `htmlPath` relative to `dist/client`
+with a leading slash. It uses the destination module's `clientJsPath` under
+`dist/client` relative to the owning One app. Keep those outputs present as
+regular files without symlinks.
+
+The maintained test action receives its usual input and a second argument,
+`journey`, with `nonce`, `action`, `start`, `destination`, `fingerprint`,
+`profile`, and `verifier` (the checker digest). In one fresh browser page,
+open `journey.start` on the candidate build and wait for its rendered control.
+Record the successful document response and the rendered control's same-origin
+absolute `href`. Activate that control in the browser, wait for the expected
+destination URL and rendered destination content, and keep the response bytes
+of the manifest-selected client chunk from that page. A preload in that page
+can supply the chunk response. Calculate `manifestDigest` from the exact
+manifest bytes, `documentDigest` from the received start document, and
+`chunkDigest` from the received client chunk. Use lowercase SHA-256 hex strings.
+Return the product observations alongside the reserved response value.
+
+```ts
+{
+  'one-page-journey': {
+    journey, opened, activatedHref, arrivedUrl,
+    manifestDigest, documentDigest, chunkDigest,
+  },
+}
+```
+
+Set `opened` and `arrivedUrl` to the absolute observed start and arrival URLs.
+All three URLs must share an HTTP(S) origin. The activated and arrived URLs
+must also agree on pathname and query. Bonsai compares the selected bytes before
+and after verification and requires a matching receipt for each occurrence in
+both profiles. An absent, stale or mismatched receipt leaves the check incomplete.
+The receipt travels
+through the cooperative action-result transport. The browser action is
+responsible for reporting actual activation and rendered arrival.
+
+The maintained manifest and any other maintained files retain their normal
+fingerprint and full inventory charge. Generated HTML and JS outside that
+inventory are bound as separate byte digests in the journey evidence. Both
+route exports and their listed layouts inherit the existing observation's
+ancestry. The receipt field is outside the product selector grammar and adds
+no action–observation pairs.
 
 ## Follow a literal local Jig binding
 

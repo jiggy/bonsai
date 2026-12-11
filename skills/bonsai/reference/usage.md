@@ -705,9 +705,11 @@ required supporting reports and floors, and
 This is a static ancestry approximation. Classes and function bodies are atomic.
 References establish eligibility. Runtime use and necessity require other
 evidence. The file-based HTTP adapter checks a declared route's handler
-connection. The One page adapter connects a reviewed literal SPA action to the
-built route's maintained TSX export. Framework dispatch, rendered behavior, queues, dependency injection,
-general asset reads, and dynamically accessed exports need separate support.
+connection. The One page adapter connects a reviewed literal SPA action or an
+ordered SSG-to-SPA journey to maintained TSX exports. The journey needs a fresh
+receipt from the consumer's browser action for each occurrence. Framework dispatch,
+queues, dependency injection, general asset reads, and dynamically accessed
+exports need separate support.
 Literal dynamic imports support statically selected named exports, including
 named destructuring within functions. General computed module paths and computed
 namespace selections remain incomplete within the collector's detection boundary.
