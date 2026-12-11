@@ -8,7 +8,7 @@ Inspect the consuming project's language, module resolution, product entry point
 
 TypeScript uses named handlers and a literal exported `actions` registry. [Native Python projects](usage.md#native-python-projects) use `.py` bindings with a literal `actions` dictionary and installed CPython within the documented version range. That adapter supports a bounded standard-library slice, not third-party Python frameworks or mixed-language applications. Bun remains the CLI runtime.
 
-For HTTP routing, queues, dependency injection, side-effect registrations, general assets, or another language, identify the missing connection explicitly. Authored Rust is not supported by the production adapter. An in-process pilot can cover a real supported behavior, provided its report states that limited scope.
+For a literal file-based TypeScript HTTP route, check whether the [named method adapter](integrations.md#connect-a-literal-file-based-http-route) can verify the connection. Exercise the framework's actual routing and middleware separately. For queues, dependency injection, side-effect registrations, general assets, or another language, identify the missing connection explicitly. Authored Rust is not supported by the production adapter. An in-process pilot can cover a real supported behavior, provided its report states that limited scope.
 
 For a handler launching a Bun/Node child, read the [fixed child entry-point syntax](usage.md#fixed-child-entry-points). Literal module-relative URLs and immutable path aliases can
 connect maintained TypeScript startup code without retaining unused exports.

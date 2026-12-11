@@ -11,6 +11,7 @@ import { collectDomainSteps } from './domain-steps.ts'
 import { createJigRouteAdapter } from './jig-routes.ts'
 import type { JigRouteFact } from './jig-evidence.ts'
 import { plainTokens } from './source-cost.ts'
+import { checkHttpRoutes, type HttpRoutes } from './http-routes.ts'
 
 export { inventory, fingerprint } from './inventory.ts'
 
@@ -80,6 +81,7 @@ export function collectSourceGraph(
   bindings: string,
   source: Source,
   program: ts.Program,
+  httpRoutes?: HttpRoutes,
 ): Source {
   const scriptFiles = files.filter((file) => /\.[cm]?ts$/.test(file))
   source.controlDepth = { metric: 'control-depth-v1', complete: false, regions: [] }
@@ -417,6 +419,7 @@ export function collectSourceGraph(
       }
     }
   }
+  if (httpRoutes) checkHttpRoutes(ts, root, httpRoutes, source, program, nodes, symbols)
   moduleInitialization(root, source, program, nodes, entries, runtimeUses, launches, connect)
   // Imported local modules must be inside the measured inventory.
   const included = new Set(files.map((file) => resolve(root, file)))

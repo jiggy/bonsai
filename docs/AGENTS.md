@@ -30,7 +30,7 @@ The agent workflow, adoption guide, and other selected public references are can
 
 `releases.md` owns Changesets and release PR setup, npm Trusted Publishing, qualification of the tested archive, and recovery of official release records.
 
-`integrations.md` owns literal domain-step definitions and the bounded Jig binding adapter. Keep independent observations, canonical action identities, contributing definition provenance, static ancestry, and approved-package freshness distinct. Document supported syntax and qualified runtime versions without promising general Cucumber callbacks or arbitrary framework dispatch.
+`integrations.md` owns literal domain-step definitions, literal file-based HTTP route connections, and the bounded Jig binding adapter. Keep independent observations, canonical action identities, contributing definition provenance, static ancestry, and approved-package freshness distinct. Document the explicit HTTP root, suffix, named export, and maintained action function. Keep direct handler execution distinct from deployed framework routing, middleware, and context.
 
 `standalone-rust.md` owns the experimental standalone binding syntax, pinned optional toolchain, incomplete boundaries and native process lifecycle. Keep ordinary Cargo workspace support explicitly outside this initial slice.
 

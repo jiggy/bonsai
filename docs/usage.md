@@ -139,6 +139,10 @@ Changing a candidate ignore file or adding a nested `bonsai.json` therefore cann
 hide source from an established base inventory. Configurations without `exclude`
 continue to measure every file under their declared maintained paths.
 
+TypeScript projects can declare literal method and path actions with `httpRoutes`
+in the effective configuration. The route file, method, and maintained action
+bridge must agree. [File-based HTTP routes](integrations.md#connect-a-literal-file-based-http-route)
+
 `NO_COLOR`, `BONSAI_NO_COLOR`, `TERM=dumb`, and `--no-color` disable ANSI styling,
 even with `FORCE_COLOR`. Otherwise `FORCE_COLOR=1` enables color, while
 `FORCE_COLOR=0` disables it. Each stream's terminal status is independent.
@@ -695,7 +699,7 @@ for exact supported formats, runtime requirements, limits, and configuration.
 
 ## Limits and next steps
 
-This is a static ancestry approximation. Classes and function bodies are atomic; Bonsai does not yet prove necessity of individual methods or statements. References establish eligibility, not actual use or minimality. HTTP routes, queues, dependency injection, computed dispatch, general asset reads, and dynamically accessed module exports need adapters. Literal dynamic imports support statically selected named exports, including named destructuring within functions. General computed module paths and computed namespace selections remain incomplete; this is not comprehensive detection of dynamic behavior. Use straightforward named handlers for this release.
+This is a static ancestry approximation. Classes and function bodies are atomic; Bonsai does not yet prove necessity of individual methods or statements. References establish eligibility, not actual use or minimality. Framework dispatch, queues, dependency injection, general asset reads, and dynamically accessed module exports need adapters. Literal dynamic imports support statically selected named exports, including named destructuring within functions. General computed module paths and computed namespace selections remain incomplete; this is not comprehensive detection of dynamic behavior. Use straightforward named handlers for this release.
 
 Bonsai's internal binding-loader adapter recognizes the exact collector pattern
 that imports a validated project target. Before importing, it checks the selected

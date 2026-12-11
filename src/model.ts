@@ -2,6 +2,7 @@ import type { StructuralPolicy, ControlDepthFacts } from './control-depth.ts'
 import type { ExecutionIdentity } from './identity.ts'
 import type { RunnerRequirement, RunnerEvidence } from './runners.ts'
 import type { DomainStepDefinition } from './domain-steps.ts'
+import type { HttpRoutes } from './http-routes.ts'
 import type { JigRouteFact, JigRouteReceipt } from './jig-evidence.ts'
 import type { IntentAssessment, IntentConfig } from './intent.ts'
 import type {
@@ -74,6 +75,7 @@ export type Config = {
   maintained: string[]
   exclude?: string[]
   bindings: string
+  httpRoutes?: HttpRoutes
   policy: Policy
   runners?: RunnerRequirement[]
   intent?: IntentConfig

@@ -24,6 +24,7 @@ import { parseSnapshot } from './snapshot-schema.ts'
 import { verifyJigRoutes } from './jig-evidence.ts'
 import { assessIntent, authorizedChecks, validateIntent } from './intent.ts'
 import { retainedInventory } from './retained-cost.ts'
+import { validateHttpRoutes } from './http-routes.ts'
 
 export { CollectorError } from './collector.ts'
 
@@ -79,6 +80,7 @@ export function readConfig(
   )
     throw new Error('Configuration exclude must be an array of non-empty ignore patterns')
   validatePolicy(config.policy)
+  validateHttpRoutes(config.httpRoutes, config.bindings)
   validateRunnerRequirements(config.runners)
   validateIntent(config.intent)
   if (Object.hasOwn(config, 'verification'))
@@ -99,6 +101,7 @@ export async function snapshot(
   const started = performance.now()
   try {
     timer.start('inventory')
+    validateHttpRoutes(config.httpRoutes, config.bindings)
     const files = inventory(root, config.maintained, config.exclude)
     const inputs = withBinding(files, config.bindings)
     const maintained = config.runners?.length
@@ -140,15 +143,18 @@ export async function snapshot(
       ? (await import('./standalone-rust.ts')).collectStandaloneRust
       : python
         ? (await import('./python.ts')).collectPythonSource
-        : collectRustSource
-    const collected = await collectSource(
+        : undefined
+    const collectionInputs = [
       root,
       files,
       config.bindings,
       signal,
       execute ? config.policy.maxFeedbackMs - (performance.now() - started) : undefined,
       sourceTimer,
-    )
+    ] as const
+    const collected = collectSource
+      ? await collectSource(...collectionInputs)
+      : await collectRustSource(...collectionInputs, config.httpRoutes)
     const source = collected.source
     if ('identity' in collected) identity = collected.identity
     if (!identity && !collected.interrupted) throw new Error('Missing source analysis identity')
