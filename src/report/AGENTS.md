@@ -22,6 +22,10 @@ and serialized TypeScript client. `output.ts` owns destination safety and atomic
 ## Work Guidance
 
 Preserve the white canvas, OpenRunde, lavender palette, tree mark and local syntax highlighting.
+The report's three WOFF2 assets derive from the matching website faces. Use
+FontTools with timestamp recalculation disabled to expand CFF subroutines, save
+as WOFF2, and encode as base64 for the text-resource loader. Preserve every
+expanded glyph program and all other tables apart from the `head` checksum.
 Keep accounting, evidence, and chart definitions in the offline methodology disclosure.
 
 ## Verification

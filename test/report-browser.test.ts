@@ -79,10 +79,16 @@ test('generated reports support offline keyboard and explorer workflows', {
   async function load(html: string) {
     await page.setContent(html, { waitUntil: 'load' })
     await page.locator('#file-rows button').first().waitFor({ state: 'attached' })
-    await page.evaluate(async () => {
+    const weights = await page.evaluate(async () => {
       await document.fonts.ready
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+      return Promise.all(
+        [400, 500, 600].map(async (weight) =>
+          (await document.fonts.load(`${weight} 14px OpenRunde`)).map((face) => face.weight),
+        ),
+      )
     })
+    assert.deepEqual(weights, [['400'], ['500'], ['600 800']])
   }
 
   async function screenshot(name: string) {
