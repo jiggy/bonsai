@@ -298,3 +298,8 @@ preview. The [updated source comparison](usage-preview-pricing.json)
 puts the compact page candidate at 736,604 raw tokens and 715,456
 draft weighted units. The exact branch running ordinary hosted verification
 is pinned at `e9629db61a87088d8538abd3e0d1515cfaff6b69`.
+
+The [exact combined page candidate](e9629db-pr-root.json) completed all
+337 observations and preserves the actual raw-size rejection, with 5,099
+raw tokens saved from alpha.3. The [scope comparison](compact-page-preview.md#combined-raw-verification-and-scope-dependent-budgeting)
+shows how the same calibration rule treats a larger product commitment.

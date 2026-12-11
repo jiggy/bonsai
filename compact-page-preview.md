@@ -35,3 +35,26 @@ still govern the original checkout results.
 - [Exact source preview and deltas](compact-page-preview-pricing.json)
 - [Governing document resolution](compact-page-governing-docs.patch)
 - [Existing-scope weighted target proposal](root-weighted-policy-proposal.md)
+
+## Combined raw verification and scope-dependent budgeting
+
+Head `e9629db` additionally integrates the [canonical usage edit](usage-guide-reduction.patch).
+The hosted checkout passed 337 observations in 18.15 seconds with complete
+ancestry. Its actual verdict rejects only on the active size limit at 736,604
+raw tokens against 24,371, saving 5,099 raw tokens versus alpha.3.
+[Exact hosted result](e9629db-pr-root.json)
+
+This tree projects 715,456 weighted units before charging a weighted policy
+file. Applying the same calibration rule as the compact current-scope
+proposal, plus the observed 166-unit policy-file change, gives a cost stress
+of 720,333 and a provisional ceiling of 721,000 at 91 pairs.
+Restoring the prior report moves the source to 727,607 units. Restoring the
+prior instructions moves it to 728,520. Both exceed that provisional ceiling.
+
+These comparisons help review which scope Bonsai should agree to sustain.
+The expanded ceiling is a single alternative to the existing-scope proposal
+of 703,000, with no second budget or automatic adjustment. An expanded root
+would require separately reviewed product scope, complete verification under
+the selected policy, and a fresh integrated root check. Keep the existing
+raw gate and its complete reports in force until that separate decision.
+[Exact source comparisons](weighted-page-scope-options.json)

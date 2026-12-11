@@ -1,0 +1,35 @@
+{
+  "trees": [
+    {
+      "name": "weighted-policy-page-and-usage-preview",
+      "tree": "fcf963322c66c7be45ba7c3ea864ff242b204d76",
+      "files": 284,
+      "rawTokens": 736604,
+      "weightedUnits": 715456,
+      "scope": "37a039fa7d0c619141f606d6e4a07ecf25199ccad8c847a20ab92324bb03fe7d"
+    },
+    {
+      "name": "weighted-page-restore-report",
+      "tree": "cf9973c15ebec13892a9bdb93adefe24528e032e",
+      "files": 284,
+      "rawTokens": 748787,
+      "weightedUnits": 727607,
+      "scope": "37a039fa7d0c619141f606d6e4a07ecf25199ccad8c847a20ab92324bb03fe7d"
+    },
+    {
+      "name": "weighted-page-restore-instructions",
+      "tree": "a3ea9b6488cc469f58e73183704e47ab20fb0d0f",
+      "files": 284,
+      "rawTokens": 745313,
+      "weightedUnits": 728520,
+      "scope": "37a039fa7d0c619141f606d6e4a07ecf25199ccad8c847a20ab92324bb03fe7d"
+    }
+  ],
+  "estimateOfCostWithPolicyAndStress": 720333,
+  "provisionalCeilingAt91Pairs": 721000,
+  "currentScopeProposedCeiling": 703000,
+  "estimatedPolicyFileCharge": 166,
+  "observedRepair": 348,
+  "observedAuthorizedGrowth": 4363,
+  "method": "A separate, unapproved scope scenario. Each restoration is an exact Git source tree. Runtime verification is observed only for the current unmodified combined raw candidate. The same marginal costs and reviewed prices are used as the current-scope proposal, with estimated policy-file cost included. No second allowance and no active policy change."
+}
