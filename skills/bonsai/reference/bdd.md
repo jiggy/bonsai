@@ -172,7 +172,7 @@ A reminder shows the customer their current appointment time. When they
 choose a replacement, they need to understand which booking changes
 before committing. If the confirmation reply is lost, they need to know which
 appointment is booked before trying again. Turn these decisions from the
-[experience walkthrough](workflow.md#shape-the-user-experience) into
+[experience walkthrough](agent-workflow.md#shape-the-user-experience) into
 observable examples.
 
 ```gherkin

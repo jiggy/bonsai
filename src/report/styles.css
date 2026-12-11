@@ -7522,6 +7522,9 @@ body.report .verdict-banner.is-reject {
 body.report .verdict-banner.is-reject > div > span:last-child {
   color: #986962;
 }
+body.report #verdict-recovery {
+  overflow-wrap: anywhere;
+}
 body.report .supporting-summary .indicator-heading {
   align-items: flex-start;
   gap: 8px 13px;

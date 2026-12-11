@@ -11,7 +11,7 @@ Start from the request or the trial result, even with no working-tree diff.
 Identify the user's job, the promise or hypothesis at stake, the evidence
 already available, and what the request or an earlier review authorizes.
 Use the project's instructions, effective intent, contracts, and relevant
-decision records. [Product intent](product.md)
+decision records. [Product intent](https://github.com/jiggy/bonsai/blob/main/docs/product.md)
 
 ### Shape the user experience
 
@@ -24,7 +24,7 @@ with an established outcome can proceed directly.
 
 When the project chooses `experience-design`, load its approved installed
 skill by name. Apply it when the choice is consequential, even when the answer
-looks obvious. The [upstream skill](../skills/experience-design/SKILL.md) helps
+looks obvious. The [upstream skill](https://github.com/jiggy/bonsai/blob/main/skills/experience-design/SKILL.md) helps
 projects discover it. The project selects its providers. With no specialist guidance,
 consider what the person knows on arrival, what they need to understand before
 acting, and how they recognize the result or recover. An agreed observable

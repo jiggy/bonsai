@@ -43,7 +43,7 @@ async function fixture(t: TestContext) {
   await put(
     root,
     'skills/bonsai/SKILL.md',
-    '---\nname: bonsai\ndescription: Adopt Bonsai.\n---\n\nRead [Workflow](reference/workflow.md) and [Adoption](reference/adoption.md).\n',
+    '---\nname: bonsai\ndescription: Adopt Bonsai.\n---\n\nRead [Workflow](reference/agent-workflow.md) and [Adoption](reference/adoption.md).\n',
   )
   await put(
     root,
@@ -52,6 +52,11 @@ async function fixture(t: TestContext) {
   )
   await put(root, 'docs/agent-workflow.md', guide)
   await put(root, 'docs/more.md', '# Further documentation\n')
+  await put(
+    root,
+    'docs/usage.md',
+    '[Adoption](adoption.md) · [Further documentation](https://github.com/jiggy/bonsai/blob/main/docs/more.md)\n',
+  )
   await put(root, 'src/example.ts', 'export const example = 1\n')
   await put(root, 'skills/bonsai/notes.md', 'Authored companion file.\n')
   await put(
@@ -81,7 +86,7 @@ test('bundles standalone references without changing examples or adding maintena
   await syncSkills({ root })
   assert.deepEqual(await readFile(join(root, 'skills/bonsai/SKILL.md')), skill)
   const output = join(root, 'skills/bonsai/reference')
-  const workflow = await readFile(join(output, 'workflow.md'), 'utf8')
+  const workflow = await readFile(join(output, 'agent-workflow.md'), 'utf8')
   assert.ok(workflow.startsWith('---\ntitle: A workflow\n---\n\n# Workflow\n'))
   assert.ok(workflow.includes('[Adoption](adoption.md#start) and [README](README.md).'))
   assert.ok(workflow.includes('[cli]: cli.md "CLI reference"'))
@@ -92,10 +97,11 @@ test('bundles standalone references without changing examples or adding maintena
   assert.ok(workflow.includes('    [Indented example](missing-indented.md)'))
   assert.doesNotMatch(workflow, /<!-- Generated from|Edit the source|sync-skills/)
   const readme = await readFile(join(output, 'README.md'), 'utf8')
-  assert.ok(readme.includes('[Workflow](workflow.md) and [Skill](../SKILL.md).'))
+  assert.ok(readme.includes('[Workflow](agent-workflow.md) and [Skill](../SKILL.md).'))
   assert.ok(readme.includes('[Native](native-prototype.md)'))
   for (const source of [
     'docs/adoption.md',
+    'docs/usage.md',
     'LICENSE.md',
     'LICENSES.md',
     'PRICING.md',
@@ -114,7 +120,13 @@ test('bundles standalone references without changing examples or adding maintena
   await rm(join(root, 'docs'), { recursive: true })
   await rm(join(root, 'skills'), { recursive: true })
   assert.deepEqual(await readFile(join(detached, 'SKILL.md')), skill)
-  for (const target of ['workflow.md', 'adoption.md', 'README.md', 'cli.md', 'native-prototype.md'])
+  for (const target of [
+    'agent-workflow.md',
+    'adoption.md',
+    'README.md',
+    'cli.md',
+    'native-prototype.md',
+  ])
     assert.ok((await readFile(join(detached, 'reference', target))).length > 0)
   assert.equal(
     (await snapshot(detached)).some(([path]) => /\.(?:feature|ts)$/.test(path)),

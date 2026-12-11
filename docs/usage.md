@@ -52,7 +52,10 @@ Fonts and interactions are embedded; opening it needs no server or network acces
 
 A rejected or incomplete check still produces its report after an evaluated
 snapshot is available. Setup errors before that point retain the ordinary error
-output. The HTML uses the same decision and collected facts; it does not run
+output. An incomplete report labels its budget quantities as provisional and
+shows the recorded blocker beside the next action. A size-only rejection leads
+to the retained inventory for review. The HTML uses the same decision and
+collected facts; it does not run
 handlers or analysis again, infer runtime coverage, or earn additional allowance.
 Missing or mismatched evidence stays unavailable, and partial source facts remain
 explicit. Supporting runner and structural facts stay separate from specification
@@ -120,7 +123,8 @@ configuration. Existing bindings and contracts are preserved.
 `--root`, `--base`, and `--policy` override `BONSAI_ROOT`, `BONSAI_BASE`, and
 `BONSAI_POLICY`, respectively. The default root is the current directory; base and
 policy overrides are unset. An empty environment override is an input error.
-`config show --json` includes each value's origin. Project configuration stays in
+`config show --json` includes each value's origin. Human and plain output render
+structured policy settings as compact JSON. Project configuration stays in
 `bonsai.json` and accepts JSON comments. There are no user/system configuration
 files, persistent CLI state, telemetry, external network calls, or automatic updates.
 
@@ -342,7 +346,7 @@ evidence exists. Setup errors and `--timeout` errors carry available timing on
 stderr in JSON mode.
 
 Source analysis includes nested retained-size measurement, compiler setup, type
-checking, and dependency graph timings. Rust adds measured worker overhead. See [performance research and measurements](performance.md) for the
+checking, and dependency graph timings. Rust adds measured worker overhead. See [performance research and measurements](https://github.com/jiggy/bonsai/blob/main/docs/performance.md) for the
 current bottlenecks, optimizations, and Rust checker evaluation.
 
 Command elapsed time starts at the runtime clock origin and ends after console report
@@ -414,7 +418,7 @@ export const actions = { 'place-order': placeOrder }
 
 The same registry is statically resolved and executed. Bonsai owns the response assertions; a binding cannot declare an observation passed by merely entering a step. Every scenario outline row becomes a separate scenario, and every observation in that scenario remains a required check. Duplicated scenarios and files do not create extra allowance. Array indices normalize for accounting: `items[0].price` and `items[3].price` both count as `items[*].price`. Their assertions still check the exact positions.
 
-The built-in grammar supports these two literal step forms, JSON inputs and expected values, ordinary dotted selectors, and numeric array indices. TypeScript projects can also export literal `steps` definitions beside `actions` to map publisher-facing Given/When/Then language to input context, canonical actions, and individually required observations. Bonsai inspects that metadata without running step callbacks and retains the feature and definition locations. See [domain steps and named routes](integrations.md) for the complete example and supported forms.
+The built-in grammar supports these two literal step forms, JSON inputs and expected values, ordinary dotted selectors, and numeric array indices. TypeScript projects can also export literal `steps` definitions beside `actions` to map publisher-facing Given/When/Then language to input context, canonical actions, and individually required observations. Bonsai inspects that metadata without running step callbacks and retains the feature and definition locations. See [domain steps and named routes](https://github.com/jiggy/bonsai/blob/main/docs/integrations.md) for the complete example and supported forms.
 
 Backgrounds and outline expansion come from the official Gherkin parser. Unsupported or ambiguous steps, skip tags, DocStrings, DataTables, missing bindings, and analysis errors block acceptance. Existing invocation/response contracts need no migration; Python projects retain the built-in grammar.
 
@@ -529,6 +533,8 @@ authorization, verification settings, and the measured surface fixed.
 It reports projected budget fit beside the observed verdict. Acquire a fresh
 measurement when reported facts are missing or the fixed rules differ. Older
 reports still provide the observed verdict even if they lack replay inputs.
+An archived reclassification supplies the missing inventory only after its
+archived bytes and lexical counts match the original report.
 Compare cost changes on compatible measurements and distinguish changes in surface, allowance,
 weighting, and actual inventory. Use representative checkpoints to propose
 tighter or looser limits through the existing protected policy review.
@@ -705,7 +711,7 @@ preserve Bonsai's supported accounting. The native adapter explicitly preserves
 ambient type discovery and blocks known semantic gaps, including disabling the
 default library through a source directive. This is not universal compiler
 compatibility. See [native scope and commands](native-prototype.md) and
-[performance measurements](performance.md).
+[performance measurements](https://github.com/jiggy/bonsai/blob/main/docs/performance.md).
 
 ### Reviewed Jig binding routes
 
@@ -720,7 +726,7 @@ Jig runs an approved snapshot. Before application import and after verification,
 settings, and complete package digest match the analyzed source and that approval
 stays unchanged. Missing or stale approvals block acceptance under the existing
 feedback deadline. Bonsai never approves changes itself. See the
-[integration guide](integrations.md) for the supported launch/configuration
+[integration guide](https://github.com/jiggy/bonsai/blob/main/docs/integrations.md) for the supported launch/configuration
 subset, qualified runtime versions, and execution limits.
 
 ### Literal text resources
@@ -808,7 +814,7 @@ fixture ownership, trusted checker distribution, authoritative merge-candidate
 enforcement, and branch protection remain unfinished. The repository's CI checks
 the implementation, its executable product contracts, its example, and explicit
 release smoke tests; it is not the trusted admission system described in the
-design. See [the design](design.md) and [the implementation roadmap](roadmap.md).
+design. See [the design](https://github.com/jiggy/bonsai/blob/main/docs/design.md) and [the implementation roadmap](https://github.com/jiggy/bonsai/blob/main/docs/roadmap.md).
 
 Module initialization supports Bun's default import elision. When a load depends
 on import preservation, preserved or inherited configurations, legacy import flags,

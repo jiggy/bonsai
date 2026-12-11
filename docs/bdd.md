@@ -6,7 +6,7 @@ implementation that fulfills them. Use TDD's red/green/refactor discipline to
 implement those rules. Executable Gherkin and failing assertions support that
 work; they do not establish that a specification describes the right behavior.
 
-For Bonsai itself, [the product use cases](product.md) explain the maintainer
+For Bonsai itself, [the product use cases](https://github.com/jiggy/bonsai/blob/main/docs/product.md) explain the maintainer
 jobs and decisions behind the executable contracts.
 
 ## Discover the rule before choosing the test
@@ -159,7 +159,7 @@ Feature: Place orders only for valid quantities
 ```
 
 This uses the built-in invocation/response DSL. TypeScript projects can retain
-publisher-facing Given/When/Then through the [literal domain-step adapter](integrations.md).
+publisher-facing Given/When/Then through the [literal domain-step adapter](https://github.com/jiggy/bonsai/blob/main/docs/integrations.md).
 It maps Given context into action input and keeps each declared consequence as
 an independent observation; arbitrary Cucumber callbacks remain unsupported.
 The three examples above retain one `place-order`/`status` pair and every concrete
@@ -205,7 +205,7 @@ request handling can have their own technical regressions.
 
 Connect these stakeholder examples to your application's public actions and
 observations. Use Bonsai's invocation and response steps or the
-[literal domain-step adapter](integrations.md) where the supported boundary
+[literal domain-step adapter](https://github.com/jiggy/bonsai/blob/main/docs/integrations.md) where the supported boundary
 exposes those outcomes. Exercise the assembled interaction in the project's
 UI suite when that is where the outcomes are observable.
 [Supporting runners](verification.md) can supply compatible execution evidence.
@@ -290,14 +290,14 @@ The migrated accounting, source, check, project, and UX proofs live in
 `test/accounting-contracts.test.ts`, `test/source-contracts.test.ts`,
 `test/check-contracts.test.ts`, `test/project-contracts.test.ts`, and
 `test/ux-contracts.test.ts`. Worker protocol and scheduling regressions remain in
-`test/evidence-parallel.test.ts`. Consult [test ownership](../test/AGENTS.md) for
+`test/evidence-parallel.test.ts`. Consult [test ownership](https://github.com/jiggy/bonsai/blob/main/test/AGENTS.md) for
 the surrounding suites. Map assertions to their subject, not one technical test
 per feature or another runtime manifest.
 
 Network-dependent tarball/`bunx` acceptance stays in the explicit release check,
 `bun run test:package`; ordinary root verification has no network dependency.
 
-Use [the pull request template](../.github/pull_request_template.md) to explain
+Use [the pull request template](https://github.com/jiggy/bonsai/blob/main/.github/pull_request_template.md) to explain
 the stakeholder rule and examples, meaningful
 red/green or retrospective control/fault evidence, technical assertions moved and
 their destinations, surface/allowance change, retained-size change, and actual

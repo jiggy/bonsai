@@ -605,6 +605,33 @@ test('syntax highlighting preserves copyable configuration text while keeping ca
   assert.match(copyable(ui.get('policy-formula').innerHTML), /ceiling = floor\(min\(hardLimit,/)
 })
 
+test('offline recovery gives incomplete findings priority and keeps weighted units explicit', () => {
+  const data = fixture()
+  data.decision.status = 'incomplete'
+  data.decision.allowanceUnit = 'cost-units'
+  data.decision.retainedCost = { model: 'weighted-v1', units: 1200, derivedTokens: 0 }
+  data.decision.ceiling = 1100
+  data.recovery = {
+    inventory: false,
+    issue: 'Evidence collection interrupted: feedback deadline expired',
+    command: "bonsai check --root '/checkout <one>' --base 1234 --serial",
+  }
+  const ui = harness(data)
+  assert.match(ui.text('budget-state'), /Provisional/)
+  assert.match(ui.text('reduction'), /100 cost units above the ceiling \(provisional\)/)
+  assert.match(ui.text('budget-inventory'), /2,351 tokens/)
+  assert.match(ui.text('verdict-recovery'), /feedback deadline expired/)
+  assert.match(ui.get('verdict-recovery').innerHTML, /&lt;one&gt;/)
+  assert.match(ui.text('verdict-next'), /Inspect findings/)
+  assert.match(copyable(ui.get('policy-formula').innerHTML), /1,100 cost units/)
+
+  data.decision.status = 'reject'
+  data.recovery = { inventory: true }
+  const rejected = harness(data)
+  assert.match(rejected.text('verdict-next'), /Inspect retained inventory/)
+  assert.doesNotMatch(rejected.text('reduction'), /provisional/i)
+})
+
 test('effective settings expose reviewed authority and lifecycle findings from the report', () => {
   const data = fixture()
   const purpose = 'Keep orders available <script>bad()</script>'
@@ -633,6 +660,11 @@ test('effective settings expose reviewed authority and lifecycle findings from t
   assert.match(assessment, /Enduring surface · 2 pairs/)
   assert.match(assessment, /Enduring allowance · 100 tokens/)
   assert.match(assessment, /Temporary allowance · 10 tokens/)
+  data.decision.allowanceUnit = 'cost-units'
+  data.decision.retainedCost = { model: 'weighted-v1', units: 80, derivedTokens: 0 }
+  const weighted = harness(data).get('intent-assessment').innerHTML
+  assert.match(weighted, /Enduring allowance · 100 cost units/)
+  assert.match(weighted, /Temporary allowance · 10 cost units/)
   assert.match(
     assessment,
     /Approval finding · The selected base matches neither reviewed intent plan/,

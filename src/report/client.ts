@@ -426,6 +426,8 @@ export function reportClient(D: ReportData) {
       .join('')
   }
   function renderOverview() {
+    const status = D.decision.status
+    const provisional = status === 'incomplete'
     $('project-name').textContent = D.project
     $('run-date').textContent = 'Generated ' + D.generatedAt
     $('run-fingerprint').textContent = 'Snapshot ' + D.fingerprint
@@ -435,9 +437,9 @@ export function reportClient(D: ReportData) {
         : n(charged) + ' <span>' + budgetUnit + '</span>'
     $('retained-number').classList.toggle(
       'is-over-budget',
-      charged !== undefined && charged > ceiling,
+      !provisional && charged !== undefined && charged > ceiling,
     )
-    $('budget-state').textContent =
+    const budgetState =
       charged === undefined
         ? 'Incomplete measurement'
         : ceiling > 0
@@ -445,6 +447,11 @@ export function reportClient(D: ReportData) {
           : charged
             ? 'No allowance'
             : 'No retained cost'
+    $('budget-state').textContent =
+      provisional && charged !== undefined ? 'Provisional · ' + budgetState : budgetState
+    $('budget-inventory').textContent = D.decision.allowanceUnit
+      ? 'Raw inventory · ' + n(retained) + ' tokens'
+      : 'Raw tokens across the maintained inventory'
     $('budget-ceiling').textContent = 'Current ceiling ' + n(ceiling) + ' ' + budgetUnit
     renderBudgetCurve()
     $('reduction').innerHTML =
@@ -455,13 +462,16 @@ export function reportClient(D: ReportData) {
             n(charged - ceiling) +
             ' ' +
             budgetUnit +
-            ' above the ceiling.</strong><br><span class="caption">An arithmetic gap, not verified removable code.</span>'
+            ' above the ceiling' +
+            (provisional ? ' (provisional)' : '') +
+            '.</strong><br><span class="caption">An arithmetic gap. Review retained responsibilities before pruning.</span>'
           : '<strong>' +
             n(ceiling - charged) +
             ' ' +
             budgetUnit +
-            ' of headroom.</strong><br><span class="caption">All other requirements remain separate.</span>'
-    const status = D.decision.status
+            ' of headroom' +
+            (provisional ? ' (provisional)' : '') +
+            '.</strong><br><span class="caption">The verdict also depends on the other requirements.</span>'
     const banner = document.querySelector<HTMLElement>('.verdict-banner')!
     $('verdict-icon').textContent = status === 'pass' ? '✓' : status === 'reject' ? '×' : '△'
     banner.classList.toggle('is-pass', status === 'pass')
@@ -471,9 +481,24 @@ export function reportClient(D: ReportData) {
     $('verdict-explanation').textContent =
       status === 'pass'
         ? 'The evaluated candidate satisfies the reported requirements.'
-        : status === 'reject'
-          ? 'The evaluated candidate has recorded requirement violations.'
-          : 'Acceptance is not established. Resolve the recorded blockers and inspect provisional findings.'
+        : D.recovery?.inventory
+          ? 'Verification completed. Inspect retained inventory to review the overage.'
+          : status === 'reject'
+            ? 'The evaluated candidate has recorded requirement violations.'
+            : 'Resolve the recorded blocker before relying on the budget measurement.'
+    $('verdict-next').textContent = D.recovery?.inventory
+      ? 'Inspect retained inventory →'
+      : 'Inspect findings →'
+    const recovery = $('verdict-recovery')
+    recovery.hidden = !provisional
+    if (provisional) {
+      recovery.innerHTML = D.recovery?.issue
+        ? '<strong>Recorded blocker</strong> · ' + e(D.recovery.issue)
+        : ''
+      recovery.innerHTML += D.recovery?.command
+        ? '<br>After addressing it, rerun <code>' + e(D.recovery.command) + '</code>'
+        : '<br>After addressing the finding, rerun the same check in your project.'
+    }
     const findings = [
       ...D.problems.contracts.map((message) => ({ kind: 'Specification', message })),
       ...D.problems.source.map((message) => ({ kind: 'Source analysis', message })),
@@ -1228,8 +1253,8 @@ export function reportClient(D: ReportData) {
             ...(capacity
               ? [
                   `Enduring surface · ${n(capacity.enduringSurface)} pairs`,
-                  `Enduring allowance · ${n(capacity.enduringCeiling)} tokens`,
-                  `Temporary allowance · ${n(capacity.temporaryAllowance)} tokens`,
+                  `Enduring allowance · ${n(capacity.enduringCeiling)} ${budgetUnit}`,
+                  `Temporary allowance · ${n(capacity.temporaryAllowance)} ${budgetUnit}`,
                 ]
               : []),
             ...assessment.problems.map(
@@ -1249,7 +1274,7 @@ export function reportClient(D: ReportData) {
       .map((rule) => `<div class="excluded-row"><code>${e(rule)}</code></div>`)
       .join('')
     $('policy-formula').innerHTML = highlight(
-      `ceiling = floor(min(hardLimit,\n  bootstrap + perDoubling ×\n  log2(max(1, surface / bootstrapSurface))))\n\nbootstrap       ${n(policy.bootstrap)}\nbootstrapSurface  ${policy.bootstrapSurface}\nperDoubling      ${n(policy.perDoubling)}\nhardLimit       ${n(policy.hardLimit)}\nsurface          ${D.surface} pairs\n\nceiling         ${n(ceiling)} tokens`,
+      `ceiling = floor(min(hardLimit,\n  bootstrap + perDoubling ×\n  log2(max(1, surface / bootstrapSurface))))\n\nbootstrap       ${n(policy.bootstrap)}\nbootstrapSurface  ${policy.bootstrapSurface}\nperDoubling      ${n(policy.perDoubling)}\nhardLimit       ${n(policy.hardLimit)}\nsurface          ${D.surface} pairs\n\nceiling         ${n(ceiling)} ${budgetUnit}`,
       'policy',
     )
   }
@@ -1492,6 +1517,10 @@ export function reportClient(D: ReportData) {
       return
     }
     if (b.hasAttribute('data-show-blockers')) {
+      if (D.recovery?.inventory) {
+        navigate('inventory')
+        return
+      }
       const details = document.querySelector<HTMLDetailsElement>('.blocker-details')!
       details.open = true
       details.scrollIntoView({ block: 'nearest' })

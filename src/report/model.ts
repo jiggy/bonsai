@@ -1,7 +1,7 @@
 import { relative, resolve, sep } from 'node:path'
-import { lifecycleMessage } from '../check-report.ts'
+import { guardrailMessage, lifecycleMessage } from '../check-report.ts'
 import { sameExecutionIdentity } from '../identity.ts'
-import { validEvidence } from '../policy.ts'
+import { retainedOverage, validEvidence } from '../policy.ts'
 import { validRunnerEvidence } from '../runners.ts'
 import type { Check, Component, Config, Decision, Snapshot, Timing } from '../model.ts'
 
@@ -12,6 +12,7 @@ export type ReportContext = {
   configFile: string
   origin: { root: string; base: string; policy: string }
   base?: string
+  rerun?: string
   project: string
   generatedAt: string
 }
@@ -38,6 +39,7 @@ export type ReportData = {
   generatedAt: string
   fingerprint: string
   decision: Decision
+  recovery?: { inventory: boolean; issue?: string; command?: string }
   files: ReportFile[]
   components: ReportComponent[]
   features: ReportFeature[]
@@ -83,6 +85,11 @@ export type ReportData = {
 export function buildReportData(input: ReportInput, context: ReportContext): ReportData {
   const { snapshot, decision, timing } = input
   const { source, contracts, intent } = snapshot
+  const overage = retainedOverage(
+    decision.requiredReduction,
+    decision.allowanceUnit === 'cost-units',
+  )
+  const issue = decision.violations.find((violation) => violation !== overage)
   const checks = new Map(contracts.checks.map((check) => [check.id, check]))
   const featureMap = new Map<string, ReportFeature>()
   const feature = (path: string) => {
@@ -153,6 +160,17 @@ export function buildReportData(input: ReportInput, context: ReportContext): Rep
     generatedAt: context.generatedAt,
     fingerprint: snapshot.fingerprint,
     decision,
+    ...(decision.status !== 'pass' && {
+      recovery: {
+        inventory:
+          decision.status === 'reject' &&
+          decision.requiredReduction > 0 &&
+          decision.violations.length === 1 &&
+          decision.violations[0] === overage,
+        ...(issue && { issue }),
+        ...(context.rerun && { command: context.rerun }),
+      },
+    }),
     files: source.files.map(({ file, ...facts }) => ({
       ...facts,
       path: file,
@@ -182,9 +200,19 @@ export function buildReportData(input: ReportInput, context: ReportContext): Rep
         authorized: intent.cases.filter((entry) => entry.authorized).length,
         problems: intent.problems,
         violations: intent.violations,
-        lifecycle: Object.entries(intent.review).flatMap(([commitment, findings]) =>
-          findings.map((finding) => `${commitment} · ${lifecycleMessage(finding)}`),
-        ),
+        lifecycle: Object.entries(intent.review).flatMap(([id, findings]) => {
+          const commitment = context.config.intent?.commitments[id]
+          const evidence = commitment?.bet?.evidence
+          const guardrail = commitment?.bet?.guardrail
+          return [
+            ...findings.map(lifecycleMessage),
+            ...(evidence?.status === 'inconclusive'
+              ? [`Evidence inconclusive · ${evidence.source}`]
+              : []),
+            ...(evidence?.limitations ? [`Evidence limits · ${evidence.limitations}`] : []),
+            ...(guardrail ? [guardrailMessage(guardrail)] : []),
+          ].map((text) => `${id} · ${text}`)
+        }),
       },
     }),
     maintainedEntries: context.config.maintained.map((entry) => {

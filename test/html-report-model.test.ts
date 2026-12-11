@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import type { Component, Config, Contracts, Source } from '../src/model.ts'
 import { buildSnapshot } from '../src/retention.ts'
 import { evaluate } from '../src/policy.ts'
+import { assessIntent } from '../src/intent.ts'
 import { buildReportData, type ReportContext, type ReportInput } from '../src/report/model.ts'
 import { assumedIdentity } from './identity-fixture.ts'
 
@@ -118,6 +119,54 @@ function fixture() {
   }
   return { input, context }
 }
+
+test('report recovery distinguishes an incomplete check from a size-only rejection', () => {
+  const { input, context } = fixture()
+  context.rerun = 'bonsai check --root /project --base reviewed-base'
+  input.decision = {
+    ...input.decision,
+    status: 'incomplete',
+    requiredReduction: 10,
+    violations: ['Evidence collection interrupted', 'Retained size exceeds ceiling by 10 tokens'],
+  }
+  const incomplete = buildReportData(input, context).recovery
+  assert.deepEqual(incomplete, {
+    inventory: false,
+    issue: 'Evidence collection interrupted',
+    command: context.rerun,
+  })
+  input.decision.status = 'reject'
+  input.decision.violations.shift()
+  assert.equal(buildReportData(input, context).recovery?.inventory, true)
+})
+
+test('report keeps the recorded limitations and guardrail beside a product finding', () => {
+  const { input, context } = fixture()
+  context.config.intent = {
+    mode: 'review',
+    purpose: 'Make pickup reliable',
+    jobs: { pickup: 'Collect the right order' },
+    commitments: {
+      'pickup-window': {
+        title: 'Offer a wider pickup window',
+        jobs: ['pickup'],
+        state: 'experimental',
+        bet: {
+          hypothesis: 'More customers collect their order',
+          review: 'Compare completed pickups',
+          evidence: { status: 'supported', source: 'pickup.md', limitations: 'One store' },
+          guardrail: { status: 'breached', summary: 'Overtime doubled', source: 'operations.md' },
+        },
+      },
+    },
+  }
+  input.snapshot.intent = assessIntent(context.config.intent, input.snapshot.contracts)
+  assert.deepEqual(buildReportData(input, context).intent?.lifecycle, [
+    'pickup-window · Evidence supports the hypothesis · pickup.md · Compare completed pickups',
+    'pickup-window · Evidence limits · One store',
+    'pickup-window · Operational guardrail breached · Overtime doubled · operations.md',
+  ])
+})
 
 test('report keeps complete file costs and unknown classifications without inventory expansion', () => {
   const { input, context } = fixture()

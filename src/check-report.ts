@@ -19,9 +19,13 @@ const line = (text: string, role: Exclude<HumanLine, string>['role'] = 'text'): 
 
 export function guardrailLine(guardrail: OperationalGuardrail, indent: string) {
   return line(
-    `${indent}Operational guardrail ${guardrail.status} · ${guardrail.summary} · ${guardrail.source}`,
+    indent + guardrailMessage(guardrail),
     guardrail.status === 'met' ? 'detail' : 'warning',
   )
+}
+
+export function guardrailMessage(guardrail: OperationalGuardrail) {
+  return `Operational guardrail ${guardrail.status} · ${guardrail.summary} · ${guardrail.source}`
 }
 
 const bounded = <T>(items: T[], limit: number) => (limit ? items.slice(0, limit) : items)
