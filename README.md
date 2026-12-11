@@ -77,3 +77,22 @@ artifact IDs, digests, captured policy and revision references, the separately
 reconciled Git tree, and the portable-reference audit. The measured transformed
 Bonsai references total 4,140 raw tokens. Where CI omitted a provenance
 field, the original checkpoint still shows it as unknown.
+
+## Retrospective pricing of a necessary maintenance change
+
+The alpha.3 publisher needed a correction to select and extract the tested CI
+artifacts into their expected destinations. The change kept Bonsai's 91-pair
+authorized surface and active raw policy. The original size-only rejections
+recorded 337 of 337 observations at both revisions. The repair added 340 raw
+tokens and 348 cost units when both trees were repriced with the same draft
+weighted-v3 policy.
+
+`maintenance-reprice.json` records the report digests and each observation.
+To reproduce the projection, recover the original reports from
+`10ce638-calibration.zip` and `546d097-root.zip` and materialize their exact Git
+trees. Use Bun 1.4.4 with the named checker source and the protected role policy
+from `3ec84cc-paired.zip`. Match the full file list and original fingerprint
+via `src/inventory.ts`. Compute the protected role facts on that inventory
+using the recorded source classifications, and price them with
+`src/retained-cost.ts`. These are retrospective prices for recorded facts.
+They establish a maintenance example at one surface.
