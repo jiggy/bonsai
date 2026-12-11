@@ -17,6 +17,7 @@ Use the [adoption guide](adoption.md) for your first project, the [CLI reference
 | `bonsai explain objective <id>` | Look up earlier experiments by their shared outcome |
 | `bonsai impact <commitment>` | Preview withdrawal, including declared dependents, rollout flag references, and shared behavior |
 | `bonsai config show` | Inspect effective configuration and its origin |
+| `bonsai history <report-or-checkpoint>...` | Save observed accounting and compare a proposed policy |
 | `bonsai completion <shell>` | Generate bash, zsh, fish, or PowerShell completions |
 | `bonsai help [command]` | Show help, or capabilities with `--json` |
 | `bonsai version` | Show the installed version |
@@ -480,7 +481,9 @@ verification, contracts, configuration, CSS, and unclassified files use 1000.
 Recognized governing files such as `AGENTS.md` and `SKILL.md` use the reviewed
 instruction weight above 1000. Markdown and recognized static media use a
 content weight from 1 to 999. Executable files take the implementation role
-regardless of their name. Add the weighted amounts and round up once.
+regardless of their name. The inventory lists governing instruction files and
+their containing scopes. This describes placement, since actual loading depends
+on the agent and task. Add the weighted amounts and round up once.
 
 A reviewed `copies` entry covers a byte-identical, maintained Markdown copy.
 Both paths remain in inventory and fingerprints. The canonical source must

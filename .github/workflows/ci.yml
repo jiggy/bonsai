@@ -433,12 +433,22 @@ jobs:
                 timing: snapshot?.timing ?? null
               }));
             }'
+      - name: Extract a compact checkpoint from the saved root result
+        if: always()
+        env:
+          BONSAI_SELF_CHECK_REPORT: ${{ runner.temp }}/bonsai-self-check.json
+        run: |
+          if [ -s "$BONSAI_SELF_CHECK_REPORT" ]; then
+            bun src/cli.ts history "$BONSAI_SELF_CHECK_REPORT" --revision "$(git rev-parse HEAD)" --json > "${RUNNER_TEMP}/bonsai-checkpoint.json"
+          fi
       - name: Save full-root self-check evidence and timings
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: bonsai-self-check
-          path: ${{ runner.temp }}/bonsai-self-check.json
+          path: |
+            ${{ runner.temp }}/bonsai-self-check.json
+            ${{ runner.temp }}/bonsai-checkpoint.json
           if-no-files-found: ignore
           retention-days: 14
       - name: Save root timing diagnostics

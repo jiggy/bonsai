@@ -16,6 +16,7 @@ export type RetainedInventory = {
   maintained: string[]
   excluded: string[]
   tokens: { implementation: number; instructions: number; content: number }
+  instructionFiles: { path: string; scope: string; tokens: number }[]
   copyCandidates: { path: string; digest: string; tokens: number }[]
 }
 
@@ -85,17 +86,24 @@ export function retainedInventory(
   editorialDigests: ReadonlyMap<string, string>,
 ): RetainedInventory {
   const tokens = { implementation: 0, instructions: 0, content: 0 }
+  const instructionFiles: RetainedInventory['instructionFiles'] = []
   const copyCandidates: RetainedInventory['copyCandidates'] = []
   const executable = new Set(
     source.components.filter(({ name }) => name !== '<resource>').map(({ file }) => file),
   )
   for (const { file, tokens: amount, executable: runs } of source.files) {
     if (runs || executable.has(file)) tokens.implementation += amount
-    else if (authority(file)) tokens.instructions += amount
-    else if (editorial(file) || media(file)) {
+    else if (authority(file)) {
+      tokens.instructions += amount
+      instructionFiles.push({
+        path: file,
+        scope: file.slice(0, Math.max(0, file.lastIndexOf('/'))) || '.',
+        tokens: amount,
+      })
+    } else if (editorial(file) || media(file)) {
       tokens.content += amount
       const digest = editorialDigests.get(file)
-      if (digest) copyCandidates.push({ path: file, digest, tokens: amount })
+      if (digest && local(file)) copyCandidates.push({ path: file, digest, tokens: amount })
     } else tokens.implementation += amount
   }
   const { maintained, exclude = [], bindings } = config
@@ -108,6 +116,7 @@ export function retainedInventory(
     maintained,
     excluded: exclude,
     tokens,
+    instructionFiles,
     copyCandidates,
   }
 }
@@ -157,9 +166,26 @@ export function validRetainedInventory(value: unknown): value is RetainedInvento
     !amount(inventory.tokens.implementation) ||
     !amount(inventory.tokens.instructions) ||
     !amount(inventory.tokens.content) ||
+    !Array.isArray(inventory.instructionFiles) ||
     !Array.isArray(inventory.copyCandidates)
   )
     return false
+  let instructionTotal = 0
+  const instructionPaths = new Set<string>()
+  for (const item of inventory.instructionFiles) {
+    if (
+      !object(item) ||
+      typeof item.path !== 'string' ||
+      !authority(item.path) ||
+      item.scope !== (item.path.slice(0, Math.max(0, item.path.lastIndexOf('/'))) || '.') ||
+      !amount(item.tokens) ||
+      instructionPaths.has(item.path)
+    )
+      return false
+    instructionPaths.add(item.path)
+    instructionTotal += item.tokens
+  }
+  if (instructionTotal !== inventory.tokens.instructions) return false
   const seen = new Set<string>()
   let total = 0
   for (const item of inventory.copyCandidates) {

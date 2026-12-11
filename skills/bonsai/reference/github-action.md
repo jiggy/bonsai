@@ -161,7 +161,7 @@ not supported by the CLI's base comparison; check a repository root.
 | `retained-cost` | Weighted retained cost when the reviewed policy selects it |
 | `allowance-unit` | `tokens` or `cost-units` for the allowance and required reduction |
 | `allowance` | Global ceiling under the base policy |
-| `required-reduction` | Tokens to reclaim to fit that ceiling |
+| `required-reduction` | Cost to reclaim in the stated allowance unit |
 | `report-path` | Absolute path to the raw JSON report, suitable for artifact upload |
 
 The job summary shows the verdict, measured tokens, allowance, required

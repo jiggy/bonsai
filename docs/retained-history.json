@@ -1,0 +1,79 @@
+{
+  "schema": "bonsai-history-v1",
+  "checkpoints": [
+    {
+      "fingerprint": "57c63d1368bcbf9af97475db5859859af3a5251523aa83f19a56d736f92f4d17",
+      "revision": "021427f16a78ccfbc5e411d0817a494e4ea7c35e",
+      "reportDigest": "264c852867e9871fdbd3150792e6939afd2d1bb34353c7150feb3d46e29beafc",
+      "identity": {
+        "schema": "bonsai-execution-v1",
+        "checker": {
+          "name": "@jigging/bonsai",
+          "version": "0.0.0-alpha.2",
+          "digest": "d707168df65bee3ba32d6bc2171b6beee815f236403d9406df231502b37f1615"
+        },
+        "runtime": {
+          "name": "bun",
+          "version": "1.4.4",
+          "options": "95cb9b4f84ceff132cc7a875d8c192bf4997016a939ee64141c1fd628c0e8738"
+        },
+        "compiler": {
+          "name": "tsrs",
+          "version": "0.18.0-ts7.1.0-dev.20260929",
+          "digest": "c5311d51abcebda138d241d1ab5b7629a44a18129c3e66316539e008f98bc0d6"
+        }
+      },
+      "actual": {
+        "status": "reject",
+        "surface": 89,
+        "retained": 696864,
+        "ceiling": 24307,
+        "requiredReduction": 672557
+      },
+      "analysisComplete": true,
+      "evidence": {
+        "complete": true,
+        "passed": 332,
+        "required": 332
+      },
+      "feedbackMs": 17254.195925
+    },
+    {
+      "fingerprint": "bcb329fc65987c3b415532f62897e613f2aafc6c17debe37b5132b790815b585",
+      "revision": "ff86ed969e1558abe7b297d6e23e23d703050785",
+      "reportDigest": "41808fe063c98041c437ea582a95f885aa1350beadf647711e1e43fc76101370",
+      "identity": {
+        "schema": "bonsai-execution-v1",
+        "checker": {
+          "name": "@jigging/bonsai",
+          "version": "0.0.0-alpha.2",
+          "digest": "d707168df65bee3ba32d6bc2171b6beee815f236403d9406df231502b37f1615"
+        },
+        "runtime": {
+          "name": "bun",
+          "version": "1.4.4",
+          "options": "95cb9b4f84ceff132cc7a875d8c192bf4997016a939ee64141c1fd628c0e8738"
+        },
+        "compiler": {
+          "name": "tsrs",
+          "version": "0.18.0-ts7.1.0-dev.20260929",
+          "digest": "c5311d51abcebda138d241d1ab5b7629a44a18129c3e66316539e008f98bc0d6"
+        }
+      },
+      "actual": {
+        "status": "reject",
+        "surface": 89,
+        "retained": 705168,
+        "ceiling": 24307,
+        "requiredReduction": 680861
+      },
+      "analysisComplete": true,
+      "evidence": {
+        "complete": true,
+        "passed": 332,
+        "required": 332
+      },
+      "feedbackMs": 17816.068361
+    }
+  ]
+}
