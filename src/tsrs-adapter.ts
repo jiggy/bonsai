@@ -434,8 +434,51 @@ export async function createTsrsProgram(
       problems.push(...lexical.value)
       return { program: undefined, problems, close }
     }
+    let filePackageProof: Awaited<ReturnType<typeof import('./file-packages.ts').proveFilePackages>>
+    if (config && 'file' in config) {
+      try {
+        const remote = new Map<string, Promise<NativeSourceFile | undefined>>()
+        filePackageProof = await (await import('./file-packages.ts')).proveFilePackages(
+          root,
+          new Set(maintained.map((file) => resolve(root, file))),
+          localFiles,
+          config.file,
+          async (file, specifier) => {
+            let requested = remote.get(file)
+            if (!requested) {
+              requested = nativeProgram.getSourceFile(file)
+              remote.set(file, requested)
+            }
+            const ast = await requested
+            if (ast && ast.text !== specifier.getSourceFile().text)
+              throw new Error(`Source changed during native analysis: ${relative(root, file)}`)
+            const kind = ts.SyntaxKind[specifier.kind]
+            const start = specifier.getStart()
+            const end = specifier.end
+            const node =
+              ast && indexNativeSpans(ast, [{ start, end, kind }]).get(nodeKey(start, end, kind))
+            if (!node) return undefined
+            const target = await nativeProgram.getResolvedModuleFromModuleSpecifier(
+              node as Parameters<typeof nativeProgram.getResolvedModuleFromModuleSpecifier>[0],
+              file,
+            )
+            return target?.resolvedFileName
+          },
+        )
+      } catch (error) {
+        problems.push(
+          `Rust checker unsupported: Cannot verify local file package. ${error instanceof Error ? error.message : String(error)}`,
+        )
+        return { program: undefined, problems, close }
+      }
+    }
+    const semanticNames = names.map((file) => filePackageProof?.copies.get(file) ?? file)
+    if (filePackageProof)
+      for (const copy of filePackageProof.copies.values()) external.delete(canonical(copy))
     graphTimer.start('native-asts')
-    const remoteFiles = await Promise.all(names.map((file) => nativeProgram.getSourceFile(file)))
+    const remoteFiles = await Promise.all(
+      semanticNames.map((file) => nativeProgram.getSourceFile(file)),
+    )
     graphTimer.start('locations')
     for (const [index, file] of names.entries()) {
       const ast = localFiles.get(canonical(file))!
@@ -573,6 +616,11 @@ export async function createTsrsProgram(
       localSpans.set(canonical(file), spans)
       nativeFiles.set(canonical(file), remote)
       nativeSpans.set(canonical(file), remoteNodes)
+      const observed = canonical(semanticNames[index]!)
+      if (observed !== canonical(file)) {
+        localSpans.set(observed, spans)
+        nativeFiles.set(observed, remote)
+      }
       requests.push(queries)
     }
 
@@ -581,12 +629,19 @@ export async function createTsrsProgram(
         ? await jsxAugmentationUses(api, baseline, nativeProgram, localFiles.values())
         : undefined
 
+    const projectedCopies = new Map(
+      [...(filePackageProof?.copies ?? [])].map(([original, copy]) => [
+        canonical(copy),
+        localFiles.get(canonical(original))!,
+      ]),
+    )
     const allFiles = allNames.map(
       (file) =>
+        projectedCopies.get(canonical(file)) ??
         localFiles.get(canonical(file)) ??
         ({ fileName: file, kind: ts.SyntaxKind.SourceFile } as ts.SourceFile),
     )
-    const fileMap = new Map(allFiles.map((file) => [canonical(file.fileName), file]))
+    const fileMap = new Map(allFiles.map((file, index) => [canonical(allNames[index]!), file]))
     const symbols = new Map<string, NativeSymbol>()
     const aliases = new Map<string, NativeSymbol>()
     const locations = new Map<ts.Node, NativeSymbol | undefined>()
@@ -602,7 +657,7 @@ export async function createTsrsProgram(
         const [tokens, symbols] = await Promise.all([
           identifiers.length
             ? checker.getSymbolAtPosition(
-                names[file]!,
+                semanticNames[file]!,
                 identifiers.map((entry) => entry.local.getStart()),
               )
             : [],
@@ -879,14 +934,21 @@ export async function createTsrsProgram(
     }
     const program = {
       getSourceFile: (file: string) => localFiles.get(canonical(file)),
-      getSourceFiles: () => allFiles,
+      getSourceFiles: () => (projectedCopies.size ? [...new Set(allFiles)] : allFiles),
       isSourceFileFromExternalLibrary: (file: ts.SourceFile) =>
         external.has(canonical(file.fileName)),
       isSourceFileDefaultLibrary: (file: ts.SourceFile) => libraries.has(canonical(file.fileName)),
       getTypeChecker: () => semantic,
     } as unknown as ts.Program
     graphTimer.start('rules')
-    return { program, problems, close, graphTimer, typeModules }
+    return {
+      program,
+      problems,
+      close,
+      graphTimer,
+      typeModules,
+      filePackages: filePackageProof?.receipt,
+    }
   } catch (error) {
     await close().catch(() => {})
     throw error

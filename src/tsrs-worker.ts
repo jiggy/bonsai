@@ -77,6 +77,7 @@ async function analyze(request: Request) {
       diagnosticCategories: ['config', 'options', 'syntactic', 'bind', 'global', 'semantic'],
       backend: 'tsrs',
       version,
+      filePackages: adapter.filePackages,
       elapsedMs: performance.now() - started,
       timing: timer.report(),
     }

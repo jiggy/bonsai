@@ -153,6 +153,22 @@ snapshot that masks one declaration, using an exact JSX attribute location.
 Keep the original source and program for all candidate facts. Every declaration
 is fully charged. Unused augmentations acquire no ancestry.
 
+`file-packages.ts` recognizes copied root `file:` packages in the bounded TSX
+configuration. Require a maintained declaration and original files, an exact
+Bun lock destination, matching ESM metadata, and exact Bun/native paths for
+literal TypeScript exports and their relative closure. Project only verified
+installed symbols onto their matching authored declarations. Charge maintained
+files independently of the projection. Historical analysis resolves from its
+own archive location and requires its own inputs.
+
+`file-package-receipt.ts` binds the selected file digests, resolution paths, and
+configuration owners to the existing candidate fingerprint. Recapture them after
+source analysis and after verification in a fresh Bun process because package
+lookup caches can hide a new installation path. Recheck them in the fresh
+application runtime before every registry import. Never run an installer or use
+a candidate install for a historical base. The receipt is compiler-free and
+travels through the existing authenticated evidence path.
+
 `contracts.ts` uses Gherkin's public parser/compiler API with one local incrementing ID callback per feature file, shared by its AstBuilder and pickle compiler. Preserve IDs and source locations across outline rows and split files. Avoid loading the separate Cucumber Messages schema barrel solely for its trivial ID generator; Gherkin supplies its own compatible transitive Messages dependency.
 
 `domain-steps.ts` inspects literal exported TypeScript step metadata without candidate execution. Keep its compiler import type-only, capture templates bounded, context scenario-local, canonical action identities intact, and every observation independently required. Unsupported or ambiguous definitions block rather than guess. `steps` receives ancestry only from observations using its definitions; it must not root all registered handlers.
@@ -248,7 +264,7 @@ Incomplete human reports lead with deduplicated blockers, distinguish unrun chec
 
 Failed observations may add a diagnostic `response` preview when the action returned normally. Bound its representation to 512 Unicode code points and 2 KiB, with depth two, eight object fields, five array slots, and 32 field visits; mark truncation and avoid getters, custom inspection hooks, and proxies. Bound property names before formatting and use placeholders for Symbols and BigInts. Own-key enumeration still scales with the response object; these are representation limits, not a constant-work guarantee. Cache the preview per action occurrence and display it once for dependent failures. Keep every observation, existing error, and verdict intact. Returned `error` or `status` fields remain ordinary application data; thrown action errors retain their own cause without a stale response preview. Validate the optional field in isolated evidence shards, and preserve legacy records without it.
 
-The internal `project-bindings-v1` adapter recognizes only the known application worker's `loadActions` import of `target.url`, where a const target comes directly from `projectBindingTarget` with the loader's own project/config/fingerprint parameters. Match both modules' contents to the installed checker implementation, including in archives; symbol linkage alone or filenames never authorize a loader. Validate maintained membership and fingerprint before loading; require a matching binding-import receipt in evidence. Record source provenance without granting registry-export ancestry. Other computed imports, including lookalike helpers, remain unsupported. Pass the effective configuration through the worker; never substitute candidate-local scope for trusted policy input.
+The internal `project-bindings-v1` adapter recognizes only the known application worker's `loadActions` import of `target.url`, where a const target comes directly from `projectBindingTarget` with the loader's own project, config, fingerprint, and optional package receipt parameters. Match both modules' contents to the installed checker implementation, including in archives; symbol linkage alone or filenames never authorize a loader. Validate maintained membership and fingerprint before loading; require a matching binding-import receipt in evidence. Record source provenance without granting registry-export ancestry. Other computed imports, including lookalike helpers, remain unsupported. Pass the effective configuration through the worker; never substitute candidate-local scope for trusted policy input.
 
 TypeScript analysis uses pinned tsrs for both the base and candidate. Native
 binding suffixes select the Python and Rust adapters and their receipts. Keep

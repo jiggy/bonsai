@@ -1,0 +1,400 @@
+import { lstatSync, readFileSync } from 'node:fs'
+import { dirname, resolve, sep } from 'node:path'
+import ts from 'typescript'
+import {
+  nearestPackageInput,
+  packageBytes,
+  packageDigest,
+  packagePath,
+  resolvePackageImport,
+  type FilePackageReceipt,
+} from './file-package-receipt.ts'
+
+type Json = Record<string, unknown>
+type NativeResolution = (
+  file: string,
+  specifier: ts.StringLiteralLike,
+) => Promise<string | undefined>
+
+const object = (value: unknown): Json | undefined =>
+  value && typeof value === 'object' && !Array.isArray(value) ? (value as Json) : undefined
+const inside = (directory: string, file: string) => file.startsWith(directory + sep)
+const dependencyGroups = [
+  'dependencies',
+  'devDependencies',
+  'optionalDependencies',
+  'peerDependencies',
+]
+const ownPath = (file: string) =>
+  /^(?:[\w@.-]+\/)*[\w@.-]+$/.test(file) &&
+  file.split('/').every((part) => part !== '.' && part !== '..' && part !== 'node_modules')
+const sourcePath = /\.tsx?$/
+const namePattern = /^(?:@[a-z\d][a-z\d._-]*\/)?[a-z\d][a-z\d._-]*$/
+const utf8 = new TextDecoder('utf-8', { fatal: true })
+
+function assert(ok: unknown, detail: string): asserts ok {
+  if (!ok) throw new Error(detail)
+}
+
+function json(file: string, bytes: Buffer, lock = false): Json {
+  const text = utf8.decode(bytes)
+  const tree = ts.parseJsonText(file, text)
+  const unique = (node: ts.Node): void => {
+    if (ts.isObjectLiteralExpression(node)) {
+      const keys = new Set<string>()
+      for (const property of node.properties) {
+        assert(
+          ts.isPropertyAssignment(property) && ts.isStringLiteral(property.name),
+          'Expected literal keys in ' + file,
+        )
+        const key = property.name.text
+        assert(!keys.has(key) && key !== '__proto__', 'Ambiguous key in ' + file)
+        keys.add(key)
+      }
+    }
+    ts.forEachChild(node, unique)
+  }
+  unique(tree)
+  const parsed = lock
+    ? ts.parseConfigFileTextToJson(file, text)
+    : { config: JSON.parse(text), error: undefined }
+  const value = object(parsed.config)
+  assert(!parsed.error && value, 'Invalid JSON in ' + file)
+  return value
+}
+
+function dependencies(manifest: Json, name: string) {
+  return dependencyGroups
+    .map((group) => object(manifest[group])?.[name])
+    .filter((entry) => entry !== undefined)
+}
+
+function packageName(specifier: string) {
+  const parts = specifier.split('/')
+  const name = parts.slice(0, specifier.startsWith('@') ? 2 : 1).join('/')
+  return namePattern.test(name) ? name : undefined
+}
+
+function literalTarget(manifest: Json, subpath: string) {
+  const exported = manifest.exports
+  const map = object(exported)
+  assert(!map || !Object.keys(map).some((key) => key.includes('*')), 'Wildcard package exports')
+  const rootFields = [manifest.main, manifest.module, manifest.types, manifest.typings].filter(
+    (entry) => entry !== undefined,
+  )
+  const selected =
+    exported === undefined
+      ? subpath === '.'
+        ? rootFields[0]
+        : undefined
+      : map && Object.keys(map).every((key) => key === '.' || key.startsWith('./'))
+        ? map[subpath]
+        : subpath === '.'
+          ? exported
+          : undefined
+  const conditions = object(selected)
+  const options = conditions ? Object.values(conditions) : [selected]
+  assert(
+    !conditions ||
+      Object.keys(conditions).every((key) => ['types', 'import', 'default'].includes(key)),
+    'Unsupported package export conditions',
+  )
+  const target = options[0]
+  assert(
+    typeof target === 'string' &&
+      target.startsWith('./') &&
+      ownPath(target.slice(2)) &&
+      sourcePath.test(target) &&
+      !target.endsWith('.d.ts') &&
+      options.every((option) => option === target) &&
+      (subpath !== '.' || rootFields.every((option) => option === target)),
+    'Expected one literal TypeScript entry for ' + subpath,
+  )
+  return target
+}
+
+function specifiers(ast: ts.SourceFile, strict = false): ts.StringLiteralLike[] {
+  const found: ts.StringLiteralLike[] = []
+  const visit = (node: ts.Node): void => {
+    if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
+      if (strict) assert(!node.attributes, 'Unsupported import attributes in ' + ast.fileName)
+      if (node.moduleSpecifier && ts.isStringLiteralLike(node.moduleSpecifier))
+        found.push(node.moduleSpecifier)
+    } else if (ts.isImportTypeNode(node)) {
+      if (strict)
+        assert(
+          !node.attributes &&
+            ts.isLiteralTypeNode(node.argument) &&
+            ts.isStringLiteralLike(node.argument.literal),
+          'Unsupported import type in ' + ast.fileName,
+        )
+      if (ts.isLiteralTypeNode(node.argument) && ts.isStringLiteralLike(node.argument.literal))
+        found.push(node.argument.literal)
+    } else if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
+      const argument = node.arguments[0]
+      const literal = node.arguments.length === 1 && argument && ts.isStringLiteralLike(argument)
+      if (strict) assert(literal, 'Unsupported dynamic import in ' + ast.fileName)
+      if (argument && ts.isStringLiteralLike(argument)) found.push(argument)
+    }
+    if (strict)
+      assert(
+        !ts.isImportEqualsDeclaration(node) &&
+          !ts.isExportAssignment(node) &&
+          !(ts.isModuleDeclaration(node) && ts.isStringLiteral(node.name)) &&
+          !(ts.isMetaProperty(node) && node.keywordToken === ts.SyntaxKind.ImportKeyword) &&
+          !ts.isJsxOpeningLikeElement(node) &&
+          !ts.isJsxOpeningFragment(node) &&
+          !(
+            ts.isIdentifier(node) &&
+            ['require', 'module', 'exports', 'eval', 'Function'].includes(node.text)
+          ),
+        'Unsupported module syntax in ' + ast.fileName,
+      )
+    ts.forEachChild(node, visit)
+  }
+  visit(ast)
+  return found
+}
+
+/** Project installed native symbols onto matching maintained files. */
+export async function proveFilePackages(
+  root: string,
+  maintained: ReadonlySet<string>,
+  files: ReadonlyMap<string, ts.SourceFile>,
+  config: string,
+  nativeResolve: NativeResolution,
+) {
+  const rootManifest = resolve(root, 'package.json')
+  const lockFile = resolve(root, 'bun.lock')
+  if (!lstatSync(rootManifest, { throwIfNoEntry: false })?.isFile()) return undefined
+  let declared: Json | undefined
+  try {
+    declared = object(JSON.parse(readFileSync(rootManifest, 'utf8')))
+  } catch {
+    // Leave ordinary external package diagnostics to the native compiler.
+    return undefined
+  }
+  if (!declared) return undefined
+  const declarations = declared
+  if (
+    !dependencyGroups.some((group) =>
+      Object.values(object(declarations[group]) ?? {}).some(
+        (entry) => typeof entry === 'string' && entry.startsWith('file:'),
+      ),
+    )
+  )
+    return undefined
+  const imported = [...files.values()].flatMap((ast) => specifiers(ast))
+  const selected = imported.filter((specifier) => {
+    const name = packageName(specifier.text)
+    return (
+      name &&
+      dependencies(declarations, name).some(
+        (entry) => typeof entry === 'string' && entry.startsWith('file:'),
+      )
+    )
+  })
+  if (!selected.length) return undefined
+  assert(maintained.has(rootManifest), 'The dependency declaration must be maintained')
+  const copies = new Map<string, string>()
+  const inputs = new Map<string, Buffer>()
+  const scopes = new Map<string, FilePackageReceipt['scopes'][number]>()
+  const imports = new Map<string, FilePackageReceipt['imports'][number]>()
+  const read = (file: string): Buffer => {
+    const observed = inputs.get(file)
+    if (observed) return observed
+    const bytes = packageBytes(file)
+    inputs.set(file, bytes)
+    return bytes
+  }
+  const path = (file: string) => packagePath(root, file)
+  const manifest = json(rootManifest, read(rootManifest))
+  assert(!Object.hasOwn(manifest, 'workspaces'), 'Workspace declaration is unsupported')
+  const lock = json(lockFile, read(lockFile), true)
+  const locked = object(object(lock.workspaces)?.[''])
+  const packages = object(lock.packages)
+  assert(
+    lock.lockfileVersion === 2 && lock.configVersion === 1 && locked && packages,
+    'Expected a Bun 1.4.4 text lockfile with a root importer',
+  )
+
+  const capture = (original: string, installed: string) => {
+    assert(
+      maintained.has(original),
+      'Selected package input outside maintained inventory: ' + path(original),
+    )
+    assert(
+      !maintained.has(installed),
+      'Installed copy is also a maintained input: ' + path(installed),
+    )
+    const bytes = read(original)
+    assert(
+      bytes.equals(read(installed)),
+      'Installed package bytes differ at ' +
+        path(installed) +
+        '. Refresh the installation and rerun the check',
+    )
+    return bytes
+  }
+  const scope = (file: string, manifest: string) => {
+    const previous = scopes.get(file)
+    assert(
+      nearestPackageInput(file, 'package.json') === manifest,
+      'Unexpected package scope for ' + path(file),
+    )
+    if (previous) return previous
+    const tsconfig = nearestPackageInput(file, 'tsconfig.json')
+    const bunfig = nearestPackageInput(file, 'bunfig.toml')
+    assert(!tsconfig || tsconfig === config, 'Unexpected compiler configuration for ' + path(file))
+    for (const settings of [tsconfig, bunfig]) {
+      if (!settings) continue
+      assert(maintained.has(settings), 'Unmaintained executable settings for ' + path(file))
+      const bytes = read(settings)
+      if (settings === bunfig)
+        assert(
+          /^\s*env[ \t]*=[ \t]*false\s*$/.test(bytes.toString('utf8')),
+          'Unsupported Bun settings at ' + path(settings),
+        )
+    }
+    read(manifest)
+    read(file)
+    const observed = {
+      file: path(file),
+      manifest: path(manifest),
+      tsconfig: tsconfig ? path(tsconfig) : null,
+      bunfig: bunfig ? path(bunfig) : null,
+    }
+    scopes.set(file, observed)
+    return observed
+  }
+  const resolved = async (file: string, specifier: ts.StringLiteralLike, expect: string) => {
+    assert(
+      (await nativeResolve(file, specifier)) === expect,
+      'Native resolution differs for ' + specifier.text + ' at ' + path(file),
+    )
+    assert(
+      resolvePackageImport(file, specifier.text) === expect,
+      'Bun resolution differs for ' + specifier.text + ' at ' + path(file),
+    )
+    const row = { from: path(file), specifier: specifier.text, to: path(expect) }
+    imports.set(JSON.stringify(row), row)
+  }
+  for (const specifier of selected) {
+    const parent = specifier.parent
+    assert(
+      !((ts.isImportDeclaration(parent) || ts.isExportDeclaration(parent)) && parent.attributes) &&
+        !(ts.isCallExpression(parent) && parent.arguments.length !== 1),
+      'Unsupported import options for ' + specifier.text,
+    )
+    const name = packageName(specifier.text)!
+    const [declaration, ...duplicates] = dependencies(manifest, name)
+    const [lockedDeclaration, ...lockedDuplicates] = dependencies(locked, name)
+    assert(
+      typeof declaration === 'string' &&
+        declaration === lockedDeclaration &&
+        !duplicates.length &&
+        !lockedDuplicates.length,
+      'Dependency declaration and lock disagree for ' + name,
+    )
+    const destination = declaration.slice('file:'.length).replace(/^\.\//, '')
+    const entry = packages[name]
+    assert(
+      ownPath(destination) &&
+        Array.isArray(entry) &&
+        typeof entry[0] === 'string' &&
+        entry[0].startsWith(name + '@file:') &&
+        entry[0].slice((name + '@file:').length).replace(/^\.\//, '') === destination,
+      'Lock does not pin the declared package directory for ' + name,
+    )
+    const source = resolve(root, destination)
+    const install = resolve(root, 'node_modules', name)
+    const metadata = resolve(source, 'package.json')
+    const installedMetadata = resolve(install, 'package.json')
+    const packageJson = json(metadata, capture(metadata, installedMetadata))
+    assert(
+      packageJson.name === name &&
+        packageJson.type === 'module' &&
+        !['browser', 'imports', 'react-native', 'typesVersions'].some((key) =>
+          Object.hasOwn(packageJson, key),
+        ),
+      'Expected an unambiguous ESM package for ' + name,
+    )
+    const from = specifier.getSourceFile().fileName
+    scope(from, rootManifest)
+    const subpath = specifier.text === name ? '.' : '.' + specifier.text.slice(name.length)
+    const entryPath = literalTarget(packageJson, subpath)
+    const visit = async (original: string, installed: string): Promise<void> => {
+      if (copies.has(original)) {
+        assert(
+          copies.get(original) === installed,
+          'Multiple installed instances for ' + path(original),
+        )
+        return
+      }
+      assert(
+        inside(source, original) &&
+          inside(install, installed) &&
+          sourcePath.test(original) &&
+          !original.endsWith('.d.ts'),
+        'Selected closure escapes its package at ' + path(original),
+      )
+      const bytes = capture(original, installed)
+      const authored = scope(original, metadata)
+      const runtime = scope(installed, installedMetadata)
+      assert(
+        authored.tsconfig === runtime.tsconfig && authored.bunfig === runtime.bunfig,
+        'Selected package files require the same executable options at ' + path(original),
+      )
+      const ast = files.get(original)
+      assert(
+        ast &&
+          ast.text === utf8.decode(bytes) &&
+          ts.isExternalModule(ast) &&
+          !ast.referencedFiles.length &&
+          !ast.typeReferenceDirectives.length &&
+          !ast.libReferenceDirectives.length &&
+          !ts
+            .getLeadingCommentRanges(ast.text, 0)
+            ?.some(({ pos, end }) => /@(?:jsx\w*|ts-\w+)\b/i.test(ast.text.slice(pos, end))),
+        'Unsupported or changed selected source ' + path(original),
+      )
+      copies.set(original, installed)
+      for (const member of specifiers(ast, true)) {
+        const dependency = member.text
+        assert(
+          /^(?:\.\.?\/)+[\w./-]+$/.test(dependency) && sourcePath.test(dependency),
+          'Expected an explicit relative TypeScript import in ' + path(original),
+        )
+        const next = resolve(dirname(original), dependency)
+        const nextCopy = resolve(dirname(installed), dependency)
+        assert(
+          inside(source, next) && inside(install, nextCopy),
+          'Selected import escapes its package at ' + path(original),
+        )
+        await resolved(original, member, next)
+        await resolved(installed, member, nextCopy)
+        await visit(next, nextCopy)
+      }
+    }
+    await resolved(from, specifier, resolve(install, entryPath))
+    await visit(resolve(source, entryPath), resolve(install, entryPath))
+  }
+  const resolvedPackagePaths = new Set([...copies.keys(), ...copies.values()])
+  const provenImports = new Set(selected)
+  for (const specifier of imported) {
+    const from = specifier.getSourceFile().fileName
+    if (copies.has(from) || provenImports.has(specifier)) continue
+    const target = await nativeResolve(from, specifier)
+    assert(
+      !target || !resolvedPackagePaths.has(target),
+      'Unverified alternate import of a selected file at ' + path(from),
+    )
+  }
+  const receipt: FilePackageReceipt = {
+    schema: 'file-packages-v1',
+    files: [...inputs].map(([file, bytes]) => ({ file: path(file), digest: packageDigest(bytes) })),
+    imports: [...imports.values()],
+    scopes: [...scopes.values()],
+  }
+  return { copies, receipt }
+}

@@ -210,6 +210,14 @@ under the existing dependency-scope promise and grant no product allowance.
 
 Compiler-session regressions compare fresh diagnostics and source facts after changes to source, external declarations, package resolution, missing dependencies, and project roots. Reusing syntax must never authorize stale diagnostics or relationships. The lean-worker regression runs a real handler in a fresh evidence subprocess and checks that inventory validation alone does not load the TypeScript compiler.
 
+`file-packages.test.ts` installs a local fixture with Bun's copy backend and
+compares selected authored ancestry, full charges, and real application behavior.
+Change only the transitive installed leaf and prove the changed raw Bun result
+before checking that the worker blocks before registry import. Introduce a
+closer install after warming the resolver to prove recapture sees path drift.
+A base nested below a candidate installation must still use its own exact
+package paths.
+
 Native CLI regressions compare default commands with the `--engine rust` compatibility spelling, preserving real pass/reject reports, evidence, streams, and presentation after normalizing measured durations. Reject `--engine typescript` without running handlers. Compare source facts independently with the development oracle; production never runs a reference pass. Cover interpolated templates, compiler errors, unsupported maintained source, native server failures, base analysis, package discovery outside the candidate directory, and cancellation of both the collector and its compiler server. CLI help and enum validation must work without starting a native server; CI installs the pinned tsrs package before real-native tests.
 
 `native-installation.test.ts` uses the real pinned SDK in an isolated checker without platform packages, preserving actual host detection. Cover supported missing-package versus unsupported-platform repairs, checkout repair with the development config, installed-package repair with the shipped lockfile, ignored upstream overrides, invalid explicit overrides, JSON/human/quiet streams, and blocked handler execution. CI runs these on Intel and Apple Silicon macOS. A configured `BONSAI_NATIVE_BINARY` also requires real native analysis and passing evidence with the matching compiler version. The multi-command case has an explicit 30-second test timeout, and targeted CI uses the same isolation and timeout as the full suite.

@@ -214,6 +214,15 @@ structural ancestry from JSX attributes that depend on them to type-check.
 Bonsai verifies those links in native compiler overlays without writing project
 files. Every augmentation stays charged, including declarations with no links.
 
+The bounded TSX collector can trace a copied Bun `file:` dependency to maintained
+TypeScript source. Keep the root dependency declaration and the selected package
+sources in inventory, with the directory pinned by `bun.lock`. The package needs
+literal TypeScript ESM exports and explicit relative TypeScript imports within
+the selected package. Bonsai checks that tsrs and Bun agree on the installed paths
+and binds those paths and bytes to verification. A missing or divergent copy
+leaves the check incomplete. All maintained code retains its ordinary cost.
+Historical analysis uses the selected archive's own package locations.
+
 ```json
 {
   "onePages": {
