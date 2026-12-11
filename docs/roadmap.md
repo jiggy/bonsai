@@ -123,6 +123,10 @@ anchors.
 
 Done when a candidate cannot alter its own acceptance rules or bypass combined-tree evaluation.
 
+The [GitHub review reference](github-trusted-review.md) provides the observer
+template and a signed-verdict publisher adapter. The qualification requirements
+above still govern promotion to a required check.
+
 ## 4. Expand only from concrete demand
 
 Choose the next framework adapter from a real consuming project: HTTP route registration, queue handlers, dependency injection, or another language. Preserve one generated registry and one evaluator. Avoid feature budget ledgers, confidence scores, and semantic uniqueness scoring.

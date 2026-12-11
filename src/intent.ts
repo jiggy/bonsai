@@ -161,6 +161,103 @@ function footprints(contracts: Contracts): IntentCase[] {
   })
 }
 
+// Render the compiled values rather than their raw JSON serialization, which
+// would turn negative zero into zero and omit undefined object members.
+function reviewString(value: string): string {
+  return JSON.stringify(value).replace(
+    /[\u007f-\u009f\u2028\u2029\p{Cf}]/gu,
+    (character) => `\\u{${character.codePointAt(0)!.toString(16)}}`,
+  )
+}
+
+function reviewValue(value: unknown): string {
+  if (typeof value === 'number') return Object.is(value, -0) ? '-0' : String(value)
+  if (typeof value === 'string') return reviewString(value)
+  if (value === undefined) return 'undefined'
+  if (Array.isArray(value)) return `[${value.map(reviewValue).join(', ')}]`
+  if (object(value))
+    return `{${Object.entries(value)
+      .map(([key, member]) => `${reviewString(key)}: ${reviewValue(member)}`)
+      .join(', ')}}`
+  return JSON.stringify(value)
+}
+
+/** Review the same compiled occurrences used by approval, without granting it. */
+export function reviewIntentPlan(
+  base: Contracts,
+  candidate: Contracts,
+  profile: Verification['profile'],
+) {
+  if (base.problems.length || candidate.problems.length)
+    return {
+      status: 'incomplete' as const,
+      problems: { base: base.problems, candidate: candidate.problems },
+    }
+
+  const before = footprints(base)
+  const after = footprints(candidate)
+  const describe = (
+    { id, name, fingerprint, commitments }: IntentCase,
+    steps: ContractCase['steps'],
+    index: number,
+  ) => ({
+    position: index + 1,
+    id,
+    name,
+    fingerprint,
+    commitments,
+    steps: steps.map((step) =>
+      step.kind === 'action'
+        ? { kind: step.kind, action: step.action, input: reviewValue(step.input) }
+        : {
+            kind: step.kind,
+            action: step.check.action,
+            selector: step.check.selector,
+            expected: reviewValue(step.check.expected),
+          },
+    ),
+  })
+  const positions = new Map<string, { indices: number[]; used: number }>()
+  for (const [index, entry] of before.entries()) {
+    const previous = positions.get(entry.fingerprint)
+    if (previous) previous.indices.push(index)
+    else positions.set(entry.fingerprint, { indices: [index], used: 0 })
+  }
+  const matched = new Set<number>()
+  const order: { base: number; candidate: number }[] = []
+  const added = after.flatMap((entry, index) => {
+    const previous = positions.get(entry.fingerprint)
+    if (previous && previous.used < previous.indices.length) {
+      const base = previous.indices[previous.used++]!
+      matched.add(base)
+      order.push({ base, candidate: index })
+      return []
+    }
+    return [describe(entry, candidate.cases[index]!.steps, index)]
+  })
+  const removed = before.flatMap((entry, index) =>
+    matched.has(index) ? [] : [describe(entry, base.cases[index]!.steps, index)],
+  )
+  const priorOrder = [...matched].sort((a, b) => a - b)
+  const reordered =
+    profile === 'in-process-v1'
+      ? order.flatMap(({ base, candidate }, index) => {
+          if (base === priorOrder[index]) return []
+          const { id, name, fingerprint } = after[candidate]!
+          return [{ id, name, fingerprint, from: base + 1, to: candidate + 1 }]
+        })
+      : []
+  return {
+    status: 'complete' as const,
+    profile,
+    before: before.map(({ fingerprint }) => fingerprint),
+    after: after.map(({ fingerprint }) => fingerprint),
+    removed,
+    added,
+    reordered,
+  }
+}
+
 function matches(cases: IntentCase[], plan: string[], ordered: boolean) {
   if (cases.length !== plan.length) return false
   const actual = cases.map(({ fingerprint }) => fingerprint)

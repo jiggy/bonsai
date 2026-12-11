@@ -1,0 +1,154 @@
+# Trusted GitHub review reference
+
+Start in observation mode. The [observer template](../.github/trusted-review/observer.yml)
+and [reference adapter](../.github/trusted-review/reference.sh) are opt-in
+deployment material. The [reusable Action](github-action.md) retains its existing
+interface and strict candidate CI verdict.
+
+## Review the scope change
+
+Read the exact compiled before and after plans in the selected execution profile.
+For each added or removed occurrence, review the commitment links, ordered action
+inputs, selectors, and expected values. In an outline, each expanded row is an
+occurrence. Field order, `-0`, and repeated actions or observations can matter.
+Identical duplicates still need matching approval entries. In the serial profile,
+also review the relative order of shared occurrences and the positions of added
+and removed ones. Isolated scenarios keep their step order and can change file or
+scenario order without requiring new fingerprints. Renamed prose and relocated
+scenarios keep their existing fingerprints when the executable plan stays the same.
+
+Review changes to the protected policy alongside the plan, including commitment
+states, obligations, job links, inventory, exclusions, allowance rules, and runner
+requirements. Match each new action–observation pair to a legitimate product
+promise. More examples can strengthen the evidence without increasing the
+allowance. Use the complete reviewed replacement plan in the existing
+[protected transition](adoption.md#authorize-product-scope). A diff is review
+material. The checker still needs complete passing evidence across every authored
+observation and the full retained inventory.
+
+## Pin the observer
+
+Keep the workflow definition, repository name and numeric ID, allowed base
+branch, full reference commit, checker image digest, and verification profile
+under independent maintainer control. Use a disposable Linux x64 GitHub-hosted
+runner with a read-only token. The template supplies no publisher credential and
+never checks out candidate code as workflow source. Leave its job observational.
+
+The [Dockerfile](../.github/trusted-review/Dockerfile) expects a separately
+reviewed amd64 base image with Git, POSIX shell and coreutils, and Bun 1.4.4 at
+`/usr/local/bin/bun`. Build from the reviewed Bonsai source commit under the
+[applicable license](github-action.md#licensing). Use the base image's digest,
+install the checker's frozen production dependencies without scripts, and pin the
+resulting platform-specific image digest in the template. The image must contain
+the checker source at `/opt/bonsai/src/cli.ts`, its native dependencies, and any
+separately approved offline tooling the protected policy requires. Preserve the
+image, source commit, lockfile, and base digest in your deployment record.
+The observer uses a local Docker daemon and a preloaded image, including a public
+digest pull in the template. It expects Python 3, Git, and `prlimit` on the host.
+This repository supplies the Dockerfile and workflow template for an operator's
+own build and qualification.
+
+The resolver reads the authenticated GitHub Actions event and consults GitHub
+again. A PR must match its open test merge commit and exact base and PR-head
+parents. A merge group must match its live queue ref and descend from the event's
+base. Both require the current tip of the configured protected base branch. The
+base commit and tree identify a regular `bonsai.json` blob. Its exact bytes supply
+inventory, intent, policy, and supporting runner requirements. The adapter binds
+the candidate commit and tree, base, policy SHA-256, image digest, and selected
+profile in one request. A missing merge candidate or a moving ref requires a
+fresh event. A fresh base needs fresh evidence. [GitHub event SHA and ref semantics](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows) · [Test merge commit semantics](https://docs.github.com/en/rest/pulls/pulls#get-a-pull-request)
+
+The observer fetches both refs once, checks their commits and trees, and writes
+regular tracked files from raw Git blobs. Candidate checkout filters and package
+installation hooks never run on the host. This slice accepts UTF-8 paths, up to
+2,048 tree entries and 32 MiB of file contents. Git links and symlinks are outside
+its supported projection. Keep Git fetches and all local artifacts on disposable
+host storage. The container runs unprivileged with a read-only image, history,
+policy, and candidate input, no network or host credential mount, and limited
+CPU, memory, processes, output, and scratch storage. The candidate runs in the
+scratch copy, which supports writable runner report locations under reviewed
+inventory rules. Each run has an outer wall deadline and container cleanup on
+exit. The sample image installs checker dependencies. Pre-provision any required
+application toolchain and dependencies independently for your deployment. A
+missing runner, dependency, or report leaves the observation unsuccessful.
+[Docker execution controls](https://docs.docker.com/reference/cli/docker/container/run/)
+
+`reference.sh observe OUTPUT` saves `request.json`, `observation.json`, and
+bounded raw stdout and stderr. The observation records the actual subprocess
+exit. It carries `authority: observational` because the checker and application
+run under the same container identity. The template uploads only request and
+observation metadata. Treat raw output as candidate-influenced diagnostic data.
+
+## Separate the exact-tree publisher
+
+Run the publisher on its own protected controller without a candidate checkout,
+artifact extraction, or candidate commands. Feed it the original authenticated
+event and SHA, the same protected deployment settings, a protected Ed25519 public
+key, and a fresh verdict from a qualified attestation service. The reference
+uses Python 3 and OpenSSL 3 for receipt verification. Keep the signer
+private key outside both the executor's candidate boundary and the publisher.
+The observer has no signing path.
+
+The service signs the exact UTF-8 bytes of the canonical receipt. Use sorted
+object keys, compact JSON separators, escaped non-ASCII, and no final newline.
+`requestSha256` hashes `request.json` in the same encoding. The receipt fields
+are `schema` (`bonsai-github-qualified-verdict-v1`), `qualification`, `attempt`,
+`requestSha256`, `issuedAt` (integer UTC epoch seconds), and `verdict` (`pass`,
+`reject`, or `incomplete`). `BONSAI_QUALIFICATION_ID` and `BONSAI_ATTEMPT_ID`
+come from the protected controller. The service must derive the verdict from
+validated checker and evidence results for that exact request. It can sign a
+pass only after complete evidence and acceptance under the reviewed policy.
+
+```sh
+bash .github/trusted-review/reference.sh publish \
+  --receipt verdict.json --signature verdict.sig --verifier-key verifier.pem
+```
+
+This command previews the request. It verifies the signature, re-resolves the
+current GitHub subject, and requires a matching receipt issued within five
+minutes. Actual submission requires `--submit`, a protected
+`BONSAI_PUBLISH_MODE=qualified` setting, the expected `BONSAI_PUBLISH_APP_ID`, and
+a `BONSAI_PUBLISH_TOKEN` for that dedicated GitHub App. Give that token only to
+the publisher. The adapter posts `Bonsai trusted admission` to the exact candidate
+commit, records the tree in the output, and returns the GitHub check ID. Rejection
+and incomplete verdicts produce failing checks. Missing, mismatched, stale, or
+unsigned receipts leave the required check without a pass. A changed ref after
+publication needs a new check on its new commit. [GitHub Check Runs API](https://docs.github.com/en/rest/checks/runs#create-a-check-run)
+
+## Qualification and enforcement
+
+Three deployment dependencies must be in place before requiring this check:
+
+1. A protected build and distribution path for the checker image, a GitHub App
+   controller that authenticates event delivery and grants narrow repository
+   permissions, and fresh owner review of policy, workflow, and image changes.
+2. A qualified executor that keeps verification control, assertions, private
+   evidence channels, and signing authority beyond candidate execution. The
+   observation container limits host privileges. The candidate can still share
+   the evaluator's process privileges and control its own supporting report
+   contents. Qualify runtime-specific isolation and trusted report provenance for
+   every required runner. Unsupported required execution remains incomplete.
+3. Durable attempt and publication storage that binds the signed verdict to the
+   current request, prevents replay across attempts, and reconciles ambiguous
+   GitHub writes and reruns. This publisher issues one request and returns its ID.
+   A qualified deployment must serialize publication and reconcile delivery before
+   selecting the dedicated App as the expected check source in repository rules.
+
+Use a disposable repository to establish these outcomes before promotion:
+
+- A candidate that changes its local budget or workflow cannot select the
+  protected policy, checker, or publisher. The reviewed policy still decides.
+- A fork PR uses the exact test merge commit. A missing, stale, or substituted
+  PR head, base, queue ref, or tree cannot reuse a successful check. A new queue
+  attempt needs fresh evidence even when its PR head matches a previous attempt.
+- Candidate execution cannot acquire publishing or signing credentials or write
+  the reviewer policy, checker, verifier, or authoritative evidence. Forged,
+  interrupted, exhausted, and replayed results cannot pass. A malformed or
+  missing supporting runner report leaves required evidence incomplete.
+- Two changes that fit individually can exceed the full budget when queued
+  together. The check on the combined tree rejects the combined result.
+- The dedicated App's required check cannot be satisfied by a same-name
+  candidate job, a PR-head-only status, or a stale result. Verify both PR and
+  merge-group gating in the intended repository configuration.
+
+The reference and existing repository workflows do not activate any rules.

@@ -106,6 +106,12 @@ The human Product review section selects commitments under `--limit` before grou
 
 `historical-contracts.ts` compiles the protected Git revision’s maintained features and literal binding metadata for `--intent-base`. Apply the live inventory's exclusion checks at each directory before descending. Keep archived project dependency installation and handler execution out of this path. The current candidate still requires full analysis and independent evidence. Existing `--base` retains its source and budget comparison semantics.
 
+`intent.ts` projects a reviewer-readable diff from the same scenario fingerprints
+used for authorization. Preserve repeated occurrences, exact compiled values and
+step order, commitment links, and relative order changes in the serial profile.
+Suppress the plan for incomplete compilation. Review output carries no approval
+authority and leaves verification and accounting independent.
+
 Initialization never executes project code or overwrites existing files. Capture root/nested Gitignore rules, standard generated/lock/cache exclusions, symlinks, and nested project boundaries in optional `config.exclude`; report skipped paths. Keep directories as inventory entries so future authored files count. Runtime inventory uses the effective configuration's exclusions, never mutable candidate ignore files or newly added project markers. Required starters must not be excluded. Starter contracts remain commented and draft policy defaults require calibration; initialization never manufactures passing evidence.
 
 Missing maintained files or directories remain incomplete, with their project-relative path and a concrete repair. Local configuration errors offer restoring the path or updating `maintained` in `bonsai.json`; explicit and piped policies name their selected source instead. An inherited base policy requires restoring its declared path. If the missing input belongs to the selected historical base, identify that revision and recommend selecting a base that contains it; restoring the current working tree cannot repair an archive. Recovery inspects the selected configuration with the same quoted root, base, and policy arguments. Never silently skip a required input or change inventory to make a check pass.

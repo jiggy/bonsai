@@ -1,0 +1,417 @@
+#!/bin/sh
+# Reference adapter for GitHub.com Linux review hosts.
+exec python3 -I -B - "$@" <<'PY'
+import argparse
+import base64
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import selectors
+import signal
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+import time
+from urllib.parse import quote
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+from uuid import uuid4
+
+API = 'https://api.github.com'
+API_LIMIT = 4 * 1024 * 1024
+POLICY_LIMIT = 1024 * 1024
+SHA = re.compile(r'[0-9a-f]{40}')
+IMAGE = re.compile(r'[a-z0-9][a-z0-9./:_-]*@sha256:[0-9a-f]{64}')
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def digest(content):
+    return hashlib.sha256(content).hexdigest()
+
+
+def encode(value):
+    return json.dumps(value, sort_keys=True, separators=(',', ':'), allow_nan=False).encode()
+
+
+def read_bounded(path, limit):
+    with open(path, 'rb') as file:
+        content = file.read(limit + 1)
+    require(len(content) <= limit, 'Input exceeds its size limit')
+    return content
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+def api(path, token, body=None):
+    request = Request(API + path, data=None if body is None else encode(body), headers={
+        'Accept': 'application/vnd.github+json',
+        'Authorization': 'Bearer ' + token,
+        'Content-Type': 'application/json',
+        'X-GitHub-Api-Version': '2022-11-28',
+    })
+    with build_opener(NoRedirect()).open(request, timeout=15) as response:
+        content = response.read(API_LIMIT + 1)
+    require(len(content) <= API_LIMIT, 'GitHub response exceeds its size limit')
+    return json.loads(content)
+
+
+def oid(value):
+    require(isinstance(value, str) and SHA.fullmatch(value), 'Expected a full Git object ID')
+    return value
+
+
+def ref_name(value):
+    require(isinstance(value, str) and re.fullmatch(r'[A-Za-z0-9_/-][A-Za-z0-9_./-]*', value)
+            and '..' not in value and '//' not in value and not value.endswith(('.', '/')),
+            'Unsupported GitHub ref name')
+    require(all(part and not part.startswith('.') and not part.endswith('.lock')
+                for part in value.split('/')), 'Unsupported GitHub ref name')
+    return value
+
+
+def resolve_request(event, event_name, event_sha, token):
+    """The caller supplies an authenticated event and protected deployment settings."""
+    repository = os.environ['BONSAI_REPOSITORY']
+    repo_id = int(os.environ['BONSAI_REPOSITORY_ID'])
+    require(re.fullmatch(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+', repository)
+            and repo_id > 0 and event['repository']['id'] == repo_id
+            and event['repository']['full_name'] == repository, 'Unexpected GitHub repository')
+    repo = '/repos/' + repository
+    branch = ref_name(os.environ['BONSAI_BASE_BRANCH'])
+    image = os.environ['BONSAI_CHECKER_IMAGE']
+    require(IMAGE.fullmatch(image), 'Pin the checker image by digest')
+    profile = os.environ['BONSAI_PROFILE']
+    require(profile in ('isolated-scenarios-v1', 'in-process-v1'), 'Unknown verification profile')
+    pr_number = pr_head = None
+
+    if event_name == 'pull_request':
+        require(event['action'] in ('opened', 'reopened', 'synchronize', 'ready_for_review'),
+                'Unsupported pull request activity')
+        pull = event['pull_request']
+        pr_number = event['number']
+        require(type(pr_number) is int and pr_number > 0 and pull['number'] == pr_number,
+                'Invalid pull request number')
+        base = oid(pull['base']['sha'])
+        pr_head = oid(pull['head']['sha'])
+        candidate = oid(event_sha)
+        current = api(f'{repo}/pulls/{pr_number}', token)
+        require(pull['base']['ref'] == branch and pull['base']['repo']['id'] == repo_id
+                and current['state'] == 'open' and current['base']['ref'] == branch
+                and current['base']['repo']['id'] == repo_id and current['base']['sha'] == base
+                and current['head']['sha'] == pr_head and current['mergeable'] is True
+                and current['merge_commit_sha'] == candidate,
+                'Pull request merge candidate is unavailable or has changed')
+        candidate_ref = f'refs/pull/{pr_number}/merge'
+    elif event_name == 'merge_group':
+        group = event['merge_group']
+        base = oid(group['base_sha'])
+        candidate = oid(group['head_sha'])
+        candidate_ref = ref_name(group['head_ref'])
+        require(event['action'] == 'checks_requested' and candidate == oid(event_sha)
+                and group['base_ref'] == 'refs/heads/' + branch
+                and candidate_ref.startswith(f'refs/heads/gh-readonly-queue/{branch}/'),
+                'Unexpected merge group subject')
+        current = api(f'{repo}/git/ref/{quote(candidate_ref.removeprefix("refs/"), safe="/")}', token)
+        require(current['ref'] == candidate_ref and current['object']['type'] == 'commit'
+                and current['object']['sha'] == candidate, 'Merge group is unavailable or has changed')
+        comparison = api(f'{repo}/compare/{base}...{candidate}?per_page=1', token)
+        require(comparison['status'] == 'ahead' and comparison['merge_base_commit']['sha'] == base,
+                'Merge group does not descend from the protected base')
+    else:
+        raise ValueError('Expected a pull request or merge group event')
+
+    base_ref = 'refs/heads/' + branch
+    current = api(f'{repo}/git/ref/heads/{quote(branch, safe="/")}', token)
+    require(current['ref'] == base_ref and current['object']['type'] == 'commit'
+            and current['object']['sha'] == base, 'Protected base has advanced')
+    base_commit = api(f'{repo}/git/commits/{base}', token)
+    merge_commit = api(f'{repo}/git/commits/{candidate}', token)
+    require(base_commit['sha'] == base and merge_commit['sha'] == candidate,
+            'Unexpected GitHub commit identity')
+    if pr_number is not None:
+        require([parent['sha'] for parent in merge_commit['parents']] == [base, pr_head],
+                'Pull request subject must be the exact test merge commit')
+
+    base_tree = oid(base_commit['tree']['sha'])
+    tree = api(f'{repo}/git/trees/{base_tree}', token)
+    require(tree['sha'] == base_tree and tree['truncated'] is False, 'GitHub returned an incomplete base tree')
+    entries = [entry for entry in tree['tree'] if entry['path'] == 'bonsai.json']
+    require(len(entries) == 1 and entries[0]['type'] == 'blob'
+            and entries[0]['mode'] in ('100644', '100755')
+            and 0 < entries[0]['size'] <= POLICY_LIMIT, 'The protected base needs a regular bonsai.json')
+    blob = oid(entries[0]['sha'])
+    policy = api(f'{repo}/git/blobs/{blob}', token)
+    require(policy['sha'] == blob and policy['encoding'] == 'base64', 'Unexpected policy blob')
+    content = base64.b64decode(policy['content'].replace('\n', ''), validate=True)
+    require(len(content) == entries[0]['size'] == policy['size'] and
+            hashlib.sha1(f'blob {len(content)}\0'.encode() + content).hexdigest() == blob,
+            'Protected policy bytes do not match the Git blob')
+    return {
+        'schema': 'bonsai-github-review-v1', 'repository': repository, 'repositoryId': repo_id,
+        'event': event_name, 'baseRef': base_ref, 'baseCommit': base, 'baseTree': base_tree,
+        'candidateRef': candidate_ref, 'candidateCommit': candidate,
+        'candidateTree': oid(merge_commit['tree']['sha']), 'pullRequest': pr_number,
+        'pullHead': pr_head, 'policyBlob': blob, 'policySha256': digest(content),
+        'checkerImage': image, 'profile': profile,
+    }, content
+
+
+TREE_LIMIT = 1024 * 1024
+SOURCE_LIMIT = 32 * 1024 * 1024
+OUTPUT_LIMIT = 16 * 1024 * 1024
+
+
+def bounded_command(args, env, seconds, limit):
+    deadline = time.monotonic() + seconds
+    with subprocess.Popen(args, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                          stderr=subprocess.PIPE, start_new_session=True) as child:
+        try:
+            with selectors.DefaultSelector() as selector:
+                stdout, stderr = bytearray(), bytearray()
+                selector.register(child.stdout, selectors.EVENT_READ, stdout)
+                selector.register(child.stderr, selectors.EVENT_READ, stderr)
+                while selector.get_map():
+                    remaining = deadline - time.monotonic()
+                    require(remaining > 0, 'Command exceeded its deadline')
+                    for stream, _ in selector.select(remaining):
+                        chunk = os.read(stream.fd, 65536)
+                        if chunk:
+                            stream.data.extend(chunk)
+                            require(len(stdout) + len(stderr) <= limit, 'Command output exceeded its limit')
+                        else:
+                            selector.unregister(stream.fileobj)
+                code = child.wait(timeout=max(0, deadline - time.monotonic()))
+            return code, bytes(stdout), bytes(stderr)
+        finally:
+            if child.poll() is None:
+                try:
+                    os.killpg(child.pid, 9)
+                except ProcessLookupError:
+                    pass
+
+
+def prepare(work, request, token):
+    history = work / 'history'
+    source = work / 'candidate'
+    source.mkdir(mode=0o755)
+    env = {
+        'PATH': os.defpath, 'HOME': str(work), 'GIT_CONFIG_NOSYSTEM': '1',
+        'GIT_CONFIG_GLOBAL': '/dev/null', 'GIT_TERMINAL_PROMPT': '0',
+        'GIT_NO_REPLACE_OBJECTS': '1', 'GIT_TEMPLATE_DIR': str(work / 'empty-template'),
+    }
+    (work / 'empty-template').mkdir()
+
+    def git(*args, limit=TREE_LIMIT, seconds=15, fetch=False):
+        command = ['git', '--no-replace-objects', '--git-dir=' + str(history), *args]
+        if fetch:
+            command = ['prlimit', '--fsize=67108864:67108864', '--', *command]
+        options = env if not fetch else {
+            **env, 'GIT_CONFIG_COUNT': '1', 'GIT_CONFIG_KEY_0': 'http.extraHeader',
+            'GIT_CONFIG_VALUE_0': 'Authorization: Basic ' +
+            base64.b64encode(('x-access-token:' + token).encode()).decode(),
+        }
+        status, stdout, _ = bounded_command(command, options, seconds, limit)
+        require(status == 0, 'Git could not acquire the exact review objects')
+        return stdout
+
+    git('init', '--bare', '--quiet')
+    git('config', 'core.hooksPath', '/dev/null')
+    git('config', 'http.followRedirects', 'false')
+    git('config', 'fetch.fsckObjects', 'true')
+    git('fetch', '--depth=1', '--no-tags', '--no-write-fetch-head', '--no-auto-gc', '--no-recurse-submodules',
+        f'https://github.com/{request["repository"]}.git',
+        f'{request["baseRef"]}:refs/review/base',
+        f'{request["candidateRef"]}:refs/review/candidate', seconds=90, fetch=True)
+    for ref, commit, tree in (
+        ('base', 'baseCommit', 'baseTree'), ('candidate', 'candidateCommit', 'candidateTree')
+    ):
+        require(git('rev-parse', 'refs/review/' + ref).decode().strip() == request[commit]
+                and git('rev-parse', 'refs/review/' + ref + '^{tree}').decode().strip() == request[tree],
+                'Fetched Git ref does not match the reviewed commit and tree')
+    git('update-ref', '--no-deref', 'HEAD', request['candidateCommit'])
+    git('read-tree', request['candidateCommit'])
+    listing = git('ls-tree', '-r', '-t', '-z', '--long', request['candidateCommit']).split(b'\0')[:-1]
+    require(len(listing) <= 2048, 'Candidate exceeds the reference entry limit')
+    total = 0
+    for entry in listing:
+        metadata, raw_path = entry.split(b'\t', 1)
+        mode, kind, object_id, size_raw = metadata.split()
+        path = raw_path.decode('utf-8', errors='strict')
+        parts = path.split('/')
+        require(all(part.lower() not in ('', '.', '..', '.git') for part in parts)
+                and parts[0] != 'node_modules', 'Candidate contains an unsupported reserved path')
+        destination = source.joinpath(*parts)
+        if kind == b'tree' and mode == b'040000':
+            destination.mkdir(parents=True, exist_ok=True)
+            continue
+        require(kind == b'blob' and mode in (b'100644', b'100755'),
+                'Candidate requires a Git link, symlink, or unsupported Git entry')
+        size = int(size_raw)
+        total += size
+        require(0 <= size and total <= SOURCE_LIMIT, 'Candidate exceeds the reference source limit')
+        content = git('cat-file', 'blob', object_id.decode('ascii'), limit=size)
+        require(len(content) == size, 'Git blob length mismatch')
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes(content)
+        destination.chmod(0o755 if mode == b'100755' else 0o644)
+    git('config', 'core.bare', 'false')
+    return history, source
+
+
+def observe(request, history, source, policy):
+    name = 'bonsai-observation-' + uuid4().hex
+    image = request['checkerImage']
+    # The protected image is preloaded by the operator. Reject implicit writable
+    # image volumes before preparing the single disposable execution boundary.
+    code, volumes, _ = bounded_command(
+        ['docker', 'image', 'inspect', '--format', '{{json .Config.Volumes}}', image], None, 15, 4096
+    )
+    require(code == 0 and json.loads(volumes) in (None, {}), 'Load the pinned image without declared volumes')
+    command = [
+        'docker', 'run', '--name', name, '--rm', '--pull=never', '--platform=linux/amd64',
+        '--init', '--network=none', '--cap-drop=ALL', '--security-opt=no-new-privileges',
+        '--read-only', '--user=65532:65532', '--cpus=2', '--memory=3g', '--memory-swap=3g',
+        '--pids-limit=256', '--shm-size=32m', '--ulimit', 'core=0:0', '--log-driver=none',
+        '--no-healthcheck', '--tmpfs', '/tmp:rw,nosuid,nodev,size=256m,mode=1777',
+        '--tmpfs', '/workspace:rw,nosuid,nodev,size=128m,mode=1777',
+        '--mount', f'type=bind,src={source},dst=/input,readonly,bind-recursive=disabled',
+        '--mount', f'type=bind,src={history},dst=/history,readonly,bind-recursive=disabled',
+        '--mount', f'type=bind,src={policy},dst=/reviewed.json,readonly,bind-recursive=disabled',
+        '--workdir', '/opt/bonsai', '--entrypoint', '/bin/sh', image, '-eu', '-c',
+        'umask 022; cp -R /input/. /workspace/; '
+        'exec /usr/bin/env -i PATH=/usr/local/bin:/usr/bin:/bin HOME=/tmp TMPDIR=/tmp CI=true '
+        'GIT_DIR=/history GIT_WORK_TREE=/workspace GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null '
+        'GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0=/history '
+        'GIT_CONFIG_KEY_1=safe.directory GIT_CONFIG_VALUE_1=/workspace '
+        'GIT_NO_REPLACE_OBJECTS=1 /usr/local/bin/bun --no-env-file --no-install '
+        '/opt/bonsai/src/cli.ts check --root /workspace --policy /reviewed.json '
+        '--intent-base "$1" --json --no-input --no-color --no-report ${2:+--serial}',
+        'bonsai-observation', request['baseCommit'],
+        'serial' if request['profile'] == 'in-process-v1' else '',
+    ]
+    try:
+        return bounded_command(command, None, 180, OUTPUT_LIMIT)
+    finally:
+        subprocess.run(['docker', 'rm', '-f', name], stdin=subprocess.DEVNULL,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15, check=False)
+
+
+def interrupt_observation(_signal, _frame):
+    raise InterruptedError('Observation interrupted')
+
+
+def observe_candidate(output):
+    signal.signal(signal.SIGTERM, interrupt_observation)
+    os.umask(0o022)
+    output.mkdir(mode=0o700)
+    event = json.loads(read_bounded(os.environ['GITHUB_EVENT_PATH'], 4 * 1024 * 1024))
+    token = os.environ.pop('BONSAI_READ_TOKEN')
+    request, policy_bytes = resolve_request(event, os.environ['GITHUB_EVENT_NAME'],
+                                            os.environ['GITHUB_SHA'], token)
+    (output / 'request.json').write_bytes(encode(request))
+    with TemporaryDirectory(prefix='bonsai-observation-') as directory:
+        require(',' not in directory, 'Choose a temporary directory without commas')
+        work = Path(directory)
+        history, source = prepare(work, request, token)
+        policy = work / 'policy.json'
+        policy.write_bytes(policy_bytes)
+        code, stdout, stderr = observe(request, history, source, policy)
+    (output / 'stdout.log').write_bytes(stdout)
+    (output / 'stderr.log').write_bytes(stderr)
+    (output / 'observation.json').write_bytes(encode({
+        'schema': 'bonsai-github-observation-v1', 'containerExit': code,
+        'request': request, 'authority': 'observational',
+    }))
+
+
+CHECK_NAME = 'Bonsai trusted admission'
+RECEIPT_FIELDS = {'schema', 'qualification', 'attempt', 'requestSha256', 'issuedAt', 'verdict'}
+CONCLUSIONS = {'pass': 'success', 'reject': 'failure', 'incomplete': 'failure'}
+
+
+def publish(args):
+    qualification = os.environ['BONSAI_QUALIFICATION_ID']
+    attempt = os.environ['BONSAI_ATTEMPT_ID']
+    require(re.fullmatch(r'[A-Za-z0-9._-]{1,80}', qualification)
+            and re.fullmatch(r'[A-Za-z0-9._-]{1,80}', attempt), 'Invalid qualification or attempt ID')
+    payload = read_bounded(args.receipt, 4096)
+    signature = read_bounded(args.signature, 64)
+    require(len(signature) == 64, 'Expected a raw Ed25519 receipt signature')
+    key = read_bounded(args.verifier_key, 4096)
+    pem = re.fullmatch(rb'-----BEGIN PUBLIC KEY-----\r?\n([A-Za-z0-9+/=\r\n]+)-----END PUBLIC KEY-----\s*', key)
+    require(pem is not None, 'Expected an Ed25519 public key in PEM format')
+    der = base64.b64decode(b''.join(pem[1].splitlines()), validate=True)
+    require(len(der) == 44 and der.startswith(bytes.fromhex('302a300506032b6570032100')),
+            'Expected an Ed25519 public key')
+    with TemporaryDirectory(prefix='bonsai-publisher-') as directory:
+        receipt_path = Path(directory) / 'receipt.json'
+        signature_path = Path(directory) / 'receipt.sig'
+        key_path = Path(directory) / 'verifier.pem'
+        receipt_path.write_bytes(payload)
+        signature_path.write_bytes(signature)
+        key_path.write_bytes(key)
+        result = subprocess.run(['openssl', 'pkeyutl', '-verify', '-pubin', '-rawin',
+                                 '-inkey', str(key_path), '-in', str(receipt_path),
+                                 '-sigfile', str(signature_path)],
+                                env={'PATH': os.defpath}, capture_output=True, timeout=10, check=False)
+    require(result.returncode == 0, 'Receipt signature did not verify')
+    receipt = json.loads(payload)
+    require(isinstance(receipt, dict) and set(receipt) == RECEIPT_FIELDS and encode(receipt) == payload
+            and receipt['schema'] == 'bonsai-github-qualified-verdict-v1'
+            and receipt['qualification'] == qualification and receipt['attempt'] == attempt
+            and type(receipt['issuedAt']) is int and receipt['verdict'] in CONCLUSIONS,
+            'Receipt does not match the reviewed qualification and attempt')
+    event = json.loads(read_bounded(os.environ['GITHUB_EVENT_PATH'], 4 * 1024 * 1024))
+    token = os.environ['BONSAI_READ_TOKEN']
+    request, _ = resolve_request(event, os.environ['GITHUB_EVENT_NAME'], os.environ['GITHUB_SHA'], token)
+    request_sha = digest(encode(request))
+    require(receipt['requestSha256'] == request_sha and 0 <= time.time() - receipt['issuedAt'] <= 300,
+            'Receipt is stale or for a different GitHub tree, policy, checker, or profile')
+    body = {
+        'name': CHECK_NAME, 'head_sha': request['candidateCommit'], 'status': 'completed',
+        'conclusion': CONCLUSIONS[receipt['verdict']], 'external_id': f'{attempt}:{request_sha}',
+        'output': {
+            'title': 'Bonsai ' + receipt['verdict'],
+            'summary': f"Tree `{request['candidateTree']}` · reviewed base `{request['baseCommit']}`",
+        },
+    }
+    if not args.submit:
+        print(encode({'mode': 'preview', 'request': request, 'check': body}).decode())
+        return
+    require(os.environ.get('BONSAI_PUBLISH_MODE') == 'qualified', 'Publisher is in preview mode')
+    app_id = int(os.environ['BONSAI_PUBLISH_APP_ID'])
+    require(app_id > 0, 'Pin the expected publisher App ID')
+    result = api(f"/repos/{request['repository']}/check-runs", os.environ['BONSAI_PUBLISH_TOKEN'], body)
+    require(result['app']['id'] == app_id and result['name'] == CHECK_NAME
+            and result['head_sha'] == request['candidateCommit']
+            and result['external_id'] == body['external_id'] and result['status'] == 'completed'
+            and result['conclusion'] == body['conclusion'], 'GitHub response did not confirm the requested check')
+    print(encode({'checkId': result['id'], 'request': request}).decode())
+
+
+def publisher_cli(argv):
+    parser = argparse.ArgumentParser(
+        description='Validate a qualified executor receipt before publishing an exact-tree check.'
+    )
+    parser.add_argument('--receipt', required=True)
+    parser.add_argument('--signature', required=True)
+    parser.add_argument('--verifier-key', required=True)
+    parser.add_argument('--submit', action='store_true')
+    publish(parser.parse_args(argv))
+
+
+if sys.argv[1:2] == ["observe"] and len(sys.argv) == 3:
+    observe_candidate(Path(sys.argv[2]))
+elif sys.argv[1:2] == ["publish"]:
+    publisher_cli(sys.argv[2:])
+else:
+    raise SystemExit("Use observe OUTPUT or publish --help.")
+PY

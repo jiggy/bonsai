@@ -40,6 +40,12 @@ Document actual commands, defaults, streams, and exit codes. Keep unsupported ad
 
 GitHub Action adoption requires an independently protected required-workflow definition and fresh delegated code-owner approval for protected policy changes. Include disposable probes for same-name workflow replacement and unapproved policy edits. The Action cannot configure or attest organization rulesets. Keep trusted-owner workflow review explicitly weaker than automatic required-workflow enforcement.
 
+`github-trusted-review.md` owns operation of the opt-in GitHub reference,
+including exact scope review, protected image and policy selection, observational
+container limits, signed exact-tree publication, and qualification gaps. Describe
+the observer's output as diagnostic until the independent verifier, durable
+publisher, and GitHub rules are qualified for the deployment.
+
 Keep the Action adapter's MIT grant distinct from the Bread-licensed checker.
 For company purchases, use the full commit identified by a covered official
 release; raw development snapshots and moving tags do not establish coverage.
