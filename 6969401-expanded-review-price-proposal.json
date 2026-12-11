@@ -1,0 +1,117 @@
+{
+  "maintained": [
+    ".editorconfig",
+    ".envrc",
+    ".github",
+    ".gitignore",
+    "AGENTS.md",
+    "README.md",
+    "action.yml",
+    "biome.json",
+    "bonsai.bindings.ts",
+    "bonsai.json",
+    "docs",
+    "features",
+    "native",
+    "package.json",
+    "shell.nix",
+    "skills",
+    "src",
+    "test",
+    "tsconfig.json"
+  ],
+  "exclude": [
+    ".git",
+    "node_modules",
+    "work",
+    "dist",
+    "build",
+    "target",
+    "coverage",
+    "*.lock",
+    "*.lockb",
+    "skills-lock.json",
+    ".direnv",
+    ".bonsai",
+    ".agents/skills"
+  ],
+  "bindings": "bonsai.bindings.ts",
+  "intent": {
+    "mode": "review",
+    "purpose": "Help teams learn which behavior is worth keeping, honor the promises they make, and limit the code they maintain",
+    "jobs": {
+      "review-change": "Decide which promises a proposed change must preserve",
+      "deliver-behavior": "Deliver agreed behavior within the reviewed allowance",
+      "investigate-check": "Find and repair the cause of a blocked check",
+      "learn-what-to-keep": "Decide whether trial findings justify keeping, revising, or withdrawing behavior"
+    },
+    "commitments": {
+      "reviewed-admission": {
+        "title": "Evaluate pull requests under reviewed admission rules",
+        "jobs": ["review-change"],
+        "state": "established"
+      },
+      "global-allowance": {
+        "title": "Charge the full retained inventory and verify every required example",
+        "jobs": ["deliver-behavior"],
+        "state": "established"
+      },
+      "actionable-verdict": {
+        "title": "Explain blocked checks for people and automation",
+        "jobs": ["investigate-check"],
+        "state": "established"
+      },
+      "withdrawal-impact": {
+        "title": "Preview withdrawal while preserving shared obligations",
+        "jobs": ["review-change", "learn-what-to-keep"],
+        "state": "established"
+      },
+      "product-review": {
+        "title": "See which commitments need a decision in a check report",
+        "jobs": ["review-change", "learn-what-to-keep"],
+        "state": "established"
+      },
+      "intent-navigation": {
+        "title": "Try tracing review decisions to product commitments",
+        "jobs": ["review-change", "learn-what-to-keep"],
+        "state": "experimental",
+        "bet": {
+          "hypothesis": "Intent links help maintainers find consequential obligations during ordinary Git review",
+          "review": "Compare scope decisions and review effort during a real maintainer review using docs/product.md#maintainer-comparison",
+          "evidence": {
+            "status": "inconclusive",
+            "source": "docs/product.md#maintainer-comparison",
+            "limitations": "The agent rehearsal used prepared excerpts and left repository navigation time and link upkeep unmeasured"
+          }
+        }
+      }
+    }
+  },
+  "policy": {
+    "bootstrap": 720629,
+    "bootstrapSurface": 20,
+    "perDoubling": 2000,
+    "hardLimit": 730629,
+    "maxFeedbackMs": 20000,
+    "retainedCost": {
+      "model": "weighted-v3",
+      "weights": {
+        "instructions": 1500,
+        "content": 250
+      },
+      "roles": {
+        "instructions": ["docs/design.md"],
+        "content": [
+          "docs/verification.md",
+          "skills/bonsai/reference/verification.md",
+          "src/report/assets/fonts/OpenRunde-Medium.woff2.base64.txt",
+          "src/report/assets/fonts/OpenRunde-Regular.woff2.base64.txt",
+          "src/report/assets/fonts/OpenRunde-Semibold.woff2.base64.txt"
+        ]
+      },
+      "copies": {
+        "skills/bonsai/reference/verification.md": "docs/verification.md"
+      }
+    }
+  }
+}

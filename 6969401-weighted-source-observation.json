@@ -1,0 +1,2353 @@
+{
+  "originalReportDigest": "ec8c99835b092f22bedc8c7b2e7cb31f772827fdb86be3de30e2d213a4643821",
+  "retainedInventoryFingerprint": "d1f3aa522f9a0261fea90ec8833a872bb3f4b9669a233c686cd74aa49979b1b9",
+  "repricedFingerprint": "4f44eedb778c8085f62ac7e7c962895b26b9f32fc7c4f2a73eb0df2d6ca25095",
+  "rawTokens": 741100,
+  "weightedUnits": 720001,
+  "surface": 91,
+  "rawAllowance": 24371,
+  "ceilingUnderCompactProposal": 703000,
+  "files": 285,
+  "rawToWeightedByReason": {
+    "code-owned-resource": {
+      "files": 4,
+      "rawTokens": 29032,
+      "chargedThousandths": 29032000
+    },
+    "declared-instructions": {
+      "files": 1,
+      "rawTokens": 3001,
+      "chargedThousandths": 4501500
+    },
+    "declared-passive-content": {
+      "files": 2,
+      "rawTokens": 3816,
+      "chargedThousandths": 477000
+    },
+    "declared-passive-font": {
+      "files": 3,
+      "rawTokens": 38039,
+      "chargedThousandths": 9509750
+    },
+    "executable": {
+      "files": 66,
+      "rawTokens": 222625,
+      "chargedThousandths": 222625000
+    },
+    "recognized-instructions": {
+      "files": 13,
+      "rawTokens": 18537,
+      "chargedThousandths": 27805500
+    },
+    "required-verification": {
+      "files": 141,
+      "rawTokens": 309951,
+      "chargedThousandths": 309951000
+    },
+    "unclassified": {
+      "files": 55,
+      "rawTokens": 116099,
+      "chargedThousandths": 116099000
+    }
+  },
+  "projectedPrices": [
+    {
+      "path": ".editorconfig",
+      "rawTokens": 90,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 90000
+    },
+    {
+      "path": ".envrc",
+      "rawTokens": 672,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 672000
+    },
+    {
+      "path": ".github/AGENTS.md",
+      "rawTokens": 3672,
+      "role": "instructions",
+      "reason": "recognized-instructions",
+      "weight": 1500,
+      "chargedThousandths": 5508000,
+      "instructionScope": ".github"
+    },
+    {
+      "path": ".github/action/run.ts",
+      "rawTokens": 3527,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 3527000
+    },
+    {
+      "path": ".github/pull_request_template.md",
+      "rawTokens": 576,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 576000
+    },
+    {
+      "path": ".github/release.sh",
+      "rawTokens": 1259,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 1259000
+    },
+    {
+      "path": ".github/release.test.sh",
+      "rawTokens": 1779,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 1779000
+    },
+    {
+      "path": ".github/trusted-review/AGENTS.md",
+      "rawTokens": 512,
+      "role": "instructions",
+      "reason": "recognized-instructions",
+      "weight": 1500,
+      "chargedThousandths": 768000,
+      "instructionScope": ".github/trusted-review"
+    },
+    {
+      "path": ".github/trusted-review/Dockerfile",
+      "rawTokens": 104,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 104000
+    },
+    {
+      "path": ".github/trusted-review/observer.yml",
+      "rawTokens": 322,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 322000
+    },
+    {
+      "path": ".github/trusted-review/reference.sh",
+      "rawTokens": 10037,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 10037000
+    },
+    {
+      "path": ".github/workflows/action.yml",
+      "rawTokens": 2464,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 2464000
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "rawTokens": 8111,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 8111000
+    },
+    {
+      "path": ".github/workflows/notify-skills.yml",
+      "rawTokens": 108,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 108000
+    },
+    {
+      "path": ".github/workflows/npm-publish.yml",
+      "rawTokens": 6626,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 6626000
+    },
+    {
+      "path": ".github/workflows/pages.yml",
+      "rawTokens": 521,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 521000
+    },
+    {
+      "path": ".github/workflows/release-version.yml",
+      "rawTokens": 806,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 806000
+    },
+    {
+      "path": ".github/workflows/rust-backend.yml",
+      "rawTokens": 241,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 241000
+    },
+    {
+      "path": ".github/workflows/standalone-rust.yml",
+      "rawTokens": 326,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 326000
+    },
+    {
+      "path": ".gitignore",
+      "rawTokens": 21,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 21000
+    },
+    {
+      "path": "AGENTS.md",
+      "rawTokens": 2616,
+      "role": "instructions",
+      "reason": "recognized-instructions",
+      "weight": 1500,
+      "chargedThousandths": 3924000,
+      "instructionScope": "."
+    },
+    {
+      "path": "README.md",
+      "rawTokens": 411,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 411000
+    },
+    {
+      "path": "action.yml",
+      "rawTokens": 575,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 575000
+    },
+    {
+      "path": "biome.json",
+      "rawTokens": 345,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 345000
+    },
+    {
+      "path": "bonsai.bindings.ts",
+      "rawTokens": 84,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 84000
+    },
+    {
+      "path": "bonsai.json",
+      "rawTokens": 748,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 748000
+    },
+    {
+      "path": "docs/AGENTS.md",
+      "rawTokens": 1035,
+      "role": "instructions",
+      "reason": "recognized-instructions",
+      "weight": 1500,
+      "chargedThousandths": 1552500,
+      "instructionScope": "docs"
+    },
+    {
+      "path": "docs/adoption.md",
+      "rawTokens": 4422,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 4422000
+    },
+    {
+      "path": "docs/agent-workflow.md",
+      "rawTokens": 2132,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 2132000
+    },
+    {
+      "path": "docs/bdd.md",
+      "rawTokens": 3174,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 3174000
+    },
+    {
+      "path": "docs/check-ux-review.md",
+      "rawTokens": 183,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 183000
+    },
+    {
+      "path": "docs/cli.md",
+      "rawTokens": 3778,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 3778000
+    },
+    {
+      "path": "docs/design.md",
+      "rawTokens": 3001,
+      "role": "instructions",
+      "reason": "declared-instructions",
+      "weight": 1500,
+      "chargedThousandths": 4501500,
+      "instructionScope": "docs"
+    },
+    {
+      "path": "docs/github-action.md",
+      "rawTokens": 2806,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 2806000
+    },
+    {
+      "path": "docs/github-trusted-review.md",
+      "rawTokens": 3610,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 3610000
+    },
+    {
+      "path": "docs/integrations.md",
+      "rawTokens": 4919,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 4919000
+    },
+    {
+      "path": "docs/maintainers.md",
+      "rawTokens": 1872,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 1872000
+    },
+    {
+      "path": "docs/native-prototype.md",
+      "rawTokens": 1132,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 1132000
+    },
+    {
+      "path": "docs/performance.md",
+      "rawTokens": 1568,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 1568000
+    },
+    {
+      "path": "docs/product.md",
+      "rawTokens": 2457,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 2457000
+    },
+    {
+      "path": "docs/releases.md",
+      "rawTokens": 1999,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 1999000
+    },
+    {
+      "path": "docs/retained-history.json",
+      "rawTokens": 6042,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 6042000
+    },
+    {
+      "path": "docs/retained-history.md",
+      "rawTokens": 1805,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 1805000
+    },
+    {
+      "path": "docs/roadmap.md",
+      "rawTokens": 1519,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 1519000
+    },
+    {
+      "path": "docs/rust-adapter.md",
+      "rawTokens": 1169,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 1169000
+    },
+    {
+      "path": "docs/standalone-rust.md",
+      "rawTokens": 1232,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 1232000
+    },
+    {
+      "path": "docs/usage.md",
+      "rawTokens": 9963,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 9963000
+    },
+    {
+      "path": "docs/verification.md",
+      "rawTokens": 1908,
+      "role": "content",
+      "reason": "declared-passive-content",
+      "weight": 250,
+      "chargedThousandths": 477000
+    },
+    {
+      "path": "features/AGENTS.md",
+      "rawTokens": 551,
+      "role": "instructions",
+      "reason": "recognized-instructions",
+      "weight": 1500,
+      "chargedThousandths": 826500,
+      "instructionScope": "features"
+    },
+    {
+      "path": "features/accounting.feature",
+      "rawTokens": 1134,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 1134000
+    },
+    {
+      "path": "features/adoption-python.feature",
+      "rawTokens": 102,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 102000
+    },
+    {
+      "path": "features/adoption-rust.feature",
+      "rawTokens": 119,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 119000
+    },
+    {
+      "path": "features/ancestry.feature",
+      "rawTokens": 781,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 781000
+    },
+    {
+      "path": "features/authorize-scope.feature",
+      "rawTokens": 890,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 890000
+    },
+    {
+      "path": "features/check.feature",
+      "rawTokens": 1006,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 1006000
+    },
+    {
+      "path": "features/discover.feature",
+      "rawTokens": 227,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 227000
+    },
+    {
+      "path": "features/evidence.feature",
+      "rawTokens": 1097,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 1097000
+    },
+    {
+      "path": "features/github-action.feature",
+      "rawTokens": 253,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 253000
+    },
+    {
+      "path": "features/inspect.feature",
+      "rawTokens": 1045,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 1045000
+    },
+    {
+      "path": "features/integrations.feature",
+      "rawTokens": 991,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 991000
+    },
+    {
+      "path": "features/product-review.feature",
+      "rawTokens": 766,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 766000
+    },
+    {
+      "path": "features/project.feature",
+      "rawTokens": 628,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 628000
+    },
+    {
+      "path": "features/report.feature",
+      "rawTokens": 502,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 502000
+    },
+    {
+      "path": "features/support/AGENTS.md",
+      "rawTokens": 727,
+      "role": "instructions",
+      "reason": "recognized-instructions",
+      "weight": 1500,
+      "chargedThousandths": 1090500,
+      "instructionScope": "features/support"
+    },
+    {
+      "path": "features/support/accounting.ts",
+      "rawTokens": 1861,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 1861000
+    },
+    {
+      "path": "features/support/actions.ts",
+      "rawTokens": 1366,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 1366000
+    },
+    {
+      "path": "features/support/ancestry.ts",
+      "rawTokens": 1962,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 1962000
+    },
+    {
+      "path": "features/support/basic.ts",
+      "rawTokens": 2881,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 2881000
+    },
+    {
+      "path": "features/support/cli.ts",
+      "rawTokens": 686,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 686000
+    },
+    {
+      "path": "features/support/control-depth.ts",
+      "rawTokens": 484,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 484000
+    },
+    {
+      "path": "features/support/github-action.ts",
+      "rawTokens": 780,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 780000
+    },
+    {
+      "path": "features/support/integrations.ts",
+      "rawTokens": 1879,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 1879000
+    },
+    {
+      "path": "features/support/intent.ts",
+      "rawTokens": 3226,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 3226000
+    },
+    {
+      "path": "features/support/project-behavior.ts",
+      "rawTokens": 1524,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 1524000
+    },
+    {
+      "path": "features/support/project.ts",
+      "rawTokens": 307,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 307000
+    },
+    {
+      "path": "features/support/python.ts",
+      "rawTokens": 194,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 194000
+    },
+    {
+      "path": "features/support/report.ts",
+      "rawTokens": 839,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 839000
+    },
+    {
+      "path": "features/support/runners.ts",
+      "rawTokens": 1428,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 1428000
+    },
+    {
+      "path": "features/support/rust.ts",
+      "rawTokens": 191,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 191000
+    },
+    {
+      "path": "features/support/ux.ts",
+      "rawTokens": 1988,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 1988000
+    },
+    {
+      "path": "features/support/verification.ts",
+      "rawTokens": 2353,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 2353000
+    },
+    {
+      "path": "features/ux.feature",
+      "rawTokens": 552,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 552000
+    },
+    {
+      "path": "native/README.md",
+      "rawTokens": 89,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 89000
+    },
+    {
+      "path": "package.json",
+      "rawTokens": 730,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 730000
+    },
+    {
+      "path": "shell.nix",
+      "rawTokens": 63,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 63000
+    },
+    {
+      "path": "skills/AGENTS.md",
+      "rawTokens": 255,
+      "role": "instructions",
+      "reason": "recognized-instructions",
+      "weight": 1500,
+      "chargedThousandths": 382500,
+      "instructionScope": "skills"
+    },
+    {
+      "path": "skills/bonsai/SKILL.md",
+      "rawTokens": 510,
+      "role": "instructions",
+      "reason": "recognized-instructions",
+      "weight": 1500,
+      "chargedThousandths": 765000,
+      "instructionScope": "skills/bonsai"
+    },
+    {
+      "path": "skills/bonsai/reference/LICENSE-ACTION",
+      "rawTokens": 256,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 256000
+    },
+    {
+      "path": "skills/bonsai/reference/LICENSE.md",
+      "rawTokens": 5592,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 5592000
+    },
+    {
+      "path": "skills/bonsai/reference/LICENSES.md",
+      "rawTokens": 922,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 922000
+    },
+    {
+      "path": "skills/bonsai/reference/PRICING.md",
+      "rawTokens": 954,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 954000
+    },
+    {
+      "path": "skills/bonsai/reference/README.md",
+      "rawTokens": 468,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 468000
+    },
+    {
+      "path": "skills/bonsai/reference/adoption.md",
+      "rawTokens": 4422,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 4422000
+    },
+    {
+      "path": "skills/bonsai/reference/agent-workflow.md",
+      "rawTokens": 2132,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 2132000
+    },
+    {
+      "path": "skills/bonsai/reference/bdd.md",
+      "rawTokens": 3174,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 3174000
+    },
+    {
+      "path": "skills/bonsai/reference/cli.md",
+      "rawTokens": 3778,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 3778000
+    },
+    {
+      "path": "skills/bonsai/reference/github-action.md",
+      "rawTokens": 2794,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 2794000
+    },
+    {
+      "path": "skills/bonsai/reference/native-prototype.md",
+      "rawTokens": 1132,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 1132000
+    },
+    {
+      "path": "skills/bonsai/reference/usage.md",
+      "rawTokens": 9963,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 9963000
+    },
+    {
+      "path": "skills/bonsai/reference/verification.md",
+      "rawTokens": 1908,
+      "role": "content",
+      "reason": "declared-passive-content",
+      "weight": 250,
+      "chargedThousandths": 0,
+      "canonical": {
+        "path": "docs/verification.md",
+        "digest": "0d22b53f173294d4bf48b3c9ca8fa07878991c5207a46b86d20151551cc66487"
+      }
+    },
+    {
+      "path": "skills/experience-design/LICENSE",
+      "rawTokens": 207,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 207000
+    },
+    {
+      "path": "skills/experience-design/SKILL.md",
+      "rawTokens": 398,
+      "role": "instructions",
+      "reason": "recognized-instructions",
+      "weight": 1500,
+      "chargedThousandths": 597000,
+      "instructionScope": "skills/experience-design"
+    },
+    {
+      "path": "skills/experience-design/providers.md",
+      "rawTokens": 488,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 488000
+    },
+    {
+      "path": "src/AGENTS.md",
+      "rawTokens": 4102,
+      "role": "instructions",
+      "reason": "recognized-instructions",
+      "weight": 1500,
+      "chargedThousandths": 6153000,
+      "instructionScope": "src"
+    },
+    {
+      "path": "src/action-process.ts",
+      "rawTokens": 1045,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 1045000
+    },
+    {
+      "path": "src/binding-registry.ts",
+      "rawTokens": 323,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 323000
+    },
+    {
+      "path": "src/binding-target.ts",
+      "rawTokens": 229,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 229000
+    },
+    {
+      "path": "src/check-diagnostics.ts",
+      "rawTokens": 2340,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 2340000
+    },
+    {
+      "path": "src/check-report.ts",
+      "rawTokens": 5871,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 5871000
+    },
+    {
+      "path": "src/cli-completion.ts",
+      "rawTokens": 5102,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 5102000
+    },
+    {
+      "path": "src/cli-interface.ts",
+      "rawTokens": 6276,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 6276000
+    },
+    {
+      "path": "src/cli.ts",
+      "rawTokens": 16237,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 16237000
+    },
+    {
+      "path": "src/collector.ts",
+      "rawTokens": 4133,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 4133000
+    },
+    {
+      "path": "src/compiler-options.ts",
+      "rawTokens": 1305,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 1305000
+    },
+    {
+      "path": "src/contracts.ts",
+      "rawTokens": 2039,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 2039000
+    },
+    {
+      "path": "src/control-depth.ts",
+      "rawTokens": 1709,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 1709000
+    },
+    {
+      "path": "src/domain-steps.ts",
+      "rawTokens": 3664,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 3664000
+    },
+    {
+      "path": "src/evidence.ts",
+      "rawTokens": 4249,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 4249000
+    },
+    {
+      "path": "src/exclusions.ts",
+      "rawTokens": 608,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 608000
+    },
+    {
+      "path": "src/file-package-receipt.ts",
+      "rawTokens": 1593,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 1593000
+    },
+    {
+      "path": "src/file-packages.ts",
+      "rawTokens": 4323,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 4323000
+    },
+    {
+      "path": "src/historical-contracts.ts",
+      "rawTokens": 849,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 849000
+    },
+    {
+      "path": "src/history.ts",
+      "rawTokens": 4184,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 4184000
+    },
+    {
+      "path": "src/http-routes.ts",
+      "rawTokens": 1682,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 1682000
+    },
+    {
+      "path": "src/identity.ts",
+      "rawTokens": 2014,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 2014000
+    },
+    {
+      "path": "src/init.ts",
+      "rawTokens": 1612,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 1612000
+    },
+    {
+      "path": "src/intent-lifecycle.ts",
+      "rawTokens": 1812,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 1812000
+    },
+    {
+      "path": "src/intent.ts",
+      "rawTokens": 5266,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 5266000
+    },
+    {
+      "path": "src/inventory.ts",
+      "rawTokens": 1704,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 1704000
+    },
+    {
+      "path": "src/jig-evidence.ts",
+      "rawTokens": 4106,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 4106000
+    },
+    {
+      "path": "src/jig-routes.ts",
+      "rawTokens": 3855,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 3855000
+    },
+    {
+      "path": "src/jsx-augmentation.ts",
+      "rawTokens": 1422,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 1422000
+    },
+    {
+      "path": "src/model.ts",
+      "rawTokens": 1058,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 1058000
+    },
+    {
+      "path": "src/module-initialization.ts",
+      "rawTokens": 2258,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 2258000
+    },
+    {
+      "path": "src/native-install.ts",
+      "rawTokens": 838,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 838000
+    },
+    {
+      "path": "src/native-session.ts",
+      "rawTokens": 4666,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 4666000
+    },
+    {
+      "path": "src/one-page-journey.ts",
+      "rawTokens": 1246,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 1246000
+    },
+    {
+      "path": "src/one-pages.ts",
+      "rawTokens": 2264,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 2264000
+    },
+    {
+      "path": "src/policy.ts",
+      "rawTokens": 3429,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 3429000
+    },
+    {
+      "path": "src/product-review.ts",
+      "rawTokens": 736,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 736000
+    },
+    {
+      "path": "src/project.ts",
+      "rawTokens": 3372,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 3372000
+    },
+    {
+      "path": "src/python-program.ts",
+      "rawTokens": 10316,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 10316000
+    },
+    {
+      "path": "src/python.ts",
+      "rawTokens": 2769,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 2769000
+    },
+    {
+      "path": "src/report/AGENTS.md",
+      "rawTokens": 584,
+      "role": "instructions",
+      "reason": "recognized-instructions",
+      "weight": 1500,
+      "chargedThousandths": 876000,
+      "instructionScope": "src/report"
+    },
+    {
+      "path": "src/report/assets/favicon.svg",
+      "rawTokens": 221,
+      "role": "implementation",
+      "reason": "code-owned-resource",
+      "weight": 1000,
+      "chargedThousandths": 221000
+    },
+    {
+      "path": "src/report/assets/fonts/OpenRunde-LICENSE.txt",
+      "rawTokens": 960,
+      "role": "implementation",
+      "reason": "code-owned-resource",
+      "weight": 1000,
+      "chargedThousandths": 960000
+    },
+    {
+      "path": "src/report/assets/fonts/OpenRunde-Medium.woff2.base64.txt",
+      "rawTokens": 12965,
+      "role": "content",
+      "reason": "declared-passive-font",
+      "weight": 250,
+      "chargedThousandths": 3241250
+    },
+    {
+      "path": "src/report/assets/fonts/OpenRunde-Regular.woff2.base64.txt",
+      "rawTokens": 12187,
+      "role": "content",
+      "reason": "declared-passive-font",
+      "weight": 250,
+      "chargedThousandths": 3046750
+    },
+    {
+      "path": "src/report/assets/fonts/OpenRunde-Semibold.woff2.base64.txt",
+      "rawTokens": 12887,
+      "role": "content",
+      "reason": "declared-passive-font",
+      "weight": 250,
+      "chargedThousandths": 3221750
+    },
+    {
+      "path": "src/report/client.ts",
+      "rawTokens": 21671,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 21671000
+    },
+    {
+      "path": "src/report/model.ts",
+      "rawTokens": 2504,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 2504000
+    },
+    {
+      "path": "src/report/output.ts",
+      "rawTokens": 1283,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 1283000
+    },
+    {
+      "path": "src/report/render.ts",
+      "rawTokens": 742,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 742000
+    },
+    {
+      "path": "src/report/styles.css",
+      "rawTokens": 22511,
+      "role": "implementation",
+      "reason": "code-owned-resource",
+      "weight": 1000,
+      "chargedThousandths": 22511000
+    },
+    {
+      "path": "src/report/template.html",
+      "rawTokens": 5340,
+      "role": "implementation",
+      "reason": "code-owned-resource",
+      "weight": 1000,
+      "chargedThousandths": 5340000
+    },
+    {
+      "path": "src/resources.ts",
+      "rawTokens": 1452,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 1452000
+    },
+    {
+      "path": "src/retained-cost.ts",
+      "rawTokens": 6964,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 6964000
+    },
+    {
+      "path": "src/retained-font.ts",
+      "rawTokens": 1345,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 1345000
+    },
+    {
+      "path": "src/retention.ts",
+      "rawTokens": 2789,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 2789000
+    },
+    {
+      "path": "src/runners.ts",
+      "rawTokens": 9136,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 9136000
+    },
+    {
+      "path": "src/runtime-options.ts",
+      "rawTokens": 234,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 234000
+    },
+    {
+      "path": "src/runtime-scope.ts",
+      "rawTokens": 1373,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 1373000
+    },
+    {
+      "path": "src/rust-process.ts",
+      "rawTokens": 4457,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 4457000
+    },
+    {
+      "path": "src/snapshot-schema.ts",
+      "rawTokens": 1701,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 1701000
+    },
+    {
+      "path": "src/source-cost.ts",
+      "rawTokens": 171,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 171000
+    },
+    {
+      "path": "src/source.ts",
+      "rawTokens": 5898,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 5898000
+    },
+    {
+      "path": "src/standalone-rust.ts",
+      "rawTokens": 6659,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 6659000
+    },
+    {
+      "path": "src/subprocess.ts",
+      "rawTokens": 2590,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 2590000
+    },
+    {
+      "path": "src/surface.ts",
+      "rawTokens": 55,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 55000
+    },
+    {
+      "path": "src/timing.ts",
+      "rawTokens": 574,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 574000
+    },
+    {
+      "path": "src/tsrs-adapter.ts",
+      "rawTokens": 9998,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 9998000
+    },
+    {
+      "path": "src/tsrs-worker.ts",
+      "rawTokens": 1124,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 1124000
+    },
+    {
+      "path": "src/typescript-files.ts",
+      "rawTokens": 52,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 52000
+    },
+    {
+      "path": "src/typescript-syntax.ts",
+      "rawTokens": 294,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 294000
+    },
+    {
+      "path": "src/worker.ts",
+      "rawTokens": 2232,
+      "role": "implementation",
+      "reason": "executable",
+      "weight": 1000,
+      "chargedThousandths": 2232000
+    },
+    {
+      "path": "test/AGENTS.md",
+      "rawTokens": 3072,
+      "role": "instructions",
+      "reason": "recognized-instructions",
+      "weight": 1500,
+      "chargedThousandths": 4608000,
+      "instructionScope": "test"
+    },
+    {
+      "path": "test/accounting-contracts.test.ts",
+      "rawTokens": 1498,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 1498000
+    },
+    {
+      "path": "test/accounting-fixture.ts",
+      "rawTokens": 384,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 384000
+    },
+    {
+      "path": "test/admission.test.ts",
+      "rawTokens": 1521,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 1521000
+    },
+    {
+      "path": "test/binding-target.test.ts",
+      "rawTokens": 2970,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 2970000
+    },
+    {
+      "path": "test/bonsai.test.ts",
+      "rawTokens": 4103,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 4103000
+    },
+    {
+      "path": "test/check-contracts.test.ts",
+      "rawTokens": 1531,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 1531000
+    },
+    {
+      "path": "test/check-presentation.test.ts",
+      "rawTokens": 3267,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 3267000
+    },
+    {
+      "path": "test/check-timing.test.ts",
+      "rawTokens": 2621,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 2621000
+    },
+    {
+      "path": "test/class-startup.test.ts",
+      "rawTokens": 1544,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 1544000
+    },
+    {
+      "path": "test/cli-base-paths.test.ts",
+      "rawTokens": 2823,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 2823000
+    },
+    {
+      "path": "test/cli-completion.test.ts",
+      "rawTokens": 2922,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 2922000
+    },
+    {
+      "path": "test/cli-contracts.test.ts",
+      "rawTokens": 3494,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 3494000
+    },
+    {
+      "path": "test/cli-ignore.test.ts",
+      "rawTokens": 2229,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 2229000
+    },
+    {
+      "path": "test/cli-incomplete.test.ts",
+      "rawTokens": 2297,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 2297000
+    },
+    {
+      "path": "test/cli-init.test.ts",
+      "rawTokens": 3107,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 3107000
+    },
+    {
+      "path": "test/cli-inventory.test.ts",
+      "rawTokens": 2952,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 2952000
+    },
+    {
+      "path": "test/cli-output.test.ts",
+      "rawTokens": 1856,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 1856000
+    },
+    {
+      "path": "test/cli-presentation.test.ts",
+      "rawTokens": 1971,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 1971000
+    },
+    {
+      "path": "test/cli.test.ts",
+      "rawTokens": 2938,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 2938000
+    },
+    {
+      "path": "test/cli.ts",
+      "rawTokens": 213,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 213000
+    },
+    {
+      "path": "test/compiler.test.ts",
+      "rawTokens": 2632,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 2632000
+    },
+    {
+      "path": "test/compiler.ts",
+      "rawTokens": 791,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 791000
+    },
+    {
+      "path": "test/contract-numbers.test.ts",
+      "rawTokens": 1658,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 1658000
+    },
+    {
+      "path": "test/control-depth-cli.test.ts",
+      "rawTokens": 1683,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 1683000
+    },
+    {
+      "path": "test/control-depth.test.ts",
+      "rawTokens": 2874,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 2874000
+    },
+    {
+      "path": "test/coverage-scope.test.ts",
+      "rawTokens": 6480,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 6480000
+    },
+    {
+      "path": "test/domain-integration.test.ts",
+      "rawTokens": 4530,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 4530000
+    },
+    {
+      "path": "test/domain-steps.test.ts",
+      "rawTokens": 3635,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 3635000
+    },
+    {
+      "path": "test/evidence-authenticity.test.ts",
+      "rawTokens": 2625,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 2625000
+    },
+    {
+      "path": "test/evidence-contracts.test.ts",
+      "rawTokens": 531,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 531000
+    },
+    {
+      "path": "test/evidence-parallel.test.ts",
+      "rawTokens": 5399,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 5399000
+    },
+    {
+      "path": "test/exclusions.test.ts",
+      "rawTokens": 2124,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 2124000
+    },
+    {
+      "path": "test/explanation-human.test.ts",
+      "rawTokens": 3608,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 3608000
+    },
+    {
+      "path": "test/explanations-cli.test.ts",
+      "rawTokens": 901,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 901000
+    },
+    {
+      "path": "test/explanations.test.ts",
+      "rawTokens": 1224,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 1224000
+    },
+    {
+      "path": "test/file-packages.test.ts",
+      "rawTokens": 2452,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 2452000
+    },
+    {
+      "path": "test/fingerprint.test.ts",
+      "rawTokens": 666,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 666000
+    },
+    {
+      "path": "test/github-action.test.ts",
+      "rawTokens": 6463,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 6463000
+    },
+    {
+      "path": "test/html-report-cli.test.ts",
+      "rawTokens": 2715,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 2715000
+    },
+    {
+      "path": "test/html-report-client.test.ts",
+      "rawTokens": 6517,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 6517000
+    },
+    {
+      "path": "test/html-report-facts.ts",
+      "rawTokens": 472,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 472000
+    },
+    {
+      "path": "test/html-report-metadata.test.ts",
+      "rawTokens": 1307,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 1307000
+    },
+    {
+      "path": "test/html-report-model.test.ts",
+      "rawTokens": 3967,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 3967000
+    },
+    {
+      "path": "test/html-report-output.test.ts",
+      "rawTokens": 1482,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 1482000
+    },
+    {
+      "path": "test/html-report-project.ts",
+      "rawTokens": 418,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 418000
+    },
+    {
+      "path": "test/html-report-render.test.ts",
+      "rawTokens": 863,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 863000
+    },
+    {
+      "path": "test/html-report-timeout.test.ts",
+      "rawTokens": 1233,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 1233000
+    },
+    {
+      "path": "test/identity-cli.test.ts",
+      "rawTokens": 1006,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 1006000
+    },
+    {
+      "path": "test/identity-fixture.ts",
+      "rawTokens": 119,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 119000
+    },
+    {
+      "path": "test/identity.test.ts",
+      "rawTokens": 1833,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 1833000
+    },
+    {
+      "path": "test/intent-lifecycle.test.ts",
+      "rawTokens": 1518,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 1518000
+    },
+    {
+      "path": "test/intent.test.ts",
+      "rawTokens": 9867,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 9867000
+    },
+    {
+      "path": "test/inventory-worker.test.ts",
+      "rawTokens": 585,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 585000
+    },
+    {
+      "path": "test/jig-evidence.test.ts",
+      "rawTokens": 4736,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 4736000
+    },
+    {
+      "path": "test/jig-real.test.ts",
+      "rawTokens": 2863,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 2863000
+    },
+    {
+      "path": "test/jig-routes.test.ts",
+      "rawTokens": 4808,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 4808000
+    },
+    {
+      "path": "test/lazy-project.test.ts",
+      "rawTokens": 1986,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 1986000
+    },
+    {
+      "path": "test/module-initialization.test.ts",
+      "rawTokens": 5174,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 5174000
+    },
+    {
+      "path": "test/native-cli.test.ts",
+      "rawTokens": 5347,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 5347000
+    },
+    {
+      "path": "test/native-collector.test.ts",
+      "rawTokens": 571,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 571000
+    },
+    {
+      "path": "test/native-installation.test.ts",
+      "rawTokens": 2833,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 2833000
+    },
+    {
+      "path": "test/native-lanes.test.ts",
+      "rawTokens": 374,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 374000
+    },
+    {
+      "path": "test/native-session-content.test.ts",
+      "rawTokens": 2202,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 2202000
+    },
+    {
+      "path": "test/native-session-lifecycle.test.ts",
+      "rawTokens": 4394,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 4394000
+    },
+    {
+      "path": "test/native-session-owner.ts",
+      "rawTokens": 180,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 180000
+    },
+    {
+      "path": "test/native-session-ux.test.ts",
+      "rawTokens": 1330,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 1330000
+    },
+    {
+      "path": "test/native-session.test.ts",
+      "rawTokens": 2883,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 2883000
+    },
+    {
+      "path": "test/native/AGENTS.md",
+      "rawTokens": 503,
+      "role": "instructions",
+      "reason": "recognized-instructions",
+      "weight": 1500,
+      "chargedThousandths": 754500,
+      "instructionScope": "test/native"
+    },
+    {
+      "path": "test/native/bench.ts",
+      "rawTokens": 1483,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 1483000
+    },
+    {
+      "path": "test/native/client.ts",
+      "rawTokens": 326,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 326000
+    },
+    {
+      "path": "test/native/compare.ts",
+      "rawTokens": 909,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 909000
+    },
+    {
+      "path": "test/native/fixtures.ts",
+      "rawTokens": 2289,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 2289000
+    },
+    {
+      "path": "test/observation-diagnostics.test.ts",
+      "rawTokens": 2992,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 2992000
+    },
+    {
+      "path": "test/one-pages.test.ts",
+      "rawTokens": 3935,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 3935000
+    },
+    {
+      "path": "test/package-install.test.ts",
+      "rawTokens": 3631,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 3631000
+    },
+    {
+      "path": "test/project-contracts.test.ts",
+      "rawTokens": 764,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 764000
+    },
+    {
+      "path": "test/project.ts",
+      "rawTokens": 320,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 320000
+    },
+    {
+      "path": "test/python-language.test.ts",
+      "rawTokens": 14741,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 14741000
+    },
+    {
+      "path": "test/reference.ts",
+      "rawTokens": 347,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 347000
+    },
+    {
+      "path": "test/report-browser.test.ts",
+      "rawTokens": 3818,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 3818000
+    },
+    {
+      "path": "test/resource-dependencies.test.ts",
+      "rawTokens": 3091,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 3091000
+    },
+    {
+      "path": "test/retained-cost.test.ts",
+      "rawTokens": 4178,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 4178000
+    },
+    {
+      "path": "test/retention-state.test.ts",
+      "rawTokens": 1039,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 1039000
+    },
+    {
+      "path": "test/runner-adapters.test.ts",
+      "rawTokens": 5802,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 5802000
+    },
+    {
+      "path": "test/runner-cli.test.ts",
+      "rawTokens": 1619,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 1619000
+    },
+    {
+      "path": "test/runner-policy.test.ts",
+      "rawTokens": 1671,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 1671000
+    },
+    {
+      "path": "test/runner-real.test.ts",
+      "rawTokens": 1676,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 1676000
+    },
+    {
+      "path": "test/rust-backend.test.ts",
+      "rawTokens": 4791,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 4791000
+    },
+    {
+      "path": "test/self-host.test.ts",
+      "rawTokens": 2027,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 2027000
+    },
+    {
+      "path": "test/skill-references.test.ts",
+      "rawTokens": 3479,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 3479000
+    },
+    {
+      "path": "test/skill-references.ts",
+      "rawTokens": 2561,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 2561000
+    },
+    {
+      "path": "test/snapshot-schema.test.ts",
+      "rawTokens": 1711,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 1711000
+    },
+    {
+      "path": "test/source-bindings.test.ts",
+      "rawTokens": 752,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 752000
+    },
+    {
+      "path": "test/source-contracts.test.ts",
+      "rawTokens": 1994,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 1994000
+    },
+    {
+      "path": "test/source-imports.test.ts",
+      "rawTokens": 920,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 920000
+    },
+    {
+      "path": "test/source-json.test.ts",
+      "rawTokens": 1054,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 1054000
+    },
+    {
+      "path": "test/source-session.test.ts",
+      "rawTokens": 737,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 737000
+    },
+    {
+      "path": "test/spec-sensitivity.test.ts",
+      "rawTokens": 2792,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 2792000
+    },
+    {
+      "path": "test/specs-runner.test.ts",
+      "rawTokens": 932,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 932000
+    },
+    {
+      "path": "test/specs.ts",
+      "rawTokens": 1458,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 1458000
+    },
+    {
+      "path": "test/standalone-rust.test.ts",
+      "rawTokens": 7310,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 7310000
+    },
+    {
+      "path": "test/subprocess-ancestry.test.ts",
+      "rawTokens": 2598,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 2598000
+    },
+    {
+      "path": "test/terminal.ts",
+      "rawTokens": 299,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 299000
+    },
+    {
+      "path": "test/trusted-review.test.ts",
+      "rawTokens": 1388,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 1388000
+    },
+    {
+      "path": "test/tsrs-collector.test.ts",
+      "rawTokens": 7778,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 7778000
+    },
+    {
+      "path": "test/ux-contracts.test.ts",
+      "rawTokens": 1120,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 1120000
+    },
+    {
+      "path": "test/verification-cli.test.ts",
+      "rawTokens": 1863,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 1863000
+    },
+    {
+      "path": "test/verification-policy.test.ts",
+      "rawTokens": 1751,
+      "role": "verification",
+      "reason": "required-verification",
+      "weight": 1000,
+      "chargedThousandths": 1751000
+    },
+    {
+      "path": "tsconfig.json",
+      "rawTokens": 86,
+      "role": "unclassified",
+      "reason": "unclassified",
+      "weight": 1000,
+      "chargedThousandths": 86000
+    }
+  ]
+}

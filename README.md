@@ -373,3 +373,9 @@ and reports are preserved under their original identities.
 - [Complete-root report and checkpoint](6969401-root-ci.zip)
 - [x64 Action, attempt one](6969401-root-action-first.zip)
 - [x64 Action, attempt two](6969401-root-action-second.zip)
+
+The [expanded-scope review](6969401-expanded-page-target-review.md) reuses the
+exact raw candidate's fingerprint and freshly reads role evidence from the
+same tree. It compares a 725,000-unit review proposal with necessary maintenance,
+authorized growth and the earlier report restoration. The active policy and
+the observed verdict remain raw.
