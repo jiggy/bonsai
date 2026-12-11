@@ -1,0 +1,170 @@
+{
+  "base": "5a150b622c34084c5b8b37ef967beaa6548821b1",
+  "pullRequestHead": "4b5d0385899ecfa57ba24299b9ee047e86513210",
+  "candidateTree": "863b488862d08aa35d6be33f9a54c4602fefa474",
+  "observations": [
+    {
+      "run": 48872284883,
+      "job": 150291970430,
+      "artifact": 16567124422,
+      "archive": "5a150b6-root.zip",
+      "archiveDigest": "eae9791f26e662c042c781543a4a727b1a742adf06ff4582f492b85ade61edf9",
+      "reportDigest": "ce3ba72478929ca7c6224038e2f2bc2ba2abdadc0259416b5c06a680407f64e8",
+      "revision": "5a150b622c34084c5b8b37ef967beaa6548821b1",
+      "tree": "babef2c19101e5541d69fddfcfa53bb3426c8913",
+      "policyReference": {
+        "revision": "5a150b622c34084c5b8b37ef967beaa6548821b1",
+        "path": "bonsai.json"
+      },
+      "observedAt": "2026-12-11T20:47:58.875Z",
+      "fingerprint": "f20b08b6515aaded3371d2e39eb55c9c547e7edd546cab7bfefe41f294219149",
+      "identity": {
+        "schema": "bonsai-execution-v1",
+        "checker": {
+          "name": "@jigging/bonsai",
+          "version": "0.0.0-alpha.3",
+          "digest": "35401f8fbbee3c6cfd66a583c0ac148fc5928e4ed59cfbb1b888f375b1b449ba"
+        },
+        "runtime": {
+          "name": "bun",
+          "version": "1.4.4",
+          "options": "95cb9b4f84ceff132cc7a875d8c192bf4997016a939ee64141c1fd628c0e8738"
+        },
+        "compiler": {
+          "name": "tsrs",
+          "version": "0.18.0-ts7.1.0-dev.20260929",
+          "digest": "c5311d51abcebda138d241d1ab5b7629a44a18129c3e66316539e008f98bc0d6"
+        }
+      },
+      "measurement": "raw-v1",
+      "decision": {
+        "status": "reject",
+        "retained": 728801,
+        "ceiling": 24371,
+        "requiredReduction": 704430,
+        "surface": 91,
+        "violations": [
+          "Retained size exceeds ceiling by 704430 tokens"
+        ]
+      },
+      "configuredObservations": 337,
+      "passingObservationReceipts": 337,
+      "completeEvidence": true,
+      "unrooted": 0,
+      "feedback": {
+        "elapsedMs": 17953.717546999997,
+        "limitMs": 20000
+      }
+    },
+    {
+      "run": 48873005767,
+      "job": 150294325408,
+      "artifact": 16568149398,
+      "archive": "4b5d038-root.zip",
+      "archiveDigest": "e495a335accffd7e149735a05aea65250ea3708064a5a78e66907caa10b021c1",
+      "reportDigest": "caec93c9da3372e08de08f8063595ec821890d79b985dfdd1c33206c99e3da53",
+      "revision": "0968c183e0f61cff6ed1108a6436e32056993ec7",
+      "tree": null,
+      "policyReference": null,
+      "observedAt": "2026-12-11T20:51:58.486Z",
+      "fingerprint": "614e12f91cb44bf5853c5774d678336f67dd05455c643f275df358f0accb2d10",
+      "identity": {
+        "schema": "bonsai-execution-v1",
+        "checker": {
+          "name": "@jigging/bonsai",
+          "version": "0.0.0-alpha.3",
+          "digest": "6e24df100484aa441ab6273fd61ab54d755c2d9d4e9744b71a2a5436f37530e3"
+        },
+        "runtime": {
+          "name": "bun",
+          "version": "1.4.4",
+          "options": "95cb9b4f84ceff132cc7a875d8c192bf4997016a939ee64141c1fd628c0e8738"
+        },
+        "compiler": {
+          "name": "tsrs",
+          "version": "0.18.0-ts7.1.0-dev.20260929",
+          "digest": "c5311d51abcebda138d241d1ab5b7629a44a18129c3e66316539e008f98bc0d6"
+        }
+      },
+      "measurement": "raw-v1",
+      "decision": {
+        "status": "incomplete",
+        "retained": 741166,
+        "ceiling": 24371,
+        "requiredReduction": 716795,
+        "surface": 91,
+        "violations": [
+          "Evidence collection interrupted: Error: Verification feedback deadline expired",
+          "Required evidence is missing, incomplete, or belongs to another candidate",
+          "Retained size exceeds ceiling by 716795 tokens"
+        ]
+      },
+      "configuredObservations": 337,
+      "passingObservationReceipts": 0,
+      "completeEvidence": false,
+      "unrooted": 0,
+      "feedback": {
+        "elapsedMs": 20027.517527,
+        "limitMs": 20000
+      }
+    },
+    {
+      "run": 48873005812,
+      "job": null,
+      "artifact": 16568193778,
+      "archive": "4b5d038-action.zip",
+      "archiveDigest": "bc6393f4d5ccedce224d62a5c83af9a8a3792c8d2611c72a35bded926ca83051",
+      "reportDigest": "d2b85e56c7ed80fe7f3066a22ac20b8eb4af03e7668d0d82108f59e2edd2dce6",
+      "revision": null,
+      "tree": null,
+      "policyReference": null,
+      "observedAt": "2026-12-11T20:51:08.042Z",
+      "fingerprint": "614e12f91cb44bf5853c5774d678336f67dd05455c643f275df358f0accb2d10",
+      "identity": {
+        "schema": "bonsai-execution-v1",
+        "checker": {
+          "name": "@jigging/bonsai",
+          "version": "0.0.0-alpha.3",
+          "digest": "6e24df100484aa441ab6273fd61ab54d755c2d9d4e9744b71a2a5436f37530e3"
+        },
+        "runtime": {
+          "name": "bun",
+          "version": "1.4.4",
+          "options": "95cb9b4f84ceff132cc7a875d8c192bf4997016a939ee64141c1fd628c0e8738"
+        },
+        "compiler": {
+          "name": "tsrs",
+          "version": "0.18.0-ts7.1.0-dev.20260929",
+          "digest": "6787db85fd09b90fb23929138fba73a5a1a65574091a48357f8724d656d696ca"
+        }
+      },
+      "measurement": "raw-v1",
+      "decision": {
+        "status": "incomplete",
+        "retained": 741166,
+        "ceiling": 24371,
+        "requiredReduction": 716795,
+        "surface": 91,
+        "violations": [
+          "Evidence collection interrupted: Error: Verification feedback deadline expired",
+          "Required evidence is missing, incomplete, or belongs to another candidate",
+          "Retained size exceeds ceiling by 716795 tokens"
+        ]
+      },
+      "configuredObservations": 337,
+      "passingObservationReceipts": 0,
+      "completeEvidence": false,
+      "unrooted": 0,
+      "feedback": {
+        "elapsedMs": 20041.315308,
+        "limitMs": 20000
+      }
+    }
+  ],
+  "timingArtifact": {
+    "run": 48873005767,
+    "artifact": 16569550038,
+    "archive": "4b5d038-timing.zip",
+    "archiveDigest": "67190c83f2789f91a46482ab750ed32a07d1a0ceedd16bb0ac4fb735b45d63e7"
+  }
+}
