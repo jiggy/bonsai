@@ -38,6 +38,15 @@ test('one reviewed accounting model prices the same inventory in checks and chec
     },
   }
   writeFileSync(file('proposed.json'), JSON.stringify(proposed))
+  const inspect = ['config', 'show', '--root', project.root, '--policy', file('proposed.json')]
+  const plain = runCli([...inspect, '--plain'])
+  assert.equal(plain.status, 0, plain.stderr)
+  const costRow = plain.stdout.split('\n').find((row) => row.startsWith('retainedCost\t'))
+  assert.deepEqual(JSON.parse(costRow!.split('\t')[1]!), proposed.policy.retainedCost)
+  const settings = runCli([...inspect, '--output', 'human'])
+  assert.equal(settings.status, 0, settings.stderr)
+  assert.match(settings.stdout, /"model":"weighted-v1"/)
+  assert.doesNotMatch(settings.stdout, /\[object Object\]/)
   const check = ['check', '--root', project.root, '--no-report', '--serial']
   const baseline = runCli([...check, '--json'])
   assert.equal(baseline.status, 1, baseline.stderr || baseline.stdout)

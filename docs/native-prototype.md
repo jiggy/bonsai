@@ -61,7 +61,7 @@ Help and version never start or install a native checker.
 
 Installing dependencies again cannot supply an unpublished `darwin-x64` package.
 Set `BONSAI_NATIVE_BINARY` to an approved local binary that matches Bonsai's SDK.
-The [maintainer build guide](maintainers.md#build-the-compiler-for-intel-macos)
+The [maintainer build guide](https://github.com/jiggy/bonsai/blob/main/docs/maintainers.md#build-the-compiler-for-intel-macos)
 records the source revision and build settings.
 CI runs installation regressions on real Intel and Apple Silicon macOS runners,
 including a compiled Intel binary that completes native analysis and verification.
@@ -170,7 +170,7 @@ workloads and revisions to assess a change.
 A fresh process does not flush operating-system filesystem caches. External wall
 time includes startup, serialization, delivery, and cleanup; reported command and
 feedback timings retain their own endpoints. Skipped or interrupted verification
-cannot establish a completed-check improvement. See [performance evidence](performance.md).
+cannot establish a completed-check improvement. See [performance evidence](https://github.com/jiggy/bonsai/blob/main/docs/performance.md).
 
 ## Scope
 

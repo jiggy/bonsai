@@ -52,7 +52,10 @@ Fonts and interactions are embedded; opening it needs no server or network acces
 
 A rejected or incomplete check still produces its report after an evaluated
 snapshot is available. Setup errors before that point retain the ordinary error
-output. The HTML uses the same decision and collected facts; it does not run
+output. An incomplete report labels its budget quantities as provisional and
+shows the recorded blocker beside the next action. A size-only rejection leads
+to the retained inventory for review. The HTML uses the same decision and
+collected facts; it does not run
 handlers or analysis again, infer runtime coverage, or earn additional allowance.
 Missing or mismatched evidence stays unavailable, and partial source facts remain
 explicit. Supporting runner and structural facts stay separate from specification
@@ -120,7 +123,8 @@ configuration. Existing bindings and contracts are preserved.
 `--root`, `--base`, and `--policy` override `BONSAI_ROOT`, `BONSAI_BASE`, and
 `BONSAI_POLICY`, respectively. The default root is the current directory; base and
 policy overrides are unset. An empty environment override is an input error.
-`config show --json` includes each value's origin. Project configuration stays in
+`config show --json` includes each value's origin. Human and plain output render
+structured policy settings as compact JSON. Project configuration stays in
 `bonsai.json` and accepts JSON comments. There are no user/system configuration
 files, persistent CLI state, telemetry, external network calls, or automatic updates.
 
@@ -529,6 +533,8 @@ authorization, verification settings, and the measured surface fixed.
 It reports projected budget fit beside the observed verdict. Acquire a fresh
 measurement when reported facts are missing or the fixed rules differ. Older
 reports still provide the observed verdict even if they lack replay inputs.
+An archived reclassification supplies the missing inventory only after its
+archived bytes and lexical counts match the original report.
 Compare cost changes on compatible measurements and distinguish changes in surface, allowance,
 weighting, and actual inventory. Use representative checkpoints to propose
 tighter or looser limits through the existing protected policy review.

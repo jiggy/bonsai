@@ -1,6 +1,6 @@
 # Set up a project
 
-Use this guide when the project has no established Bonsai gate. First choose a useful end-to-end delivery slice. Finish setup with a verified baseline and rejection probe. [Choose the complete delivery slice](workflow.md#choose-the-complete-delivery-slice)
+Use this guide when the project has no established Bonsai gate. First choose a useful end-to-end delivery slice. Finish setup with a verified baseline and rejection probe. [Choose the complete delivery slice](agent-workflow.md#choose-the-complete-delivery-slice)
 
 ## 1. Check applicability
 
@@ -195,7 +195,7 @@ that still await a graduation decision.
 In this illustrative trial, the pickup team wants customers to finish checkout
 without resubmitting their order. Use the existing handoff to shape both
 versions of the journey before choosing the executable examples.
-[Shape the user experience](workflow.md#shape-the-user-experience)
+[Shape the user experience](agent-workflow.md#shape-the-user-experience)
 Show the items, total, and pickup location before asking customers to place the
 order. Confirm acceptance and show where to find the receipt before offering
 the next step. Both paths must accept valid orders and preserve access to the

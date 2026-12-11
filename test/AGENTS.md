@@ -21,6 +21,7 @@ Core gate tests, subprocess CLI tests, and `self-host.test.ts`, which checks the
 Retained cost regressions exercise the real CLI with the same inventory under
 legacy accounting, weighted admission, and checkpoint replay. Keep stale copy
 rejection and incompatible policy replay independently observable.
+Check the nested settings in human and plain output as well as JSON.
 
 Assert outputs, streams, exit codes, and candidate behavior. Check presentation regressions use real PTYs and inspect ANSI foreground/dim state on meaningful text, including wrapped continuations and independently redirected streams. Use isolated fixtures and remove them in cleanup. CLI tests must exercise the executable rather than duplicate its parser.
 

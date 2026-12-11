@@ -780,13 +780,7 @@ async function main(): Promise<void> {
       checkHeaderShown = true
     } else write(`Reading ${root}`, process.stderr)
   }
-  const context = [
-    '--root',
-    root,
-    ...(baseValue ? [baseFlag, baseValue] : []),
-    ...(policyValue ? ['--policy', policyValue === '-' ? '-' : resolve(policyValue)] : []),
-  ]
-  const invocation = (words: string[]) => {
+  const invocation = (words: string[], selectedBase = baseValue) => {
     const positional =
       words[0] === 'explain' && words[1]?.startsWith('-') && words[1] !== '-'
         ? [words[0], `./${words[1]}`, ...words.slice(2)]
@@ -797,7 +791,16 @@ async function main(): Promise<void> {
         : []
     const execution =
       flags.serial.scope.includes(words[0] ?? '') && enabled('serial') ? ['--serial'] : []
-    return ['bonsai', ...positional, ...context, ...selection, ...execution]
+    return [
+      'bonsai',
+      ...positional,
+      '--root',
+      root,
+      ...(selectedBase ? [baseFlag, selectedBase] : []),
+      ...(policyValue ? ['--policy', policyValue === '-' ? '-' : resolve(policyValue)] : []),
+      ...selection,
+      ...execution,
+    ]
       .map(shellWord)
       .join(' ')
   }
@@ -964,6 +967,10 @@ async function main(): Promise<void> {
     )
   if (command === 'config') {
     const intent = config.intent
+    const policyEntries = Object.entries(config.policy).map(([key, value]) => [
+      key,
+      typeof value === 'object' ? JSON.stringify(value) : String(value),
+    ])
     const result = {
       root,
       base: baseSha ?? null,
@@ -989,7 +996,7 @@ async function main(): Promise<void> {
         ...config.maintained.map((path) => `maintained\t${path}`),
         ...(config.exclude ?? []).map((pattern) => `exclude\t${pattern}`),
         ...Object.entries(result.origin).map(([key, value]) => `origin.${key}\t${value}`),
-        ...Object.entries(config.policy).map(([key, value]) => `${key}\t${value}`),
+        ...policyEntries.map(([key, value]) => `${key}\t${value}`),
       ],
       [
         `Policy: ${configFile}`,
@@ -1018,7 +1025,7 @@ async function main(): Promise<void> {
                 : []),
             ]
           : []),
-        ...Object.entries(config.policy).map(([key, value]) => `${key}: ${value}`),
+        ...policyEntries.map(([key, value]) => `${key}: ${value}`),
       ],
     )
     return
@@ -1545,6 +1552,7 @@ async function main(): Promise<void> {
                 : source('policy', 'BONSAI_POLICY'),
           },
           ...(baseSha && { base: baseSha }),
+          ...(policyValue !== '-' && { rerun: invocation(['check'], baseSha) }),
           project: basename(resolve(root)) || root,
           generatedAt: new Date(invokedAt).toISOString(),
         },

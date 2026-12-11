@@ -36,7 +36,285 @@
         "passed": 332,
         "required": 332
       },
-      "feedbackMs": 17254.195925
+      "feedbackMs": 17254.195925,
+      "inventory": {
+        "schema": "retained-inventory-v1",
+        "scope": "37a039fa7d0c619141f606d6e4a07ecf25199ccad8c847a20ab92324bb03fe7d",
+        "policy": "a9b17c8d01fb0cf1ab0ca8fa9be64dabc33fc2daaf64f90e4999ffc3b8791512",
+        "budgetPolicy": "682b865871462d7485617c8931d3c7c4702d7cec5a9381a17ee354af8dee93d1",
+        "replayBasis": "fe8ed9421e9c645a5e93c7e4e3d8ea84169f9bb7d1571dade08972501b4902b9",
+        "maintained": [
+          ".editorconfig",
+          ".envrc",
+          ".github",
+          ".gitignore",
+          "AGENTS.md",
+          "README.md",
+          "action.yml",
+          "biome.json",
+          "bonsai.bindings.ts",
+          "bonsai.json",
+          "docs",
+          "features",
+          "native",
+          "package.json",
+          "shell.nix",
+          "skills",
+          "src",
+          "test",
+          "tsconfig.json"
+        ],
+        "excluded": [
+          ".git",
+          "node_modules",
+          "work",
+          "dist",
+          "build",
+          "target",
+          "coverage",
+          "*.lock",
+          "*.lockb",
+          "skills-lock.json",
+          ".direnv",
+          ".bonsai",
+          ".agents/skills"
+        ],
+        "tokens": {
+          "implementation": 540471,
+          "instructions": 27070,
+          "content": 129323
+        },
+        "instructionFiles": [
+          {
+            "path": ".github/AGENTS.md",
+            "scope": ".github",
+            "tokens": 3231
+          },
+          {
+            "path": "AGENTS.md",
+            "scope": ".",
+            "tokens": 2555
+          },
+          {
+            "path": "docs/AGENTS.md",
+            "scope": "docs",
+            "tokens": 1782
+          },
+          {
+            "path": "features/AGENTS.md",
+            "scope": "features",
+            "tokens": 1080
+          },
+          {
+            "path": "features/support/AGENTS.md",
+            "scope": "features/support",
+            "tokens": 1605
+          },
+          {
+            "path": "skills/AGENTS.md",
+            "scope": "skills",
+            "tokens": 158
+          },
+          {
+            "path": "skills/bonsai/SKILL.md",
+            "scope": "skills/bonsai",
+            "tokens": 419
+          },
+          {
+            "path": "skills/experience-design/SKILL.md",
+            "scope": "skills/experience-design",
+            "tokens": 391
+          },
+          {
+            "path": "src/AGENTS.md",
+            "scope": "src",
+            "tokens": 8122
+          },
+          {
+            "path": "src/report/AGENTS.md",
+            "scope": "src/report",
+            "tokens": 560
+          },
+          {
+            "path": "test/AGENTS.md",
+            "scope": "test",
+            "tokens": 6664
+          },
+          {
+            "path": "test/native/AGENTS.md",
+            "scope": "test/native",
+            "tokens": 503
+          }
+        ],
+        "copyCandidates": [
+          {
+            "path": ".github/pull_request_template.md",
+            "digest": "e6185fc53f6bf0d96ad74e2fb24ae0c5ca48337a53a4946b912dc1a401934145",
+            "tokens": 576
+          },
+          {
+            "path": "README.md",
+            "digest": "89a5a2a419843de118f7c7077cd37d72590506d427c5c309335cc94a2b6af47c",
+            "tokens": 383
+          },
+          {
+            "path": "docs/adoption.md",
+            "digest": "29a76e34017505d2c559af0ef1ffa3d5087ad35d431eafe4996d6cc75131ab7e",
+            "tokens": 5052
+          },
+          {
+            "path": "docs/agent-workflow.md",
+            "digest": "f1b98e8131ea0d5d6842ce8048a9db93467325ea35995fa5d801845e77fbc163",
+            "tokens": 1859
+          },
+          {
+            "path": "docs/bdd.md",
+            "digest": "4f400ff8d0939e6c14f8e0dffba202e2d247b15a810ef5432f83506bb48d50db",
+            "tokens": 3087
+          },
+          {
+            "path": "docs/check-ux-review.md",
+            "digest": "981e365402debf3201b6389b83fc68d199f0a009471219471588c5f32e03495d",
+            "tokens": 1125
+          },
+          {
+            "path": "docs/cli.md",
+            "digest": "ad7b9cdd8b16046032fb663a867c1a1c63dde2a58c72c5cc61660e8f67fbfe25",
+            "tokens": 3285
+          },
+          {
+            "path": "docs/design.md",
+            "digest": "ba9efa96326c7efdcbbf69b76c56ab9db440c8d96f4966b40480e2f8181143c1",
+            "tokens": 4112
+          },
+          {
+            "path": "docs/github-action.md",
+            "digest": "c40509d0c394a25569f1a0aac216209be27e9ab61aa6821ba04b4a165db35cd3",
+            "tokens": 2735
+          },
+          {
+            "path": "docs/integrations.md",
+            "digest": "ab2091342f929009b170e569ffa58aeed6d85f7b1ef2036cfe513f2ffbfca0ec",
+            "tokens": 3052
+          },
+          {
+            "path": "docs/maintainers.md",
+            "digest": "9b8ebeaa7c53b05a867a218267d18bcb0c205b993e073647fe33abc0ee3ab244",
+            "tokens": 1776
+          },
+          {
+            "path": "docs/native-prototype.md",
+            "digest": "4dda916f87268f25e1c98aae2a29b84d6cddc583ed77c89198619e8284857898",
+            "tokens": 1727
+          },
+          {
+            "path": "docs/performance.md",
+            "digest": "fc310c1bf73b5fee1e67752237a1efa65972e41ab84197015b70d6176631053e",
+            "tokens": 6408
+          },
+          {
+            "path": "docs/product.md",
+            "digest": "293b225b97836521617680b5aac63a3631279139aeec1c0d027e825ca3030212",
+            "tokens": 2367
+          },
+          {
+            "path": "docs/releases.md",
+            "digest": "8a885e6c7e1d70cb0d5d45e5c3a2fb08aefd69a2b7729aa4156ba1575ca89ab2",
+            "tokens": 663
+          },
+          {
+            "path": "docs/roadmap.md",
+            "digest": "3df92ab6ae8a6efa0d9be28106da1c3dbc9a47fe857b25db727d614871d0ca51",
+            "tokens": 1473
+          },
+          {
+            "path": "docs/rust-adapter.md",
+            "digest": "13ceff6d68fde281d2b65cec669148dc88507744b9c7d5504204675273a0c0b8",
+            "tokens": 1169
+          },
+          {
+            "path": "docs/standalone-rust.md",
+            "digest": "ba80446944d1fd41990dd3f8e0175c3796d0f52988131144b1545b623d1fde60",
+            "tokens": 1232
+          },
+          {
+            "path": "docs/usage.md",
+            "digest": "b1b89cc0fcc51cb5efd7c603a5e832ef55b44eb809d37daee0945691c403c754",
+            "tokens": 9046
+          },
+          {
+            "path": "docs/verification.md",
+            "digest": "5c8b6810875470b32f2ae2d8cbcb4cdb011c3118f21afddb8923791279036a5e",
+            "tokens": 1847
+          },
+          {
+            "path": "native/README.md",
+            "digest": "1a41f7faa3bcedc47bd828d2957d75ba693b2e6147442e60890c9564d9529e04",
+            "tokens": 89
+          },
+          {
+            "path": "skills/bonsai/reference/LICENSE.md",
+            "digest": "bb5ba03d41d9dffa18aa9c1de989a321e9c9f939828449dd8a7a0fb2771a571b",
+            "tokens": 5592
+          },
+          {
+            "path": "skills/bonsai/reference/LICENSES.md",
+            "digest": "8fc9c3d316b7d80ab12463bbd56fd3411fed5b13b1a8b962155dd15417c8cfbc",
+            "tokens": 869
+          },
+          {
+            "path": "skills/bonsai/reference/PRICING.md",
+            "digest": "7c7d5b6919312b43cbe9a266138400c470997ae95cab6d0100aa522daef50199",
+            "tokens": 954
+          },
+          {
+            "path": "skills/bonsai/reference/README.md",
+            "digest": "ca827dfc76ba393ae6bc7bbee2f223e282a2fa10813aa7b1a9ac7c99124697e6",
+            "tokens": 424
+          },
+          {
+            "path": "skills/bonsai/reference/adoption.md",
+            "digest": "3b2845c4fc1ae25834a01420d15dd6d8bdb4fd41eb7b5b069341c2f1d9d12f91",
+            "tokens": 5048
+          },
+          {
+            "path": "skills/bonsai/reference/bdd.md",
+            "digest": "381c0b1658deb54ab6dc1dff244fd9e17b5f59e6b01e525efb0e59f59609cad9",
+            "tokens": 3165
+          },
+          {
+            "path": "skills/bonsai/reference/cli.md",
+            "digest": "ad7b9cdd8b16046032fb663a867c1a1c63dde2a58c72c5cc61660e8f67fbfe25",
+            "tokens": 3285
+          },
+          {
+            "path": "skills/bonsai/reference/github-action.md",
+            "digest": "a23fab4316723419191743569ea15e03c413f1379c68d93a2af2a84f3cd68a28",
+            "tokens": 2723
+          },
+          {
+            "path": "skills/bonsai/reference/native-prototype.md",
+            "digest": "7909243d3dfd37e736335977d59881837dd40c3963e721c7fe2144cb27d340b0",
+            "tokens": 1763
+          },
+          {
+            "path": "skills/bonsai/reference/usage.md",
+            "digest": "5386231c484134ca99a571103f4c254b37b74b1538b0634aa2d0501bea7b8099",
+            "tokens": 9154
+          },
+          {
+            "path": "skills/bonsai/reference/verification.md",
+            "digest": "5c8b6810875470b32f2ae2d8cbcb4cdb011c3118f21afddb8923791279036a5e",
+            "tokens": 1847
+          },
+          {
+            "path": "skills/bonsai/reference/workflow.md",
+            "digest": "6a10fe4801a01983d04e1d7c1fb5697309701556bb30fca88036da4109a3f067",
+            "tokens": 1890
+          }
+        ]
+      },
+      "inventorySource": "archived-reclassification"
     },
     {
       "fingerprint": "bcb329fc65987c3b415532f62897e613f2aafc6c17debe37b5132b790815b585",
@@ -73,7 +351,619 @@
         "passed": 332,
         "required": 332
       },
-      "feedbackMs": 17816.068361
+      "feedbackMs": 17816.068361,
+      "inventory": {
+        "schema": "retained-inventory-v1",
+        "scope": "37a039fa7d0c619141f606d6e4a07ecf25199ccad8c847a20ab92324bb03fe7d",
+        "policy": "a9b17c8d01fb0cf1ab0ca8fa9be64dabc33fc2daaf64f90e4999ffc3b8791512",
+        "budgetPolicy": "682b865871462d7485617c8931d3c7c4702d7cec5a9381a17ee354af8dee93d1",
+        "replayBasis": "fe8ed9421e9c645a5e93c7e4e3d8ea84169f9bb7d1571dade08972501b4902b9",
+        "maintained": [
+          ".editorconfig",
+          ".envrc",
+          ".github",
+          ".gitignore",
+          "AGENTS.md",
+          "README.md",
+          "action.yml",
+          "biome.json",
+          "bonsai.bindings.ts",
+          "bonsai.json",
+          "docs",
+          "features",
+          "native",
+          "package.json",
+          "shell.nix",
+          "skills",
+          "src",
+          "test",
+          "tsconfig.json"
+        ],
+        "excluded": [
+          ".git",
+          "node_modules",
+          "work",
+          "dist",
+          "build",
+          "target",
+          "coverage",
+          "*.lock",
+          "*.lockb",
+          "skills-lock.json",
+          ".direnv",
+          ".bonsai",
+          ".agents/skills"
+        ],
+        "tokens": {
+          "implementation": 541114,
+          "instructions": 27264,
+          "content": 136790
+        },
+        "instructionFiles": [
+          {
+            "path": ".github/AGENTS.md",
+            "scope": ".github",
+            "tokens": 3298
+          },
+          {
+            "path": "AGENTS.md",
+            "scope": ".",
+            "tokens": 2555
+          },
+          {
+            "path": "docs/AGENTS.md",
+            "scope": "docs",
+            "tokens": 1782
+          },
+          {
+            "path": "features/AGENTS.md",
+            "scope": "features",
+            "tokens": 1080
+          },
+          {
+            "path": "features/support/AGENTS.md",
+            "scope": "features/support",
+            "tokens": 1605
+          },
+          {
+            "path": "skills/AGENTS.md",
+            "scope": "skills",
+            "tokens": 229
+          },
+          {
+            "path": "skills/bonsai/SKILL.md",
+            "scope": "skills/bonsai",
+            "tokens": 419
+          },
+          {
+            "path": "skills/experience-design/SKILL.md",
+            "scope": "skills/experience-design",
+            "tokens": 399
+          },
+          {
+            "path": "src/AGENTS.md",
+            "scope": "src",
+            "tokens": 8122
+          },
+          {
+            "path": "src/report/AGENTS.md",
+            "scope": "src/report",
+            "tokens": 560
+          },
+          {
+            "path": "test/AGENTS.md",
+            "scope": "test",
+            "tokens": 6712
+          },
+          {
+            "path": "test/native/AGENTS.md",
+            "scope": "test/native",
+            "tokens": 503
+          }
+        ],
+        "copyCandidates": [
+          {
+            "path": ".github/pull_request_template.md",
+            "digest": "e6185fc53f6bf0d96ad74e2fb24ae0c5ca48337a53a4946b912dc1a401934145",
+            "tokens": 576
+          },
+          {
+            "path": "README.md",
+            "digest": "89a5a2a419843de118f7c7077cd37d72590506d427c5c309335cc94a2b6af47c",
+            "tokens": 383
+          },
+          {
+            "path": "docs/adoption.md",
+            "digest": "29a76e34017505d2c559af0ef1ffa3d5087ad35d431eafe4996d6cc75131ab7e",
+            "tokens": 5052
+          },
+          {
+            "path": "docs/agent-workflow.md",
+            "digest": "f1b98e8131ea0d5d6842ce8048a9db93467325ea35995fa5d801845e77fbc163",
+            "tokens": 1859
+          },
+          {
+            "path": "docs/bdd.md",
+            "digest": "4f400ff8d0939e6c14f8e0dffba202e2d247b15a810ef5432f83506bb48d50db",
+            "tokens": 3087
+          },
+          {
+            "path": "docs/check-ux-review.md",
+            "digest": "981e365402debf3201b6389b83fc68d199f0a009471219471588c5f32e03495d",
+            "tokens": 1125
+          },
+          {
+            "path": "docs/cli.md",
+            "digest": "ad7b9cdd8b16046032fb663a867c1a1c63dde2a58c72c5cc61660e8f67fbfe25",
+            "tokens": 3285
+          },
+          {
+            "path": "docs/design.md",
+            "digest": "ba9efa96326c7efdcbbf69b76c56ab9db440c8d96f4966b40480e2f8181143c1",
+            "tokens": 4112
+          },
+          {
+            "path": "docs/github-action.md",
+            "digest": "c40509d0c394a25569f1a0aac216209be27e9ab61aa6821ba04b4a165db35cd3",
+            "tokens": 2735
+          },
+          {
+            "path": "docs/integrations.md",
+            "digest": "ab2091342f929009b170e569ffa58aeed6d85f7b1ef2036cfe513f2ffbfca0ec",
+            "tokens": 3052
+          },
+          {
+            "path": "docs/maintainers.md",
+            "digest": "9b8ebeaa7c53b05a867a218267d18bcb0c205b993e073647fe33abc0ee3ab244",
+            "tokens": 1776
+          },
+          {
+            "path": "docs/native-prototype.md",
+            "digest": "4dda916f87268f25e1c98aae2a29b84d6cddc583ed77c89198619e8284857898",
+            "tokens": 1727
+          },
+          {
+            "path": "docs/performance.md",
+            "digest": "fc310c1bf73b5fee1e67752237a1efa65972e41ab84197015b70d6176631053e",
+            "tokens": 6408
+          },
+          {
+            "path": "docs/product.md",
+            "digest": "293b225b97836521617680b5aac63a3631279139aeec1c0d027e825ca3030212",
+            "tokens": 2367
+          },
+          {
+            "path": "docs/releases.md",
+            "digest": "8a885e6c7e1d70cb0d5d45e5c3a2fb08aefd69a2b7729aa4156ba1575ca89ab2",
+            "tokens": 663
+          },
+          {
+            "path": "docs/roadmap.md",
+            "digest": "3df92ab6ae8a6efa0d9be28106da1c3dbc9a47fe857b25db727d614871d0ca51",
+            "tokens": 1473
+          },
+          {
+            "path": "docs/rust-adapter.md",
+            "digest": "13ceff6d68fde281d2b65cec669148dc88507744b9c7d5504204675273a0c0b8",
+            "tokens": 1169
+          },
+          {
+            "path": "docs/standalone-rust.md",
+            "digest": "ba80446944d1fd41990dd3f8e0175c3796d0f52988131144b1545b623d1fde60",
+            "tokens": 1232
+          },
+          {
+            "path": "docs/usage.md",
+            "digest": "b1b89cc0fcc51cb5efd7c603a5e832ef55b44eb809d37daee0945691c403c754",
+            "tokens": 9046
+          },
+          {
+            "path": "docs/verification.md",
+            "digest": "5c8b6810875470b32f2ae2d8cbcb4cdb011c3118f21afddb8923791279036a5e",
+            "tokens": 1847
+          },
+          {
+            "path": "native/README.md",
+            "digest": "1a41f7faa3bcedc47bd828d2957d75ba693b2e6147442e60890c9564d9529e04",
+            "tokens": 89
+          },
+          {
+            "path": "skills/bonsai/reference/LICENSE.md",
+            "digest": "bb5ba03d41d9dffa18aa9c1de989a321e9c9f939828449dd8a7a0fb2771a571b",
+            "tokens": 5592
+          },
+          {
+            "path": "skills/bonsai/reference/LICENSES.md",
+            "digest": "08680ee752b4242aad82ffb139a2e126d9afd9b0b5a680c641c12c86a3d985cd",
+            "tokens": 878
+          },
+          {
+            "path": "skills/bonsai/reference/PRICING.md",
+            "digest": "7c7d5b6919312b43cbe9a266138400c470997ae95cab6d0100aa522daef50199",
+            "tokens": 954
+          },
+          {
+            "path": "skills/bonsai/reference/README.md",
+            "digest": "ca827dfc76ba393ae6bc7bbee2f223e282a2fa10813aa7b1a9ac7c99124697e6",
+            "tokens": 424
+          },
+          {
+            "path": "skills/bonsai/reference/adoption.md",
+            "digest": "3b2845c4fc1ae25834a01420d15dd6d8bdb4fd41eb7b5b069341c2f1d9d12f91",
+            "tokens": 5048
+          },
+          {
+            "path": "skills/bonsai/reference/bdd.md",
+            "digest": "381c0b1658deb54ab6dc1dff244fd9e17b5f59e6b01e525efb0e59f59609cad9",
+            "tokens": 3165
+          },
+          {
+            "path": "skills/bonsai/reference/cli.md",
+            "digest": "ad7b9cdd8b16046032fb663a867c1a1c63dde2a58c72c5cc61660e8f67fbfe25",
+            "tokens": 3285
+          },
+          {
+            "path": "skills/bonsai/reference/github-action.md",
+            "digest": "a23fab4316723419191743569ea15e03c413f1379c68d93a2af2a84f3cd68a28",
+            "tokens": 2723
+          },
+          {
+            "path": "skills/bonsai/reference/native-prototype.md",
+            "digest": "7909243d3dfd37e736335977d59881837dd40c3963e721c7fe2144cb27d340b0",
+            "tokens": 1763
+          },
+          {
+            "path": "skills/bonsai/reference/usage.md",
+            "digest": "5386231c484134ca99a571103f4c254b37b74b1538b0634aa2d0501bea7b8099",
+            "tokens": 9154
+          },
+          {
+            "path": "skills/bonsai/reference/verification.md",
+            "digest": "5c8b6810875470b32f2ae2d8cbcb4cdb011c3118f21afddb8923791279036a5e",
+            "tokens": 1847
+          },
+          {
+            "path": "skills/bonsai/reference/workflow.md",
+            "digest": "6a10fe4801a01983d04e1d7c1fb5697309701556bb30fca88036da4109a3f067",
+            "tokens": 1890
+          },
+          {
+            "path": "skills/experience-design/reference/LICENSE.md",
+            "digest": "bb5ba03d41d9dffa18aa9c1de989a321e9c9f939828449dd8a7a0fb2771a571b",
+            "tokens": 5592
+          },
+          {
+            "path": "skills/experience-design/reference/LICENSES.md",
+            "digest": "4ff97fcec87e84c208e16ecdef04e02ee93e8b037db43e080da5ae0d0f0cfc85",
+            "tokens": 912
+          },
+          {
+            "path": "skills/experience-design/reference/PRICING.md",
+            "digest": "7c7d5b6919312b43cbe9a266138400c470997ae95cab6d0100aa522daef50199",
+            "tokens": 954
+          }
+        ]
+      },
+      "inventorySource": "archived-reclassification"
+    },
+    {
+      "fingerprint": "cb2c9ee61c3fb6eb13fd95cd24730fc7f881d9f98e81bba7f21a9fff3439b267",
+      "revision": "354de5b5cbb0ba4f98a55436269c7dd2721119da",
+      "reportDigest": "f5554761df814c39a4f2d1ea20a5e2b86ad8fca52b63d66b7eb2bcc79f7f4072",
+      "inventory": {
+        "schema": "retained-inventory-v1",
+        "scope": "37a039fa7d0c619141f606d6e4a07ecf25199ccad8c847a20ab92324bb03fe7d",
+        "policy": "a9b17c8d01fb0cf1ab0ca8fa9be64dabc33fc2daaf64f90e4999ffc3b8791512",
+        "budgetPolicy": "682b865871462d7485617c8931d3c7c4702d7cec5a9381a17ee354af8dee93d1",
+        "replayBasis": "fe8ed9421e9c645a5e93c7e4e3d8ea84169f9bb7d1571dade08972501b4902b9",
+        "maintained": [
+          ".editorconfig",
+          ".envrc",
+          ".github",
+          ".gitignore",
+          "AGENTS.md",
+          "README.md",
+          "action.yml",
+          "biome.json",
+          "bonsai.bindings.ts",
+          "bonsai.json",
+          "docs",
+          "features",
+          "native",
+          "package.json",
+          "shell.nix",
+          "skills",
+          "src",
+          "test",
+          "tsconfig.json"
+        ],
+        "excluded": [
+          ".git",
+          "node_modules",
+          "work",
+          "dist",
+          "build",
+          "target",
+          "coverage",
+          "*.lock",
+          "*.lockb",
+          "skills-lock.json",
+          ".direnv",
+          ".bonsai",
+          ".agents/skills"
+        ],
+        "tokens": {
+          "implementation": 548936,
+          "instructions": 27597,
+          "content": 132814
+        },
+        "instructionFiles": [
+          {
+            "path": ".github/AGENTS.md",
+            "scope": ".github",
+            "tokens": 3354
+          },
+          {
+            "path": "AGENTS.md",
+            "scope": ".",
+            "tokens": 2577
+          },
+          {
+            "path": "docs/AGENTS.md",
+            "scope": "docs",
+            "tokens": 1806
+          },
+          {
+            "path": "features/AGENTS.md",
+            "scope": "features",
+            "tokens": 1115
+          },
+          {
+            "path": "features/support/AGENTS.md",
+            "scope": "features/support",
+            "tokens": 1632
+          },
+          {
+            "path": "skills/AGENTS.md",
+            "scope": "skills",
+            "tokens": 210
+          },
+          {
+            "path": "skills/bonsai/SKILL.md",
+            "scope": "skills/bonsai",
+            "tokens": 475
+          },
+          {
+            "path": "skills/experience-design/SKILL.md",
+            "scope": "skills/experience-design",
+            "tokens": 398
+          },
+          {
+            "path": "src/AGENTS.md",
+            "scope": "src",
+            "tokens": 8196
+          },
+          {
+            "path": "src/report/AGENTS.md",
+            "scope": "src/report",
+            "tokens": 586
+          },
+          {
+            "path": "test/AGENTS.md",
+            "scope": "test",
+            "tokens": 6745
+          },
+          {
+            "path": "test/native/AGENTS.md",
+            "scope": "test/native",
+            "tokens": 503
+          }
+        ],
+        "copyCandidates": [
+          {
+            "path": ".github/pull_request_template.md",
+            "digest": "e6185fc53f6bf0d96ad74e2fb24ae0c5ca48337a53a4946b912dc1a401934145",
+            "tokens": 576
+          },
+          {
+            "path": "README.md",
+            "digest": "89a5a2a419843de118f7c7077cd37d72590506d427c5c309335cc94a2b6af47c",
+            "tokens": 383
+          },
+          {
+            "path": "docs/adoption.md",
+            "digest": "29a76e34017505d2c559af0ef1ffa3d5087ad35d431eafe4996d6cc75131ab7e",
+            "tokens": 5052
+          },
+          {
+            "path": "docs/agent-workflow.md",
+            "digest": "c32c95567f8ed5d65f1e9d0dd286c89c21a8b6d329aeff0a78bcb1a744eb06e6",
+            "tokens": 1876
+          },
+          {
+            "path": "docs/bdd.md",
+            "digest": "46926d869c1000d580ef6971111416094fbb2c1e1e7a2712fe8f46ac9c851234",
+            "tokens": 3094
+          },
+          {
+            "path": "docs/check-ux-review.md",
+            "digest": "981e365402debf3201b6389b83fc68d199f0a009471219471588c5f32e03495d",
+            "tokens": 1125
+          },
+          {
+            "path": "docs/cli.md",
+            "digest": "7dd2d69ea325531542b909b807a319e43da7883d00c0ef5da0f28cf4a3b4a20b",
+            "tokens": 3672
+          },
+          {
+            "path": "docs/design.md",
+            "digest": "9d9b3e2a0c725d1d49e7d15da128ed81dd4bc9e0146a9a644fcca04b956e48b7",
+            "tokens": 4148
+          },
+          {
+            "path": "docs/github-action.md",
+            "digest": "3827d829cd08f4dc3d9ef9ea69266e44097bfc844f70350487b2fca7f63df41d",
+            "tokens": 2777
+          },
+          {
+            "path": "docs/integrations.md",
+            "digest": "ab2091342f929009b170e569ffa58aeed6d85f7b1ef2036cfe513f2ffbfca0ec",
+            "tokens": 3052
+          },
+          {
+            "path": "docs/maintainers.md",
+            "digest": "9b8ebeaa7c53b05a867a218267d18bcb0c205b993e073647fe33abc0ee3ab244",
+            "tokens": 1776
+          },
+          {
+            "path": "docs/native-prototype.md",
+            "digest": "4dda916f87268f25e1c98aae2a29b84d6cddc583ed77c89198619e8284857898",
+            "tokens": 1727
+          },
+          {
+            "path": "docs/performance.md",
+            "digest": "012571b09f9b10554d9c66e40085e16728fe155c0a885d5e3edd2b4f51a53666",
+            "tokens": 6632
+          },
+          {
+            "path": "docs/product.md",
+            "digest": "293b225b97836521617680b5aac63a3631279139aeec1c0d027e825ca3030212",
+            "tokens": 2367
+          },
+          {
+            "path": "docs/releases.md",
+            "digest": "8a885e6c7e1d70cb0d5d45e5c3a2fb08aefd69a2b7729aa4156ba1575ca89ab2",
+            "tokens": 663
+          },
+          {
+            "path": "docs/roadmap.md",
+            "digest": "389a67ef7c5c69abb4215e45909b1d3538e26f1cc6c6f9a00429bbab5277386e",
+            "tokens": 1639
+          },
+          {
+            "path": "docs/rust-adapter.md",
+            "digest": "13ceff6d68fde281d2b65cec669148dc88507744b9c7d5504204675273a0c0b8",
+            "tokens": 1169
+          },
+          {
+            "path": "docs/standalone-rust.md",
+            "digest": "ba80446944d1fd41990dd3f8e0175c3796d0f52988131144b1545b623d1fde60",
+            "tokens": 1232
+          },
+          {
+            "path": "docs/usage.md",
+            "digest": "6c72b19e3e7f84a975fedbab2b04e11caa86b455231c25845ca81622531c3996",
+            "tokens": 9855
+          },
+          {
+            "path": "docs/verification.md",
+            "digest": "5c8b6810875470b32f2ae2d8cbcb4cdb011c3118f21afddb8923791279036a5e",
+            "tokens": 1847
+          },
+          {
+            "path": "native/README.md",
+            "digest": "1a41f7faa3bcedc47bd828d2957d75ba693b2e6147442e60890c9564d9529e04",
+            "tokens": 89
+          },
+          {
+            "path": "skills/bonsai/reference/LICENSE.md",
+            "digest": "bb5ba03d41d9dffa18aa9c1de989a321e9c9f939828449dd8a7a0fb2771a571b",
+            "tokens": 5592
+          },
+          {
+            "path": "skills/bonsai/reference/LICENSES.md",
+            "digest": "c631ed7eaae882bdd77362f4b0a352a0b7f96df226690d712a3c59acd7909c1a",
+            "tokens": 922
+          },
+          {
+            "path": "skills/bonsai/reference/PRICING.md",
+            "digest": "7c7d5b6919312b43cbe9a266138400c470997ae95cab6d0100aa522daef50199",
+            "tokens": 954
+          },
+          {
+            "path": "skills/bonsai/reference/README.md",
+            "digest": "ca827dfc76ba393ae6bc7bbee2f223e282a2fa10813aa7b1a9ac7c99124697e6",
+            "tokens": 424
+          },
+          {
+            "path": "skills/bonsai/reference/adoption.md",
+            "digest": "3b2845c4fc1ae25834a01420d15dd6d8bdb4fd41eb7b5b069341c2f1d9d12f91",
+            "tokens": 5048
+          },
+          {
+            "path": "skills/bonsai/reference/bdd.md",
+            "digest": "a0a7c575caf6950fcbe3da3cd1e68ed3f6658dc3a3aafa02841e6b1894e5416e",
+            "tokens": 3172
+          },
+          {
+            "path": "skills/bonsai/reference/cli.md",
+            "digest": "7dd2d69ea325531542b909b807a319e43da7883d00c0ef5da0f28cf4a3b4a20b",
+            "tokens": 3672
+          },
+          {
+            "path": "skills/bonsai/reference/github-action.md",
+            "digest": "5d08ece3482a8e6275c6a08a21e266131f1a2e7f0f927d73400bd85227f143e2",
+            "tokens": 2765
+          },
+          {
+            "path": "skills/bonsai/reference/native-prototype.md",
+            "digest": "7909243d3dfd37e736335977d59881837dd40c3963e721c7fe2144cb27d340b0",
+            "tokens": 1763
+          },
+          {
+            "path": "skills/bonsai/reference/usage.md",
+            "digest": "634bfc6690ef26817de9a06eabb7ef951d90ea22595c7549d2c4048025a4d171",
+            "tokens": 9963
+          },
+          {
+            "path": "skills/bonsai/reference/verification.md",
+            "digest": "5c8b6810875470b32f2ae2d8cbcb4cdb011c3118f21afddb8923791279036a5e",
+            "tokens": 1847
+          },
+          {
+            "path": "skills/bonsai/reference/workflow.md",
+            "digest": "6c957ece59c35ea97443ac6117a2d845d34f5516147f7aebcf38d835b5d10b2a",
+            "tokens": 1907
+          },
+          {
+            "path": "skills/experience-design/providers.md",
+            "digest": "6e7565f6d9ab3485d6364fefb7902ff39c72446fc1747489bca8a539c627ab0d",
+            "tokens": 488
+          }
+        ]
+      },
+      "identity": {
+        "schema": "bonsai-execution-v1",
+        "checker": {
+          "name": "@jigging/bonsai",
+          "version": "0.0.0-alpha.2",
+          "digest": "78539605af1c5a87de73e9a44028779559d7d1f9900b86fa6bc2ee6d00736c80"
+        },
+        "runtime": {
+          "name": "bun",
+          "version": "1.4.4",
+          "options": "95cb9b4f84ceff132cc7a875d8c192bf4997016a939ee64141c1fd628c0e8738"
+        },
+        "compiler": {
+          "name": "tsrs",
+          "version": "0.18.0-ts7.1.0-dev.20260929",
+          "digest": "c5311d51abcebda138d241d1ab5b7629a44a18129c3e66316539e008f98bc0d6"
+        }
+      },
+      "actual": {
+        "status": "reject",
+        "surface": 91,
+        "retained": 709347,
+        "ceiling": 24371,
+        "requiredReduction": 684976
+      },
+      "analysisComplete": true,
+      "evidence": {
+        "complete": true,
+        "passed": 334,
+        "required": 334
+      },
+      "feedbackMs": 17774.121363000002
     }
   ]
 }

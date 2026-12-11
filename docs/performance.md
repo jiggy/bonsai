@@ -19,17 +19,25 @@ time and the policy feedback measurement; see [timing boundaries](design.md#timi
 
 ## Current profiling priorities
 
-These legacy root checkpoints used the same saved allowance and 332 required
-observations. Both completed and rejected on retained size.
+These root checks completed under the same saved policy and rejected on
+retained size. The third evaluated 334 observations and the first two
+evaluated 332 each.
 
 | Revision | Raw tokens | Ceiling | Feedback | Actual report |
 | --- | ---: | ---: | ---: | --- |
 | `021427f` | 696,864 | 24,307 | 17.25 s | [Root artifact](https://github.com/jiggy/bonsai/actions/runs/48545964987/artifacts/16405438713) |
 | `ff86ed9` | 705,168 | 24,307 | 17.82 s | [Root artifact](https://github.com/jiggy/bonsai/actions/runs/48564608023/artifacts/16414517666) |
+| `354de5b` | 709,347 | 24,371 | 17.77 s | [Root artifact](https://github.com/jiggy/bonsai/actions/runs/48730633941/artifacts/16493758500) |
 
 The [saved checkpoints](retained-history.json) preserve the observed verdicts.
+The first two carry an archived reclassification for weighted replay. Each
+archived inventory fingerprint and fresh lexical file count matched its
+original report. Classification used the recorded source roles and archived
+bytes without executing historical handlers. The third carries the classified
+inventory recorded by the check itself.
+
 Copied router license and pricing records account for 7,714 of the added
-8,304 tokens. These recorded values predate the weighted policy. Save later
+8,304 tokens between the first two checkpoints. Save later
 checkpoints with their [measurement and policy identities](usage.md#save-checkpoints-and-compare-a-policy).
 
 `native:bench` protocol 3 records repeated fresh native checks, their individual

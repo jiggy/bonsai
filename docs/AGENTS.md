@@ -9,6 +9,8 @@ GitHub Action adoption (`github-action.md`), design baseline, BDD workflow (`bdd
 `usage.md` owns command behavior, configuration, contract and binding examples, and adapter limits. Its optional structural-policy section defines `control-depth-v1` counting and limit semantics. Keep configured enforcement distinct from additive source diagnostics and retained-token accounting.
 It also owns governed inventory boundaries, weighted cost policy, and saved
 checkpoint replay. Label observed verdicts independently of projected fit.
+Keep the calibration checkpoints with the performance record, and identify
+archive-derived classifications separately from measurements recorded at check time.
 
 Document grouped human Product review entries, optional shared objectives, UTC dates, and retirement guidance against the effective policy, with advisory review distinct from gate acceptance.
 Document recorded operational guardrail findings alongside product evidence and the release owner's decision.

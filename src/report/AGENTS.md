@@ -13,6 +13,9 @@ Render the standalone Bonsai check dashboard from the evaluated invocation.
 - Count every maintained file once at full cost. Specification reach and supporting tests never grant discounts or allowance.
 - Keep file graphs in raw tokens. Label an explicitly weighted allowance and
   retained total in cost units and show unavailable cost as incomplete.
+- Put the recorded blocker and a copyable rerun next to an incomplete verdict
+  when the invocation can be reproduced. Mark its budget arithmetic provisional.
+  Lead a size-only rejection to the existing inventory view.
 - Keep the reviewed order: file cost versus specification reach, nested retained inventory, then components without links. Show mixed files explicitly and distinguish declaration cost from resource and module-startup components.
 - Ratios use recorded component tokens in the selected role, never whole-file cost or runtime coverage. Keep unknown measurements distinct from zero.
 - Preserve exact source points, individual numbered callouts, and keyboard/table alternatives. Keep one file workspace with local filters and an explicit return path.

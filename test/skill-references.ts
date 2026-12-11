@@ -7,7 +7,7 @@ import { inventory } from '../src/inventory.ts'
 const repository = 'https://github.com/jiggy/bonsai'
 export const referenceSources: Record<string, string> = {
   'README.md': 'README.md',
-  'docs/agent-workflow.md': 'workflow.md',
+  'docs/agent-workflow.md': 'agent-workflow.md',
   'docs/adoption.md': 'adoption.md',
   'docs/bdd.md': 'bdd.md',
   'docs/cli.md': 'cli.md',

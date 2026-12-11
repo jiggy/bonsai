@@ -10,6 +10,7 @@ type Checkpoint = {
   revision?: string
   reportDigest: string
   inventory?: RetainedInventory
+  inventorySource?: 'archived-reclassification'
   identity?: ExecutionIdentity
   actual: Pick<
     Decision,
@@ -56,6 +57,10 @@ function validCheckpoint(value: Checkpoint) {
     hash(value.reportDigest) &&
     (value.revision === undefined || gitRevision(value.revision)) &&
     (value.inventory === undefined || validRetainedInventory(value.inventory)) &&
+    (value.inventorySource === undefined ||
+      (value.inventorySource === 'archived-reclassification' &&
+        value.revision !== undefined &&
+        value.inventory !== undefined)) &&
     actualDecision(value.actual) &&
     (value.identity === undefined || validExecutionIdentity(value.identity)) &&
     (!value.inventory ||
