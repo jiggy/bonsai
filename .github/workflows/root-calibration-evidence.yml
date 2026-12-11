@@ -1,0 +1,115 @@
+name: Disposable Bonsai root calibration evidence
+
+on:
+  push:
+    branches: [evidence/post70-root-calibration-a30fca2]
+
+permissions:
+  contents: read
+
+jobs:
+  observation:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 8
+    env:
+      CANDIDATE: a30fca2a7b43155521e5f0bb72bd75ec542aa5cc
+      DRAFT: 4cf48293230926ddbde82b4b975b64fc4fdfff9a
+      RAYON_NUM_THREADS: '1'
+      NO_COLOR: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          path: evidence
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: a30fca2a7b43155521e5f0bb72bd75ec542aa5cc
+          path: candidate
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.4
+      - name: Install frozen dependencies and pinned Rust
+        working-directory: candidate
+        run: |
+          bun install --frozen-lockfile --ignore-scripts
+          rustup toolchain install 1.86.0 --profile minimal --component rust-analyzer --component rust-src
+      - name: Qualify the native compiler as in root CI
+        working-directory: candidate
+        run: bun test --isolate --timeout 30000 test/tsrs-collector.test.ts
+      - name: Prepare and record policy and toolchain identities
+        working-directory: candidate
+        run: |
+          out="$RUNNER_TEMP/root-calibration"
+          python3 ../evidence/.github/root-calibration-evidence.py prepare "$out"
+          {
+            uname -a
+            cat /etc/os-release
+            git --version
+            bun --revision
+            python3 --version
+            rustc +1.86.0 -vV
+            cargo +1.86.0 -V
+            rust-analyzer +1.86.0 --version
+            rustup component list --toolchain 1.86.0 --installed
+            sha256sum "$(command -v bun)" "$(readlink -f "$(command -v python3)")" \
+              "$(rustup which --toolchain 1.86.0 rustc)" \
+              "$(rustup which --toolchain 1.86.0 cargo)" \
+              "$(rustup which --toolchain 1.86.0 rust-analyzer)"
+            bun -e 'console.log({ arch: process.arch, availableParallelism: require("node:os").availableParallelism() })'
+          } > "$out/toolchain.txt" 2>&1
+      - name: Run both complete checks and preserve their original exit codes
+        working-directory: candidate
+        run: |
+          out="$RUNNER_TEMP/root-calibration"
+          unset BONSAI_ROOT BONSAI_BASE BONSAI_POLICY FORCE_COLOR
+          for mode in raw weighted; do
+            policy="$CANDIDATE"
+            if [ "$mode" = weighted ]; then policy="$DRAFT"; fi
+            code=0
+            BONSAI_SPEC_TRACE="$out/$mode-spec-timings.jsonl" \
+            BONSAI_SPEC_CASES="$out/$mode-spec-cases.jsonl" \
+              bun src/cli.ts check --intent-base "$policy" --no-report --json \
+              > "$out/$mode-check.json" 2> "$out/$mode-stderr.txt" || code=$?
+            printf '%s\n' "$code" > "$out/$mode-exit.txt"
+          done
+      - name: Reconcile complete observations, tree, effective policies and replay
+        working-directory: candidate
+        run: |
+          export CALIBRATION_OUT="$RUNNER_TEMP/root-calibration"
+          bun -e '
+            import assert from "node:assert/strict"
+            import { fingerprint, inventory } from "./src/inventory.ts"
+            import { readConfig } from "./src/project.ts"
+            import { digest } from "./src/retained-cost.ts"
+            const out = process.env.CALIBRATION_OUT
+            const root = process.cwd()
+            const tracked = new Set(Bun.spawnSync(["git", "--no-replace-objects", "ls-tree", "-rz", "--name-only", "HEAD"]).stdout.toString().split("\0"))
+            for (const [mode, policy] of [["raw", "governing"], ["weighted", "draft"]]) {
+              const {snapshot} = await Bun.file(`${out}/${mode}-check.json`).json()
+              const config = readConfig(root, `${out}/${policy}-bonsai.json`)
+              const files = inventory(root, config.maintained, config.exclude)
+              assert(files.every(file => tracked.has(file)))
+              assert(tracked.has(config.bindings) && tracked.has("bun.lock"))
+              assert.deepEqual(files, snapshot.source.files.map(file => file.file))
+              assert.equal(snapshot.fingerprint, fingerprint(root, files, config))
+              assert.equal(snapshot.retainedInventory.policy, digest(JSON.stringify(config)))
+            }
+          '
+          out="$CALIBRATION_OUT"
+          bun src/cli.ts history "$out/raw-check.json" --revision "$CANDIDATE" \
+            --budget "$out/draft-budget.json" --json > "$out/archive-replay-budget-only.json"
+          bun src/cli.ts history "$out/raw-check.json" --revision "$CANDIDATE" \
+            --policy "$out/draft-bonsai.json" --json > "$out/archive-replay-full-config.json"
+          bun src/cli.ts history "$out/weighted-check.json" --revision "$CANDIDATE" \
+            --json > "$out/weighted-checkpoint.json"
+          python3 ../evidence/.github/root-calibration-evidence.py reconcile "$out"
+      - name: Preserve paired reports and exact observational provenance
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: disposable-root-calibration-a30fca2-r${{ github.run_id }}-a${{ github.run_attempt }}
+          path: ${{ runner.temp }}/root-calibration
+          if-no-files-found: warn
+          retention-days: 30
