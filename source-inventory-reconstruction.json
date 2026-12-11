@@ -1,0 +1,122 @@
+{
+  "lexical": {
+    "checkerSource": "546d09733e37c86ba1663cabf3b4a282209f7239",
+    "typescript": "5.9.3",
+    "bun": "1.4.4",
+    "rule": "countTokens in src/source.ts with TypeScript scanning only for .ts, .mts, and .cts",
+    "scope": [
+      ".github",
+      "docs",
+      "features",
+      "skills",
+      "src",
+      "test"
+    ],
+    "boundary": "Regular tracked blobs beneath fixed paths, irrespective of historically configured inventory.",
+    "sourceOnly": "No handler execution, ancestry, allowance, verification, timing, historical verdict or causal result."
+  },
+  "measurements": [
+    {
+      "milestone": "Before the first tracked root policy",
+      "revision": "dd6c0917dc5cdd26907c97a933ba5b687d9d9b01",
+      "tree": "2f14adcf9ea91ec050e76c7f3463169f85a99d36",
+      "files": 35,
+      "rawTokens": 61324,
+      "areas": {
+        ".github": 1250,
+        "docs": 3752,
+        "features": 0,
+        "skills": 2595,
+        "src": 27511,
+        "test": 26216,
+        "src/report": 0
+      },
+      "skipped": []
+    },
+    {
+      "milestone": "First tracked root policy and executable self-host contracts",
+      "revision": "f9634ff7b647f925e1a17f8498ee8dd9ade7615f",
+      "tree": "99da74dc86dd8f1b9ed329b3af07b54da2a0e6db",
+      "files": 43,
+      "rawTokens": 68003,
+      "areas": {
+        ".github": 1287,
+        "docs": 3942,
+        "features": 1151,
+        "skills": 2595,
+        "src": 30807,
+        "test": 28221,
+        "src/report": 0
+      },
+      "skipped": []
+    },
+    {
+      "milestone": "Initial offline report",
+      "revision": "cde97886d9299a259cfcdfa5500c38a485d4b257",
+      "tree": "1ccc763c158e5a76f0aacdb4a7ec039621347f77",
+      "files": 180,
+      "rawTokens": 446378,
+      "areas": {
+        ".github": 8634,
+        "docs": 25526,
+        "features": 23941,
+        "skills": 4263,
+        "src": 88795,
+        "test": 182525,
+        "src/report": 112694
+      },
+      "skipped": []
+    },
+    {
+      "milestone": "Earlier comparable saved review",
+      "revision": "ff86ed969e1558abe7b297d6e23e23d703050785",
+      "tree": "47c8aad5f5fe57c6b2b82ab974a744fe1c30d7ed",
+      "files": 248,
+      "rawTokens": 698876,
+      "areas": {
+        ".github": 22035,
+        "docs": 53797,
+        "features": 35720,
+        "skills": 45740,
+        "src": 150996,
+        "test": 272438,
+        "src/report": 118150
+      },
+      "skipped": []
+    },
+    {
+      "milestone": "Integrated retained-cost and history foundations",
+      "revision": "729f21855c938a5c138d48421dc0f9c8707afed9",
+      "tree": "95553fd02467dec1a57cc879f9de8c241a1202f8",
+      "files": 259,
+      "rawTokens": 737912,
+      "areas": {
+        ".github": 34135,
+        "docs": 67996,
+        "features": 36847,
+        "skills": 41147,
+        "src": 168885,
+        "test": 279279,
+        "src/report": 109623
+      },
+      "skipped": []
+    },
+    {
+      "milestone": "Verified alpha.3 release",
+      "revision": "546d09733e37c86ba1663cabf3b4a282209f7239",
+      "tree": "60beeb7691312ebccda638fd33a6f76922ba3af8",
+      "files": 261,
+      "rawTokens": 735211,
+      "areas": {
+        ".github": 40970,
+        "docs": 67320,
+        "features": 36847,
+        "skills": 40163,
+        "src": 169215,
+        "test": 274526,
+        "src/report": 106170
+      },
+      "skipped": []
+    }
+  ]
+}

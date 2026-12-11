@@ -18,3 +18,16 @@ its maintained inventory live on the normal product branches.
 - [CI run 48802974384, attempt 1](https://github.com/jiggy/bonsai/actions/runs/48802974384/attempts/1) and [artifact 16530039202](https://github.com/jiggy/bonsai/actions/runs/48802974384/artifacts/16530039202).
 - Original download SHA-256 `e6c225a1bd78c289d49cb19b9979bd735322364c16b3cb9be6a2ea73a024f5e0`.
 - The archive contains the comparison, both full reports and policy inputs. The weighted policy was a disposable proposal. Its result has no admission authority.
+
+## Reconstructed source history and portable references
+
+`source-inventory-reconstruction.json` measures six exact Git trees using the
+alpha.3 TypeScript checkout's lexical functions on the same six directory
+roots. It reads regular Git blobs without checking out or running their code.
+The scopes do not reconstruct historical configurations or the complete root
+inventory. The measurements have no observed verifier result or verdict.
+
+`alpha3-portable-references.json` compares the canonical and bundled bytes of
+each released reference and records the raw lexical count of the bundle copy.
+Exact byte identity describes the comparison and does not establish a policy
+credit on its own.

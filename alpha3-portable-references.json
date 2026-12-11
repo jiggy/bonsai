@@ -1,0 +1,98 @@
+{
+  "lexical": {
+    "checkerSource": "546d09733e37c86ba1663cabf3b4a282209f7239",
+    "typescript": "5.9.3",
+    "bun": "1.4.4",
+    "rule": "countTokens in src/source.ts with TypeScript scanning only for .ts, .mts, and .cts",
+    "scope": [
+      ".github",
+      "docs",
+      "features",
+      "skills",
+      "src",
+      "test"
+    ],
+    "boundary": "Regular tracked blobs beneath fixed paths, irrespective of historically configured inventory.",
+    "sourceOnly": "No handler execution, ancestry, allowance, verification, timing, historical verdict or causal result."
+  },
+  "references": [
+    {
+      "source": "README.md",
+      "path": "skills/bonsai/reference/README.md",
+      "exact": false,
+      "rawTokens": 424
+    },
+    {
+      "source": "docs/agent-workflow.md",
+      "path": "skills/bonsai/reference/agent-workflow.md",
+      "exact": true,
+      "rawTokens": 2131
+    },
+    {
+      "source": "docs/adoption.md",
+      "path": "skills/bonsai/reference/adoption.md",
+      "exact": false,
+      "rawTokens": 4422
+    },
+    {
+      "source": "docs/bdd.md",
+      "path": "skills/bonsai/reference/bdd.md",
+      "exact": true,
+      "rawTokens": 3174
+    },
+    {
+      "source": "docs/cli.md",
+      "path": "skills/bonsai/reference/cli.md",
+      "exact": true,
+      "rawTokens": 3778
+    },
+    {
+      "source": "docs/usage.md",
+      "path": "skills/bonsai/reference/usage.md",
+      "exact": false,
+      "rawTokens": 10196
+    },
+    {
+      "source": "docs/verification.md",
+      "path": "skills/bonsai/reference/verification.md",
+      "exact": true,
+      "rawTokens": 1880
+    },
+    {
+      "source": "docs/github-action.md",
+      "path": "skills/bonsai/reference/github-action.md",
+      "exact": false,
+      "rawTokens": 2813
+    },
+    {
+      "source": "docs/native-prototype.md",
+      "path": "skills/bonsai/reference/native-prototype.md",
+      "exact": true,
+      "rawTokens": 1763
+    },
+    {
+      "source": "LICENSE.md",
+      "path": "skills/bonsai/reference/LICENSE.md",
+      "exact": true,
+      "rawTokens": 5592
+    },
+    {
+      "source": "LICENSES.md",
+      "path": "skills/bonsai/reference/LICENSES.md",
+      "exact": false,
+      "rawTokens": 922
+    },
+    {
+      "source": "PRICING.md",
+      "path": "skills/bonsai/reference/PRICING.md",
+      "exact": true,
+      "rawTokens": 954
+    },
+    {
+      "source": "LICENSE-ACTION",
+      "path": "skills/bonsai/reference/LICENSE-ACTION",
+      "exact": true,
+      "rawTokens": 256
+    }
+  ]
+}
