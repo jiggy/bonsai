@@ -1,23 +1,24 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import type { Component, Config, Contracts, Source } from '../src/model.ts'
-import { buildSnapshot } from '../src/retention.ts'
+import type { Evidence } from '../src/model.ts'
+import type { RunnerEvidence, RunnerRequirement } from '../src/runners.ts'
 import { evaluate } from '../src/policy.ts'
 import { assessIntent } from '../src/intent.ts'
-import { buildReportData, type ReportContext, type ReportInput } from '../src/report/model.ts'
+import { buildReportData } from '../src/report/model.ts'
+import {
+  component,
+  reportContext,
+  reportInput,
+  reportSource,
+  staticRelationship,
+} from './html-report-facts.ts'
 import { assumedIdentity } from './identity-fixture.ts'
 
 function fixture() {
-  const component = (
-    id: string,
-    file: string,
-    kind: Component['kind'],
-    tokens: number,
-    name = id,
-  ): Component => ({ id, file, kind, tokens, name, line: 1 })
-  const source: Source = {
+  const orders = 'src/orders.ts'
+  const source = reportSource({
     files: [
-      { file: 'src/orders.ts', tokens: 1000, kind: 'production', executable: true },
+      { file: orders, tokens: 1000, kind: 'production', executable: true },
       { file: 'bindings.ts', tokens: 40, kind: 'binding', executable: true },
       { file: 'message.txt', tokens: 50 },
       { file: 'test/order.test.ts', tokens: 70, kind: 'test', executable: true },
@@ -26,98 +27,90 @@ function fixture() {
       { file: 'README.md', tokens: 20 },
     ],
     components: [
-      component('place', 'src/orders.ts', 'production', 5),
-      component('cancel', 'src/orders.ts', 'production', 20),
-      component('legacy', 'src/orders.ts', 'production', 900),
-      component('startup', 'src/orders.ts', 'production', 0, '<module>'),
-      component('registry', 'bindings.ts', 'binding', 20),
-      component('resource', 'message.txt', 'production', 50, '<resource>'),
-      component('test', 'test/order.test.ts', 'test', 60),
+      component(orders, 'place', 5),
+      component(orders, 'cancel', 20),
+      component(orders, 'legacy', 900),
+      component(orders, 'startup', 0, { name: '<module>' }),
+      component('bindings.ts', 'registry', 20, { kind: 'binding' }),
+      component('message.txt', 'resource', 50, { name: '<resource>' }),
+      component('test/order.test.ts', 'test', 60, { kind: 'test' }),
     ],
     actions: { place: 'place', cancel: 'cancel', unused: 'legacy' },
     registry: 'registry',
     relationships: [
-      {
-        from: 'place',
-        to: 'resource',
-        kind: 'reference',
-        origin: 'static',
-        sourceRef: { file: 'src/orders.ts', line: 2 },
-      },
-      {
-        from: 'place',
-        to: 'cancel',
-        kind: 'reference',
-        runtime: false,
-        origin: 'static',
-        sourceRef: { file: 'src/orders.ts', line: 3 },
-      },
-      {
-        from: 'registry',
-        to: 'startup',
-        kind: 'module-initialization',
-        origin: 'static',
-        sourceRef: { file: 'bindings.ts', line: 1 },
-      },
-      {
-        from: 'test',
-        to: 'place',
-        kind: 'reference',
-        origin: 'static',
-        sourceRef: { file: 'test/order.test.ts', line: 2 },
-      },
+      staticRelationship(orders, 'place', 'resource', 2),
+      { ...staticRelationship(orders, 'place', 'cancel', 3), runtime: false },
+      staticRelationship('bindings.ts', 'registry', 'startup', 1, 'module-initialization'),
+      staticRelationship('test/order.test.ts', 'test', 'place', 2),
     ],
-    problems: [],
-  }
-  const contracts: Contracts = {
-    pairs: ['place/status', 'cancel/status', '__proto__/status'],
-    cases: [],
-    problems: [],
-    checks: ['place', 'cancel', '__proto__'].map((action, index) => ({
-      id: `features/orders.feature:${index}:1`,
-      file: 'features/orders.feature',
-      line: index + 3,
-      action,
-      selector: 'status',
-      expected: 'ok',
-    })),
-  }
-  const snapshot = buildSnapshot('candidate-fingerprint', contracts, source)
-  const config: Config = {
-    maintained: [
-      'src',
-      'src/orders.ts',
-      'bindings.ts',
-      'message.txt',
-      'test',
-      'features',
-      'README.md',
-    ],
-    exclude: ['.bonsai/'],
-    bindings: 'bindings.ts',
-    policy: {
-      bootstrap: 100,
-      bootstrapSurface: 2,
-      perDoubling: 10,
-      hardLimit: 200,
-      maxFeedbackMs: 1500,
-    },
-  }
-  const context: ReportContext = {
-    config,
-    root: '/project',
-    configFile: 'git:reviewed-base:bonsai.json',
-    origin: { root: 'flag', base: 'environment', policy: 'base' },
-    base: 'reviewed-base',
-    project: 'orders',
-    generatedAt: '2026-10-31T12:00:00.000Z',
-  }
-  const input: ReportInput = {
-    snapshot,
-    decision: evaluate(undefined, snapshot, config.policy),
-    timing: { elapsedMs: 35, stages: [] },
-  }
+  })
+  const checks = ['place', 'cancel', '__proto__'].map((action, index) => ({
+    id: `features/orders.feature:${index}:1`,
+    file: 'features/orders.feature',
+    line: index + 3,
+    action,
+    selector: 'status',
+    expected: 'ok',
+  }))
+  const context = reportContext([
+    'src',
+    orders,
+    'bindings.ts',
+    'message.txt',
+    'test',
+    'features',
+    'README.md',
+  ])
+  context.config.exclude = ['.bonsai/']
+  context.config.policy.bootstrapSurface = 2
+  context.configFile = 'git:reviewed-base:bonsai.json'
+  context.origin = { root: 'flag', base: 'environment', policy: 'base' }
+  context.base = 'reviewed-base'
+  const input = reportInput(context, 'candidate-fingerprint', 35, source, checks)
   return { input, context }
+}
+
+function partialEvidence(
+  fingerprint: string,
+  elapsedMs: number,
+  checks: Evidence['checks'] = [],
+): Evidence {
+  return {
+    schema: 'bonsai-evidence-v2',
+    identity: assumedIdentity,
+    fingerprint,
+    profile: 'isolated-scenarios-v1',
+    complete: false,
+    elapsedMs,
+    checks,
+  }
+}
+
+function runnerRequirement(): RunnerRequirement {
+  return {
+    id: 'tests',
+    adapter: 'vitest-json',
+    command: ['bun', 'test'],
+    report: '.bonsai/tests.json',
+  }
+}
+
+function interruptedRunner(fingerprint: string, problem: string): RunnerEvidence {
+  return {
+    schema: 'bonsai-runner-evidence-v1',
+    id: 'tests',
+    adapter: 'vitest-json',
+    fingerprint,
+    status: 'incomplete',
+    complete: false,
+    elapsedMs: 5,
+    exitCode: null,
+    total: 0,
+    passed: 0,
+    failed: 0,
+    skipped: 0,
+    problems: [problem],
+  }
 }
 
 test('report recovery distinguishes an incomplete check from a size-only rejection', () => {
@@ -255,51 +248,24 @@ test('raw evidence, supporting requirements, structural facts, and incomplete an
   const { input, context } = fixture()
   const { snapshot } = input
   snapshot.identity = assumedIdentity
-  snapshot.evidence = {
-    schema: 'bonsai-evidence-v2',
-    identity: assumedIdentity,
-    fingerprint: 'stale-candidate',
-    profile: 'isolated-scenarios-v1',
-    complete: false,
-    elapsedMs: 12,
-    checks: [
-      {
-        id: snapshot.contracts.checks[0]!.id,
-        status: 'failed',
-        error: 'wrong status',
-        response: '{"status":"error"}',
-      },
-    ],
-  }
+  snapshot.evidence = partialEvidence('stale-candidate', 12, [
+    {
+      id: snapshot.contracts.checks[0]!.id,
+      status: 'failed',
+      error: 'wrong status',
+      response: '{"status":"error"}',
+    },
+  ])
   snapshot.runners = [
     {
-      id: 'tests',
-      adapter: 'vitest-json',
-      command: ['bun', 'test'],
-      report: '.bonsai/tests.json',
+      ...runnerRequirement(),
       coverage: { report: '.bonsai/coverage.json', scope: 'maintained-production', lines: 80 },
     },
   ]
   context.config.runners = snapshot.runners
   context.config.policy.structural = { metric: 'control-depth-v1', maxDepth: 3 }
   snapshot.source.controlDepth = { metric: 'control-depth-v1', complete: false, regions: [] }
-  snapshot.runnerEvidence = [
-    {
-      schema: 'bonsai-runner-evidence-v1',
-      id: 'tests',
-      adapter: 'vitest-json',
-      fingerprint: snapshot.fingerprint,
-      status: 'incomplete',
-      complete: false,
-      elapsedMs: 5,
-      exitCode: null,
-      total: 0,
-      passed: 0,
-      failed: 0,
-      skipped: 0,
-      problems: ['Report unavailable'],
-    },
-  ]
+  snapshot.runnerEvidence = [interruptedRunner(snapshot.fingerprint, 'Report unavailable')]
   snapshot.analysis = {
     engine: 'rust',
     backend: 'tsrs',
@@ -373,15 +339,7 @@ test('evidence compatibility preserves partial current records and distinguishes
   const { input, context } = fixture()
   const { snapshot } = input
   snapshot.identity = assumedIdentity
-  snapshot.evidence = {
-    schema: 'bonsai-evidence-v2',
-    identity: assumedIdentity,
-    fingerprint: snapshot.fingerprint,
-    profile: 'isolated-scenarios-v1',
-    complete: false,
-    elapsedMs: 3,
-    checks: [],
-  }
+  snapshot.evidence = partialEvidence(snapshot.fingerprint, 3)
   assert.equal(buildReportData(input, context).evidenceState, 'matched')
   assert.equal(buildReportData(input, context).evidence!.complete, false)
   snapshot.evidence.fingerprint = 'other-candidate'
@@ -408,29 +366,12 @@ test('supporting compatibility exposes unavailable, partial current, stale, dupl
   const { input, context } = fixture()
   const { snapshot } = input
   snapshot.identity = assumedIdentity
-  context.config.runners = [
-    { id: 'tests', adapter: 'vitest-json', command: ['bun', 'test'], report: '.bonsai/tests.json' },
-  ]
+  context.config.runners = [runnerRequirement()]
   assert.deepEqual(buildReportData(input, context).runnerEvidenceStates, [
     { id: 'tests', state: 'unavailable' },
   ])
   snapshot.runnerEvidence = [
-    {
-      schema: 'bonsai-runner-evidence-v1',
-      id: 'tests',
-      adapter: 'vitest-json',
-      fingerprint: snapshot.fingerprint,
-      identity: assumedIdentity,
-      status: 'incomplete',
-      complete: false,
-      elapsedMs: 5,
-      exitCode: null,
-      total: 0,
-      passed: 0,
-      failed: 0,
-      skipped: 0,
-      problems: ['Interrupted'],
-    },
+    { ...interruptedRunner(snapshot.fingerprint, 'Interrupted'), identity: assumedIdentity },
   ]
   assert.deepEqual(buildReportData(input, context).runnerEvidenceStates, [
     { id: 'tests', state: 'matched' },

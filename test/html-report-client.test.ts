@@ -5,11 +5,15 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 import { reportClient } from '../src/report/client.ts'
-import { buildReportData } from '../src/report/model.ts'
-import { buildSnapshot } from '../src/retention.ts'
-import { evaluate } from '../src/policy.ts'
-import type { Config, Source } from '../src/model.ts'
-import type { ReportData } from '../src/report/model.ts'
+import { buildReportData, type ReportData } from '../src/report/model.ts'
+import type { Check, Config, Source } from '../src/model.ts'
+import {
+  component,
+  reportContext,
+  reportInput,
+  reportSource,
+  staticRelationship,
+} from './html-report-facts.ts'
 
 const template = readFileSync(new URL('../src/report/template.html', import.meta.url), 'utf8')
 const attributes = (markup: string): Record<string, string> =>
@@ -32,101 +36,59 @@ const copyable = (markup: string) =>
       (_, entity: string) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" })[entity]!,
     )
 
+const orders = 'src/nested/orders.ts'
+
+function clientReport(source: Source, checks: Check[]) {
+  const context = reportContext(['src', 'features', 'bindings.ts', 'README.md'])
+  const input = reportInput(context, 'same-invocation', 15, source, checks, {
+    engine: 'rust',
+    backend: 'tsrs',
+    status: 'complete',
+    validation: 'native-diagnostics',
+    version: 'fixture',
+  })
+  return buildReportData(input, context)
+}
+
 function fixture(empty = false, changeSource?: (source: Source) => void): ReportData {
-  const source: Source = {
-    files: empty
-      ? []
-      : [
-          { file: 'src/nested/orders.ts', tokens: 1000 },
-          { file: 'src/shared.ts', tokens: 200 },
-          { file: 'src/tiny.ts', tokens: 100 },
-          { file: 'src/wholly-unlinked.ts', tokens: 900 },
-          { file: 'features/orders.feature', tokens: 50 },
-          { file: 'features/cancel.feature', tokens: 50 },
-          { file: 'features/draft.feature', tokens: 1 },
-          { file: 'bindings.ts', tokens: 40 },
-          { file: 'README.md', tokens: 10 },
-        ],
-    components: empty
-      ? []
-      : [
-          {
-            id: 'order',
-            file: 'src/nested/orders.ts',
-            name: 'placeOrder',
-            line: 1,
-            tokens: 10,
-            kind: 'production',
-          },
-          {
-            id: 'quantity',
-            file: 'src/nested/orders.ts',
-            name: 'orderQuantity',
-            line: 3,
-            tokens: 5,
-            kind: 'production',
-          },
-          {
-            id: 'cancel',
-            file: 'src/nested/orders.ts',
-            name: 'cancelOrder',
-            line: 5,
-            tokens: 12,
-            kind: 'production',
-          },
-          {
-            id: 'legacy',
-            file: 'src/nested/orders.ts',
-            name: 'legacyPromotion',
-            line: 7,
-            tokens: 900,
-            kind: 'production',
-          },
-          {
-            id: 'shared',
-            file: 'src/shared.ts',
-            name: 'money',
-            line: 1,
-            tokens: 20,
-            kind: 'production',
-          },
-          {
-            id: 'tiny',
-            file: 'src/tiny.ts',
-            name: 'round',
-            line: 1,
-            tokens: 10,
-            kind: 'production',
-          },
-          {
-            id: 'dead',
-            file: 'src/wholly-unlinked.ts',
-            name: 'oldSearch',
-            line: 1,
-            tokens: 800,
-            kind: 'production',
-          },
-        ],
-    relationships: empty
-      ? []
-      : [
-          ['order', 'shared'],
-          ['order', 'tiny'],
-          ['cancel', 'shared'],
-          ['cancel', 'tiny'],
-          ['cancel', 'quantity'],
-        ].map(([from, to]) => ({
-          from: from!,
-          to: to!,
-          kind: 'reference',
-          origin: 'static',
-          sourceRef: { file: 'src/nested/orders.ts', line: 1 },
-        })),
-    actions: empty
+  const source = reportSource(
+    empty
       ? {}
-      : { 'place-order': 'order', 'order-quantity': 'quantity', 'cancel-order': 'cancel' },
-    problems: [],
-  }
+      : {
+          files: [
+            { file: orders, tokens: 1000 },
+            { file: 'src/shared.ts', tokens: 200 },
+            { file: 'src/tiny.ts', tokens: 100 },
+            { file: 'src/wholly-unlinked.ts', tokens: 900 },
+            { file: 'features/orders.feature', tokens: 50 },
+            { file: 'features/cancel.feature', tokens: 50 },
+            { file: 'features/draft.feature', tokens: 1 },
+            { file: 'bindings.ts', tokens: 40 },
+            { file: 'README.md', tokens: 10 },
+          ],
+          components: [
+            component(orders, 'order', 10, { name: 'placeOrder' }),
+            component(orders, 'quantity', 5, { name: 'orderQuantity', line: 3 }),
+            component(orders, 'cancel', 12, { name: 'cancelOrder', line: 5 }),
+            component(orders, 'legacy', 900, { name: 'legacyPromotion', line: 7 }),
+            component('src/shared.ts', 'shared', 20, { name: 'money' }),
+            component('src/tiny.ts', 'tiny', 10, { name: 'round' }),
+            component('src/wholly-unlinked.ts', 'dead', 800, { name: 'oldSearch' }),
+          ],
+          relationships: [
+            ['order', 'shared'],
+            ['order', 'tiny'],
+            ['cancel', 'shared'],
+            ['cancel', 'tiny'],
+            ['cancel', 'quantity'],
+          ].map(([from, to]) => staticRelationship(orders, from!, to!)),
+          actions: {
+            'place-order': 'order',
+            'order-quantity': 'quantity',
+            'cancel-order': 'cancel',
+          },
+        },
+  )
   changeSource?.(source)
   const checks = empty
     ? []
@@ -156,44 +118,7 @@ function fixture(empty = false, changeSource?: (source: Source) => void): Report
           line: 3,
         },
       ]
-  const snapshot = buildSnapshot(
-    'same-invocation',
-    { pairs: checks.map((c) => c.action + '/' + c.selector), checks, cases: [], problems: [] },
-    source,
-  )
-  snapshot.analysis = {
-    engine: 'rust',
-    backend: 'tsrs',
-    status: 'complete',
-    validation: 'native-diagnostics',
-    version: 'fixture',
-  }
-  const config: Config = {
-    maintained: ['src', 'features', 'bindings.ts', 'README.md'],
-    bindings: 'bindings.ts',
-    policy: {
-      bootstrap: 100,
-      bootstrapSurface: 1,
-      perDoubling: 10,
-      hardLimit: 200,
-      maxFeedbackMs: 1500,
-    },
-  }
-  return buildReportData(
-    {
-      snapshot,
-      decision: evaluate(undefined, snapshot, config.policy),
-      timing: { elapsedMs: 15, stages: [] },
-    },
-    {
-      config,
-      root: '/project',
-      configFile: '/project/bonsai.json',
-      project: 'orders',
-      origin: { root: 'flag', base: 'default', policy: 'project' },
-      generatedAt: '2026-10-31T12:00:00.000Z',
-    },
-  )
+  return clientReport(source, checks)
 }
 
 function harness(data: ReportData) {
@@ -378,6 +303,15 @@ function harness(data: ReportData) {
   }
 }
 
+function featurePoints(plot: string) {
+  return [...plot.matchAll(/<g\b[^>]*data-feature="([^"]+)"[^>]*>([\s\S]*?)<\/g>/g)]
+}
+
+function featureCircles(points: RegExpMatchArray[], marker: 'location' | 'label') {
+  const circle = new RegExp(`<circle\\b[^>]*data-feature-${marker}[^>]*>`)
+  return points.map((point) => attributes(point[2]!.match(circle)![0]))
+}
+
 test('empty and zero-cost facts remain explicit without invalid numeric chart geometry', () => {
   for (const zero of [false, true]) {
     const data = fixture(!zero)
@@ -462,14 +396,12 @@ test('nearby specification footprints keep separate selections and exact source 
   const ui = harness(fixture())
   const plot = ui.get('feature-scatter').innerHTML
   assert.doesNotMatch(plot, /feature-map-cluster|data-cluster-members/)
-  const points = [...plot.matchAll(/<g\b[^>]*data-feature="([^"]+)"[^>]*>([\s\S]*?)<\/g>/g)]
+  const points = featurePoints(plot)
   assert.deepEqual(
     points.map((m) => m[1]),
     ['features/orders.feature', 'features/cancel.feature'],
   )
-  const measurements = points.map((m) =>
-    attributes(m[2]!.match(/<circle\b[^>]*data-feature-location[^>]*>/)![0]),
-  )
+  const measurements = featureCircles(points, 'location')
   assert.deepEqual(
     measurements.map((m) => Number(m['data-tokens'])),
     [45, 47],
@@ -487,9 +419,7 @@ test('nearby specification footprints keep separate selections and exact source 
     )
   assert(Number(measurements[0]!.cx) < Number(measurements[1]!.cx))
   assert.equal(measurements[0]!.cy, measurements[1]!.cy)
-  const labels = points.map((m) =>
-    attributes(m[2]!.match(/<circle\b[^>]*data-feature-label[^>]*>/)![0]),
-  )
+  const labels = featureCircles(points, 'label')
   assert(
     Math.abs(Number(labels[1]!.cx) - Number(labels[0]!.cx)) >= 26,
     'Numbered labels do not overlap even near the left boundary',
@@ -519,33 +449,16 @@ test('numbered specification badges stay separate across nearby file-count rows'
         const id = `${handler}-helper-${index}`,
           file = `src/${id}.ts`
         source.files.push({ file, tokens: 1 })
-        source.components.push({
-          id,
-          file,
-          name: id,
-          line: 1,
-          tokens: 1,
-          kind: 'production',
-        })
-        source.relationships.push({
-          from: handler,
-          to: id,
-          kind: 'reference',
-          origin: 'static',
-          sourceRef: { file: 'src/nested/orders.ts', line: 1 },
-        })
+        source.components.push(component(file, id, 1))
+        source.relationships.push(staticRelationship(orders, handler, id))
       }
     }
   })
-  const ui = harness(data),
-    plot = ui.get('feature-scatter').innerHTML,
-    points = [...plot.matchAll(/<g\b[^>]*data-feature="([^"]+)"[^>]*>([\s\S]*?)<\/g>/g)],
-    measurements = points.map((point) =>
-      attributes(point[2]!.match(/<circle\b[^>]*data-feature-location[^>]*>/)![0]),
-    ),
-    labels = points.map((point) =>
-      attributes(point[2]!.match(/<circle\b[^>]*data-feature-label[^>]*>/)![0]),
-    )
+  const ui = harness(data)
+  const plot = ui.get('feature-scatter').innerHTML
+  const points = featurePoints(plot)
+  const measurements = featureCircles(points, 'location')
+  const labels = featureCircles(points, 'label')
   assert.deepEqual(
     measurements.map((measurement) => Number(measurement['data-tokens'])),
     [52, 52],
@@ -684,85 +597,32 @@ test('effective settings expose reviewed authority and lifecycle findings from t
 })
 
 test('an explanatory route revisits a type-only subject through a later runtime path', () => {
-  const data = fixture()
-  const source: Source = {
+  const source = reportSource({
     files: [
       { file: 'source.ts', tokens: 100 },
       { file: 'features/start.feature', tokens: 10 },
     ],
-    components: ['entry', 'helper', 'runtime', 'startup'].map((id, index) => ({
-      id,
-      file: 'source.ts',
-      name: id,
-      line: index + 1,
-      tokens: id === 'startup' ? 0 : 10,
-      kind: 'production',
-    })),
+    components: ['entry', 'helper', 'runtime', 'startup'].map((id, index) =>
+      component('source.ts', id, id === 'startup' ? 0 : 10, { line: index + 1 }),
+    ),
     actions: { start: 'entry' },
-    problems: [],
     relationships: [
-      {
-        from: 'entry',
-        to: 'helper',
-        kind: 'reference',
-        runtime: false,
-        origin: 'static',
-        sourceRef: { file: 'source.ts', line: 1 },
-      },
-      {
-        from: 'entry',
-        to: 'runtime',
-        kind: 'reference',
-        origin: 'static',
-        sourceRef: { file: 'source.ts', line: 1 },
-      },
-      {
-        from: 'runtime',
-        to: 'helper',
-        kind: 'reference',
-        origin: 'static',
-        sourceRef: { file: 'source.ts', line: 3 },
-      },
-      {
-        from: 'helper',
-        to: 'startup',
-        kind: 'module-initialization',
-        origin: 'static',
-        sourceRef: { file: 'source.ts', line: 2 },
-      },
+      { ...staticRelationship('source.ts', 'entry', 'helper'), runtime: false },
+      staticRelationship('source.ts', 'entry', 'runtime'),
+      staticRelationship('source.ts', 'runtime', 'helper', 3),
+      staticRelationship('source.ts', 'helper', 'startup', 2, 'module-initialization'),
     ],
-  }
-  const snapshot = buildSnapshot(
-    data.fingerprint,
+  })
+  const projected = clientReport(source, [
     {
-      pairs: ['start/status'],
-      cases: [],
-      problems: [],
-      checks: [
-        {
-          id: 'startup-check',
-          file: 'features/start.feature',
-          line: 3,
-          action: 'start',
-          selector: 'status',
-          expected: 'ready',
-        },
-      ],
+      id: 'startup-check',
+      file: 'features/start.feature',
+      line: 3,
+      action: 'start',
+      selector: 'status',
+      expected: 'ready',
     },
-    source,
-  )
-  snapshot.analysis = data.analysis
-  const projected = buildReportData(
-    { snapshot, decision: evaluate(undefined, snapshot, data.config.policy), timing: data.timing },
-    {
-      config: data.config,
-      root: data.provenance.root,
-      configFile: data.provenance.configFile,
-      origin: data.provenance.origin,
-      project: data.project,
-      generatedAt: data.generatedAt,
-    },
-  )
+  ])
   const ui = harness(projected)
   ui.choose('file-rows', 'data-file', 'source.ts')
   ui.choose('file-inspector', 'data-workspace-declaration', 'startup')

@@ -221,6 +221,8 @@ Use asynchronous child invocations while a test owns the broker, so its event lo
 `html-report-metadata.test.ts` covers scoped flags and root-aware completion.
 Use renderer and client tests for offline serialization and interaction.
 Browser appearance requires real captures.
+`html-report-facts.ts` arranges synthetic report inputs.
+`html-report-project.ts` owns disposable projects, scenarios, and expected exit codes.
 
 `python-language.test.ts` exercises actual native Python-only CLI checks, read-only analysis/explain, selected handlers and initialization, unsupported name resolution, both state profiles, wrong/forged-looking returned values, lexical payload/comment cost, initialization, lock fingerprints, serialization, source changes, and actual-started timeout cleanup. Include positive lazy standard-library use, inert callback defaults, supported/dead test helpers, and wrong returned values despite protocol-looking stdout or codec mutation. Its bytecode control plants a timestamp-valid stale cache with a different result and proves checks execute measured source. Detailed adapter cases add no product allowance.
 

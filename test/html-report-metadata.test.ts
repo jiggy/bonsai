@@ -28,26 +28,30 @@ test('report discovery preserves console formats and stays scoped to check', () 
   for (const command of ['init', 'explain', 'config', 'version']) {
     const response = runCli(['help', command, '--json'])
     assert.equal(response.status, 0, response.stderr)
-    assert.equal(JSON.parse(response.stdout).flags.report, undefined, command)
-    assert.equal(JSON.parse(response.stdout).flags['no-report'], undefined, command)
+    const { flags } = JSON.parse(response.stdout)
+    assert.equal(flags.report, undefined, command)
+    assert.equal(flags['no-report'], undefined, command)
   }
 })
 
+function assertUsage(args: string[], message: RegExp) {
+  const result = runCli([...args, '--json'])
+  assert.equal(result.status, 2, result.stderr)
+  assert.equal(result.stdout, '')
+  const error = JSON.parse(result.stderr)
+  assert.equal(error.code, 'USAGE')
+  assert.match(error.error, message)
+}
+
 test('report requires a path and rejects unrelated commands before project work', () => {
   for (const args of [
-    ['check', '--report', '--json'],
-    ['explain', 'source.ts', '--report', 'report.html', '--json'],
-    ['config', 'show', '--report', 'report.html', '--json'],
-    ['explain', 'source.ts', '--no-report', '--json'],
-    ['config', 'show', '--no-report', '--json'],
-  ]) {
-    const result = runCli(args)
-    assert.equal(result.status, 2, result.stderr)
-    assert.equal(result.stdout, '')
-    const error = JSON.parse(result.stderr)
-    assert.equal(error.code, 'USAGE')
-    assert.match(error.error, /report/)
-  }
+    ['check', '--report'],
+    ['explain', 'source.ts', '--report', 'report.html'],
+    ['config', 'show', '--report', 'report.html'],
+    ['explain', 'source.ts', '--no-report'],
+    ['config', 'show', '--no-report'],
+  ])
+    assertUsage(args, /report/)
 })
 
 test('report and no-report conflict before project work in either order', () => {
@@ -55,12 +59,7 @@ test('report and no-report conflict before project work in either order', () => 
     ['--report', 'report.html', '--no-report'],
     ['--no-report', '--report=report.html'],
   ]) {
-    const result = runCli(['check', '--root', '/missing-report-project', ...options, '--json'])
-    assert.equal(result.status, 2, result.stderr)
-    assert.equal(result.stdout, '')
-    const error = JSON.parse(result.stderr)
-    assert.equal(error.code, 'USAGE')
-    assert.match(error.error, /--report.*--no-report/)
+    assertUsage(['check', '--root', '/missing-report-project', ...options], /--report.*--no-report/)
   }
 })
 
