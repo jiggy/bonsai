@@ -211,3 +211,13 @@ observations in 17.41 seconds with zero unrooted production and rejected solely
 on size at 729,520 of 24,371 raw tokens. The maintained scope, policy, authorized
 surface, and 274-file inventory boundary are the same as the verified alpha.3
 baseline. The reduction is 12,183 raw tokens. [Verification record](9265f78-verification.json)
+
+## Installed dependency context and guarded ancestry
+
+The complete checkout and archive jobs passed at the exact combined tree of
+`531b975`. The checkout passed 337 observations in 13.63 seconds with zero
+unrooted production. The raw decision rejected solely on size at 745,992 of
+24,371, up 4,897 compared with the verified PR #74 tree. Under the same draft
+weighted-v3 policy, the retained cost is 729,167, up 4,423 projected units.
+The [record](531b975-verification.json) and [draft comparison](531b975-reprice.json)
+preserve the observed and projected results independently.
