@@ -1,0 +1,29 @@
+{
+  "head": "3a6471e8d7e4a02618118f4220199070945cb824",
+  "combined": "c04f0038905e062a783eab5f5763622d0de760f0",
+  "reconciledGitTree": "028cec1ba9507cb6d50a7bd0e548c27761407f30",
+  "reconciledPolicyBlob": "558374f34d2ff4b96f77e587db3eda3ef2812867",
+  "run": 48840451672,
+  "job": 150178821330,
+  "attempt": 1,
+  "artifact": 16553866481,
+  "sha256": "711a37097296f74fe8cde75a38603294a7241f52630716d0c99563078f3875cc",
+  "reportDigest": "2d531963ca2c6e1acc751eb943d2930d6648f0bb83f1a4f61bfaf6832ec818c8",
+  "observedAt": "2026-12-11T17:50:38.725Z",
+  "actual": {
+    "status": "reject",
+    "surface": 91,
+    "retained": 745119,
+    "ceiling": 24371,
+    "requiredReduction": 720748
+  },
+  "evidence": {
+    "complete": true,
+    "passed": 337,
+    "required": 337
+  },
+  "feedback": {
+    "elapsedMs": 19151.643348,
+    "limitMs": 20000
+  }
+}

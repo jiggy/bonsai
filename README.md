@@ -192,3 +192,13 @@ without comparable admission evidence. The [verification record](3974e7b-verific
 retains both observations, the original CI inputs and digests, and the complete
 browser results. The offline report passed the 390px workspace and keyboard
 navigation checks. The browser artifact retains the offline HTML and captures.
+
+## Application-directory package candidate
+
+The complete checkout and archive jobs passed at the exact combined tree of
+`3a6471e`. The checkout passed 337 observations in 19.15 seconds with zero
+unrooted production. The raw decision rejected solely on size at 745,119 of
+24,371, up 4,024 compared with the verified PR #74 tree. Under the same draft
+weighted-v3 policy, the retained cost is 728,285, up 3,541 projected units.
+The [record](3a6471e-verification.json) and [draft comparison](3a6471e-reprice.json)
+preserve the observed and projected results independently.
