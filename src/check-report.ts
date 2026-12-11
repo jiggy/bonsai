@@ -19,11 +19,7 @@ const line = (text: string, role: StyledLine['role'] = 'text'): StyledLine => ({
   role,
 })
 
-export function guardrailLine(
-  guardrail: OperationalGuardrail,
-  indent: string,
-  historical = false,
-) {
+export function guardrailLine(guardrail: OperationalGuardrail, indent: string, historical = false) {
   return line(
     indent + guardrailMessage(guardrail),
     historical || guardrail.status === 'met' ? 'detail' : 'warning',

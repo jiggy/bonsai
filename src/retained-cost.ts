@@ -450,7 +450,8 @@ export function validRetainedInventory(value: unknown): value is RetainedInvento
   if (
     (inventory.schema !== 'retained-inventory-v1' &&
       inventory.schema !== 'retained-inventory-v2') ||
-    (inventory.lexical !== undefined && !Object.values(lexicalMetrics).includes(inventory.lexical)) ||
+    (inventory.lexical !== undefined &&
+      !Object.values(lexicalMetrics).includes(inventory.lexical)) ||
     !hash(inventory.scope) ||
     !hash(inventory.policy) ||
     !hash(inventory.replayBasis) ||

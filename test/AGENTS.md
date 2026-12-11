@@ -23,9 +23,10 @@ the full native decision and recorded measurement.
 ## Local Contracts
 
 Retained cost regressions exercise the real CLI with the same inventory under
-raw accounting, weighted admission, and checkpoint replay. Preserve policy
-provenance, strict and budget-only replay, legacy imports, and the original
-verdict. Verify stale copies and ineligible weighted roles separately. The
+raw accounting, weighted admission, and checkpoint replay. Preserve exact
+report bytes, Git and policy provenance, strict and budget-only replay, legacy
+imports, and the original verdict. Distinguish custom governing Markdown from
+executable and required verification inputs. Verify stale copies separately. The
 offline HTML must embed the same file charges and inventory as the JSON.
 Check the nested settings in human and plain output as well as JSON.
 

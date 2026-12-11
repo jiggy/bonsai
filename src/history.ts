@@ -426,7 +426,10 @@ function compareCheckpoints(previous: Checkpoint, current: Checkpoint) {
     tree,
     scope: continuity(previous.inventory?.scope, current.inventory?.scope),
     metric: continuity(knownLexical(previous), knownLexical(current)),
-    classification: continuity(classification(previous.inventory), classification(current.inventory)),
+    classification: continuity(
+      classification(previous.inventory),
+      classification(current.inventory),
+    ),
     classificationSource: continuity(
       previous.inventory && (previous.inventorySource ?? 'recorded'),
       current.inventory && (current.inventorySource ?? 'recorded'),

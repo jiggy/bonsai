@@ -159,6 +159,15 @@ test('report keeps the recorded limitations and guardrail beside a product findi
     'pickup-window · Evidence limits · One store',
     'pickup-window · Operational guardrail breached · Overtime doubled · operations.md',
   ])
+  context.config.intent.commitments['pickup-window']!.state = 'established'
+  input.snapshot.intent = assessIntent(context.config.intent, input.snapshot.contracts)
+  const established = buildReportData(input, context).intent
+  assert.deepEqual(established?.lifecycle, [])
+  assert.ok(
+    established?.experimentHistory?.includes(
+      'pickup-window · Operational guardrail breached · Overtime doubled · operations.md',
+    ),
+  )
 })
 
 test('report keeps complete file costs and unknown classifications without inventory expansion', () => {
