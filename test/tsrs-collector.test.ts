@@ -467,7 +467,11 @@ test('native checks preserve real evidence and reject invalid behavior, ancestry
       const reference = buildSnapshot(
         native.fingerprint,
         native.contracts,
-        analyzeSource(project.root, project.files, project.config.bindings),
+        analyzeSource(
+          project.root,
+          inventory(project.root, project.config.maintained),
+          project.config.bindings,
+        ),
       )
       if (!reference.source.problems.length && !reference.contracts.problems.length)
         reference.evidence = await runEvidence(
