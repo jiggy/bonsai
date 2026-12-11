@@ -4,12 +4,15 @@ Verify acceptance rules and observable CLI behavior.
 
 ## Ownership
 
-Core gate tests, subprocess CLI tests, and `self-host.test.ts`, which checks the complete maintained root and an archived copy through the native CLI. `reference.ts` and `compiler.ts` own the independent development TypeScript oracle and bounded compiler-session regressions; neither ships in the npm package.
-The native decision parity test builds the reference inventory from oracle source facts before comparing the full decision and its recorded measurement.
+This subtree owns gate and subprocess CLI tests. `self-host.test.ts` owns the
+checkout and archive acceptance regressions described below. `reference.ts` and
+`compiler.ts` own the unpublished TypeScript oracle and bounded compiler-session
+regressions. Build the reference inventory from oracle facts before comparing
+the full native decision and recorded measurement.
 
 `cli.ts` supplies fixed-entry CLI launches and environment defaults. `runCli` returns raw results; an explicit `env` replaces defaults. `project.ts` writes provided fixture sources and policy. `terminal.ts` supplies PTY probing, quoting, and ANSI state. Keep specialized async, copied-checker, and PTY lifecycle handling local.
 
-`report-browser.test.ts` is an opt-in browser technical test, skipped by the ordinary suite unless `BONSAI_BROWSER_QA=1`, and outside the published package. It generates reports through the actual CLI, verifies that HTML creation does not replay handlers, then opens only the report bytes with Chromium `setContent`. Load the isolated pinned Playwright tool through its temporary package context, block HTTP(S) requests, and archive actual screenshots separately from assertion results. Do not claim visual quality without reviewing those captures.
+`report-browser.test.ts` is an opt-in browser technical test, skipped by the ordinary suite unless `BONSAI_BROWSER_QA=1`, and outside the published package. It generates reports through the actual CLI, verifies that HTML creation does not replay handlers, then opens only the report bytes with Chromium `setContent`. Verify all three OpenRunde faces load from the artifact. Load the isolated pinned Playwright tool through its temporary package context, block HTTP(S) requests, and archive actual screenshots separately from assertion results. Do not claim visual quality without reviewing those captures.
 
 `html-report-timeout.test.ts` dispatches the registered command deadline during actual report delivery, checking first-failure exit status, matching structured diagnostics, and preservation of the prior artifact. Keep its uninstrumented verdict controls, independent named-filesystem-import preload control, and positive dispatch marker; a failed setup or a timeout before evaluation does not establish the delivery regression.
 
@@ -20,9 +23,10 @@ The native decision parity test builds the reference inventory from oracle sourc
 ## Local Contracts
 
 Retained cost regressions exercise the real CLI with the same inventory under
-raw accounting, weighted admission, and checkpoint replay. Preserve policy
-provenance, strict and budget-only replay, legacy imports, and the original
-verdict. Verify stale copies and ineligible weighted roles separately. The
+raw accounting, weighted admission, and checkpoint replay. Preserve exact
+report bytes, Git and policy provenance, strict and budget-only replay, legacy
+imports, and the original verdict. Distinguish custom governing Markdown from
+executable and required verification inputs. Verify stale copies separately. The
 offline HTML must embed the same file charges and inventory as the JSON.
 Check the nested settings in human and plain output as well as JSON.
 
@@ -30,11 +34,14 @@ Assert outputs, streams, exit codes, and candidate behavior. Check presentation 
 
 `explanation-human.test.ts` checks static paths, output limits, and amber warnings across wrapped intent findings. Verbose explanations preserve recorded evidence through graduation, while ordinary explanations remain concise. Enforcing explanations retain authored paths, selected observations, and the read-only exit status even when the reviewed plan rejects the scope. `html-report-client.test.ts` checks effective intent, authority and lifecycle findings, and escaping in saved settings.
 
-`intent.test.ts` also covers objective metadata, human Product review grouping and ordering, effective policy selection, amber wrapping, and the contextual withdrawal command. Withdrawal output checks distinguish live direct dependents from retired and indirect ones, preserve complete machine records under a human limit, and show the recorded migration plan.
-Objective history checks cover effective reviewed intent, optional evidence and guardrails, plain record compatibility, wrapped warning color, empty and missing objectives, and complete machine records under a human limit.
-Product review checks cover guardrail validation and reviewed-policy selection, wrapped amber findings, and independent executable verification.
-Keep the same effective objective and guardrail facts in the complete machine report. Scope plan comparisons preserve concrete compiled values and repeated occurrences in both profiles, with order changes reported for serial review.
-Withdrawal flag checks cover effective-policy selection, other live declarations, complete machine records, and amber wrapped alerts.
+`intent.test.ts` checks effective policy and complete machine data under human
+limits across Product review, objective lookup, and withdrawal. Verify objective
+grouping and ordering, optional evidence and guardrails, independent executable
+verification, plain compatibility, empty and missing objectives, and wrapped
+amber alerts. Check the contextual withdrawal command, recorded migration,
+live direct dependents versus retired or indirect ones, and other live flag
+declarations. Scope comparisons preserve concrete compiled values and repeated
+occurrences in both profiles and report relative order changes for serial plans.
 
 `intent.test.ts` checks scope fingerprints, isolated and serial order, replacement-plan replay, ongoing obligations, and full retained cost for parallel changes integrated under one ceiling. The disposable checkout links trial, graduation, implementation replacement, withdrawal preview, protected retirement, and pruning while preserving shared behavior. Keep the impact warning amber through wrapped text. `intent-lifecycle.test.ts` checks authored lifecycle validation, UTC review boundaries, dependency findings, and supported bets awaiting a decision. `contract-numbers.test.ts` exercises lossless authored numeric input and expected values, including native Python approval and execution profiles.
 
@@ -56,7 +63,27 @@ Preserve regression coverage for budget, ancestry, evidence identity, worker dea
 
 `retention-state.test.ts` preserves distinct runtime/production traversal states, ordered individual observation membership, supporting-helper cycles, registry initialization, and fresh results after graph edits. Retention refactors may reduce repeated work without changing these facts or adding product allowance.
 
-`identity.test.ts` and `snapshot-schema.test.ts` cover content identity, relocation, runtime options, and nested serialized facts. A fixed independently computed digest spans both small and streamed files to preserve the identity byte format during I/O changes. `runner-cli.test.ts` exercises completed analysis receipts through both actual verification profiles with an unavailable unused compiler, and requires fresh context capture when no receipt is supplied. `identity-fixture.ts` supplies explicitly assumed identities only to pure evaluator fixtures. `runner-adapters.test.ts` checks concrete report correlation, counts/floors, stale files, containment, and actual command cancellation. `runner-real.test.ts` is the opt-in pinned-framework consumer smoke; ordinary tests skip its network installation. `rust-backend.test.ts` offers a `BONSAI_RUST_PROBE=1` semantic/backend experiment against a disposable Cargo consumer; ordinary tests require no Rust toolchain. Existing native CLI regressions retain the TypeScript checker’s Rust/mixed-scope incomplete boundary. The Cargo probe does not establish standalone Rust acceptance. Native Rust regressions additionally preserve actual literal payload costs, read-only explanation, candidate-tool nonexecution, process reaping, and changes to a disposable analyzer copy without modifying the installed toolchain. `standalone-rust.test.ts` separately exercises compiler-free parent checks/explanations with a positive TypeScript-load guard, measured timeout reports, post-collection identity deadlines, and analyzer/tool reaping, plus actual experimental native bindings through the real CLI under `BONSAI_RUST_PROBE=1`; ordinary technical tests skip toolchain-dependent cases without installing Rust; complete repository self-host tests require the explicitly installed pinned Rust components for the authored Rust-team outcome. Keep its consuming contract as technical compatibility data, without additional root allowance.
+`identity.test.ts` and `snapshot-schema.test.ts` cover content identity, relocation,
+runtime options, and nested facts. Use an independently computed digest spanning
+small and streamed files. `identity-fixture.ts` supplies assumed identities only
+to pure evaluator fixtures. In an ES-module consumer `runner-cli.test.ts`
+carries the completed native analysis receipt through both actual profiles
+with the unused compiler unavailable. A direct call without that receipt must
+capture fresh context and reject before loading the handler.
+
+`runner-adapters.test.ts` checks report correlation, counts and floors, staleness,
+containment, and command cancellation. `runner-real.test.ts` is the opt-in
+pinned-framework smoke. Ordinary tests skip network installation.
+
+`rust-backend.test.ts` is the `BONSAI_RUST_PROBE=1` Cargo semantic experiment.
+Native CLI controls preserve the TypeScript checker's incomplete Rust and
+mixed-scope boundary. `standalone-rust.test.ts` owns separate real-CLI experimental
+bindings under the same opt-in, with a positive TypeScript-load guard for
+compiler-free check and explain, exact literal costs, no candidate tool execution,
+measured timeouts, final identity deadlines, reaping, and disposable analyzer
+drift probes. Ordinary technical tests skip cases needing the Rust toolchain.
+Full self-host verification requires the installed pinned Rust components.
+Keep the consuming test contract as technical data without product allowance.
 
 `domain-steps.test.ts` checks literal metadata extraction and compilation with
 the production parser: preserved context and captures, individual obligations,
@@ -90,15 +117,33 @@ the dedicated read-only CI job owns host provisioning and residue checks.
 
 `observation-diagnostics.test.ts` preserves actual returned failure context without changing application error semantics. Cover a real nested CLI failure, grouped human details, bounded safe previews and visible truncation, expected error-valued responses, and thrown actions. Isolated evidence regressions validate the optional diagnostic field and continue accepting legacy records without it.
 
-Product promises belong in executable `features/*.feature` contracts when they meet the stakeholder, context, observable-consequence, and redesign-stability bar in the root BDD workflow. Detailed technical assertions stay here even when they exercise the real CLI. A refactor or technical regression does not require a new BDD scenario. When reclassifying an assertion, preserve its regression and record the destination; test counts and internal report fields do not establish additional product allowance.
+Use the [BDD workflow](../docs/bdd.md#put-each-assertion-at-the-right-level) to
+choose between executable product promises and technical regressions. Keep
+technical coverage here even when it uses the real CLI, and record destinations
+when moving assertions out of features.
 
 `accounting-contracts.test.ts`, `source-contracts.test.ts`, `check-contracts.test.ts`, `project-contracts.test.ts`, `ux-contracts.test.ts`, and `evidence-contracts.test.ts` preserve technical assertions migrated out of product features. These are ordinary integration/schema regressions, not another product-contract manifest. `accounting-fixture.ts` arranges invalid contract files without assertions or test-runner side effects; acceptance bindings must not import it.
 
 `ux-contracts.test.ts` preserves exact wrapping, timing headings, and quoted retry execution separately from the product examples. `explanations-cli.test.ts` preserves raw check completeness and verifies order-independent requirement observations without hiding wrong values or duplicates; a real-check control proves the application-load marker works. `evidence-contracts.test.ts` checks interruption observations with non-prefix active IDs and later starts. Compaction regressions preserve exact token charges and passing evidence before and after pruning.
 
-Focused specification runs select authored cases and execute their real command bindings; they are development feedback, not a replacement for complete root verification. Controlled product-fault checks must use disposable copies, establish a passing control, and fail the intended observation without accepting fixture/setup errors as proof. The optional authored Rust sensitivity check proves a real rejected handler fails the retrospective Rust-team example, then restoration passes. Keep the four original authored product-rule sensitivity checks distinct from the grouped grammar guard's technical control/fault/restoration proof and from a general mutation score or coverage guarantee.
+Follow the [focused and full BDD verification loop](../docs/bdd.md#implement-and-verify-the-agreed-rule).
+The optional Rust sensitivity check proves that a rejected handler fails the
+retrospective Rust-team example and that restoration passes. Keep the four
+original product-rule sensitivity checks separate from the grouped grammar
+guard's technical control/fault/restoration proof.
 
-Isolated verification regressions use actual evidence processes and CLI contracts. Preserve shared scenario state with explicit `--serial`, fresh processes per default isolated scenario, sequential steps, bounded overlap of synchronous handlers, deterministic check order, and every observation after assertion failures. Verify scenarios with more actions enter the isolated queue first, regardless of assertion count, while equal-action scenarios and reported checks retain authored order, using held handlers rather than timing thresholds. Verify automatic worker selection from available CPU capacity and scenario count. Prove shared deadlines, peer cancellation, descendant shutdown, invalid shard rejection, and unscheduled queued work after infrastructure failure. Publish handler/descendant PID readiness records only after complete writes using atomic rename, and require positive PIDs before liveness probes; a file's existence alone must not admit an empty PID record. Runtime profile mismatches must remain incomplete; execution settings must not enter project configuration. Independent lane brokers must not close inherited owners or each other.
+Isolated verification regressions use actual evidence processes and CLI contracts.
+Verify shared serial state, per-scenario isolation, sequential steps, bounded
+overlap of synchronous handlers, CPU and scenario worker bounds, and every
+observation after assertion failures. Held handlers prove priority by action
+count with authored ties, newly idle groups ahead of busy groups, single-file
+progress, and stable report order. Use live start barriers for initial and
+continued progress between files. Verify shared deadlines, peer and descendant
+cancellation, invalid shards, and suppression of queued work after infrastructure
+failure. Publish complete PID readiness records by atomic rename and require
+positive PIDs before probing them. Profile mismatch stays incomplete, execution
+settings remain invocation-only, and independent lane brokers cannot close
+inherited owners or each other.
 
 Contract compilation regressions preserve every outline row and exact observation IDs/source lines when features are duplicated or split. Use the production Gherkin path; generated AST IDs stay local to each feature file.
 
@@ -111,7 +156,18 @@ structural explanation facts never claim test execution. Deep single-target expl
 Check route-name foreground and dim state after narrow wrapping, plus independently
 bounded human details and complete machine facts.
 
-`package-install.test.ts` checks prebuilt target selection without network access. `bun run test:package` packs with npm or uses `BONSAI_PACKAGE_TARBALL` for the exact archive to publish. Verify the archive's lockfile and licensing bytes before installing that same file with Bun in an isolated consumer with a fresh cache and scripts disabled. Exercise the installed `bunx` command through missing configuration, initialization without a README, honest unfinished-setup diagnostics, a real connected contract, and repeat-init preservation, as well as missing-dependency recovery. First prove the ordinary host-selected installation works, then explicitly request both libc variants with `--libc=*` for the GNU/musl comparison. Bun filters optional dependencies by libc. Validate each report's own execution identity so different selected binary bytes change the compiler content digest. Package-registry access is confined to the explicit package, supporting-runner, and Jig smoke checks.
+`package-install.test.ts` checks prebuilt selection without the network.
+`bun run test:package` exercises the actual npm payload (pack with npm or use
+`BONSAI_PACKAGE_TARBALL`). Verify archived lockfile and licensing bytes. Install
+that archive in a fresh Bun cache and disposable consumer with production
+dependencies, scripts disabled, and default binary discovery. Exercise help
+and version without a server and `bunx` through missing config, init without
+a README, unfinished starters, a connected native check, repeat-init preservation,
+and actionable dependency and unsupported-target repairs. Prove host-selected
+installation before using `--libc=*` for both Linux variants. Bun filters
+optional packages by libc. Check compiler digests against binary bytes.
+CLI and package parity tests validate observation timestamps separately.
+Registry access belongs to explicit package, supporting-runner, and Jig smokes.
 
 `cli-inventory.test.ts` covers actionable missing-maintained-input diagnostics, preserved scope and candidate files, repair by supplying the real input, and copied inspection commands with quoted roots and effective base/explicit policy. Distinguish missing historical inputs from candidate files and keep declared-input errors independent of report preflight. Verify wrapped alert colors and no-color parity through a real PTY.
 
@@ -138,7 +194,16 @@ Native CLI regressions compare default commands with the `--engine rust` compati
 
 Timing regressions exercise real CLI work and delayed handlers, retained measurements after feedback/command timeouts, skipped verification, and base analysis outside candidate feedback. Check nested source measurement, compiler setup, diagnostics, and graph phases recursively against their enclosing duration. Assert finite nonnegative durations and tolerant relationships to wall time rather than exact timings. Normalize only elapsed values when comparing presentation across separate runs; verify primary compiler and command duration colors, muted structure, and semantic interruption states through PTYs.
 
-The native root regression measures the full committed inventory and verifies every declared observation through the actual CLI under the saved feedback policy. Both root regressions require exact observation IDs, fingerprints, loader receipts, the CLI/evidence/native-worker entry-point relationships, and ancestry for every retained component. They log the actual feedback measurement for both checkout and archive forms, including incomplete runs. During stabilization the root may reject only its deferred size overage; a failed observation, missing ancestry, or incomplete analysis must fail the regression. CI sets the test-only `BONSAI_SELF_CHECK_REPORT` path to save the real native report before assertions, including failed assertions' data; it is not a CLI configuration option. A copied archive fixture selects the same complete inventory and uses the saved root deadline, with the checker's installed dependencies linked locally outside the authored inventory. Neither exclusions nor fabricated evidence may hide authored code. Separate consuming-project fixtures keep unsupported Rust measured and incomplete after the obsolete prototype's deletion.
+Both native root regressions use the actual CLI, full committed inventory, and
+saved feedback policy. Require exact observation IDs, fingerprints, loader
+receipts, CLI/evidence/native-worker entry edges, and ancestry for every retained
+component. Match the effective budget unit and reconcile the decision and exit
+with the actual measured overage. Log feedback even for incomplete runs.
+Only the deferred size violation is acceptable during stabilization.
+`BONSAI_SELF_CHECK_REPORT` is a test-only CI setting that saves checkout JSON
+before assertions. The archive fixture links installed dependencies outside
+authored inventory. Keep unsupported Rust measured and incomplete in separate
+consuming fixtures after removing the obsolete prototype.
 
 Native runtime guards trap JS compiler factories while permitting lexical parsing/scanning. Require all diagnostic categories. Known native default-library directive gaps must produce a specific incomplete result for owned and imported declarations, never a missing-diagnostic pass. Preserve full fact parity for supported valid syntax; malformed lexical ASTs may be provisional only with blocking diagnostics and no evidence.
 
@@ -148,19 +213,30 @@ Lazy project startup regressions compare configuration values, object prototypes
 
 Native session regressions prove lexical-worker reuse without sharing action results or application modules. Compare warm source facts against fresh reference analyses through edits to owned source, external declarations, import targets, and maintained roots. Exercise actual repeated stateful actions, separate owner scopes, caller-relative binary overrides, and changed runtime options; context changes must retain the fresh-worker behavior.
 
-Package-install regressions must pack the actual npm payload and verify native checks outside the checkout with production dependencies, scripts disabled, a fresh Bun cache, and no native override. Help/version must remain usable without starting a server; missing optional packages and unsupported targets need actionable repairs.
-
 Use asynchronous child invocations while a test owns the broker, so its event loop can serve requests. Protocol regressions cover busy-worker fallback through the real CLI, per-request diagnostic bounds, malformed identities and facts, worker death before acknowledgment, cancellation, and owner death after warm startup. The active-compiler owner-death regression deliberately withholds stdin EOF and still requires compiler reaping and scope cleanup within the existing bound. A delayed native proxy must prove successful requests wait for process exit and cancellation still reaps it after the SDK clears its process field. Keep application call counts and process identities observable without changing compiler module contents.
+The lifecycle suite shares broker environment restoration and the atomic
+compiler PID probe. The hard owner-death case owns its broker in a separate
+process.
 
 `identity-cli.test.ts` mutates only a disposable installed-checker copy after actual native analysis to prove identity changes block before handler execution. `native-session-content.test.ts` checks frozen cached-code keys and real fresh-worker fallback after copied checker/SDK changes, with unchanged candidate files. `native-session-ux.test.ts` proves that ordinary, verbose, and machine checks reuse one matching lexical process while retaining fresh source analysis. These probes never modify the installed dependency tree. Report-path overlap tests preserve authored input bytes before any command can run.
 
-`html-report-model.test.ts` covers pure fact projection and context compatibility; `html-report-output.test.ts` covers maintained-input protection and atomic delivery; `html-report-cli.test.ts` covers actual command outcomes and single execution; `html-report-metadata.test.ts` covers scoped flags and root-aware completion. Renderer and client tests cover offline serialization and interaction logic; a DOM stand-in does not establish browser appearance.
+`html-report-model.test.ts` covers fact projection and context compatibility.
+`html-report-output.test.ts` covers input protection and atomic delivery.
+`html-report-metadata.test.ts` covers scoped flags and root-aware completion.
+Use renderer and client tests for offline serialization and interaction.
+Browser appearance requires real captures.
+`html-report-facts.ts` arranges synthetic report inputs.
+`html-report-project.ts` owns disposable projects, scenarios, and expected exit codes.
 
 `python-language.test.ts` exercises actual native Python-only CLI checks, read-only analysis/explain, selected handlers and initialization, unsupported name resolution, both state profiles, wrong/forged-looking returned values, lexical payload/comment cost, initialization, lock fingerprints, serialization, source changes, and actual-started timeout cleanup. Include positive lazy standard-library use, inert callback defaults, supported/dead test helpers, and wrong returned values despite protocol-looking stdout or codec mutation. Its bytecode control plants a timestamp-valid stale cache with a different result and proves checks execute measured source. Detailed adapter cases add no product allowance.
+Dispose Python projects at their test or loop scope. Share embedded-driver
+request setup and keep its raw controls separate from real CLI verdicts.
 
 The optional control-depth diagnostic CLI control uses maintained Python stubs; executable .py files in a TypeScript-bound project remain charged and incomplete independently of structural policy. Python regressions reject alternate source encodings and OS mutation oracles before execution, including excluded path presence and absence. Preserve UTF-8 cookies/BOM controls. Reject write-only opens as external state; startup, source-drift, freezing, and live-handler shutdown probes use an explicitly trusted interpreter profile hook rather than granting candidate writes. Cover scalar constants, fully qualified allowlisted calls, dunder import aliases redirecting package context, relative from-list members, and re.compile by resolved identity while keeping builtin reflection and test imports blocked. Python regressions preserve independent field serialization, dotted operating-system restrictions, and stdout forgery with both rejected and never-settling handlers in both verification profiles. Subprocess launchers, escaped callable/driver globals, module metadata mutation, and binding-to-test imports must block before execution. Exercise actual CPython frozen-module loading, pre-execution digest mismatch, unmeasured package-path fallback, eager annotation ancestry, inventory-preserving analysis deadlines, frame traversal, implicit package test imports, and lossless selected-integer transport through the actual CLI. Completed-plan transport must preserve serial application state and descendant cancellation.
 
 Compiler-free Rust deadline/cancellation regressions require full inventory and conservative payload charges for large ordinary/raw/byte/Unicode literals. The native Rust adoption control observes capture/capture/compile/capture through a trusted tool shim, proving immediate context handoff removes duplicate capture while retaining final freshness. Rust lifecycle, read-only explanation, source-drift, and compiler-drift probes use explicit trusted compiler-harness instrumentation rather than granting candidate writes. Unsupported adversarial stdout fixtures exercise the lower transport directly through runEvidence, independently of admission, preserving flushed-frame and blocked-plan assertions in both profiles. Rust capability regressions block std::fs/std::thread aliases and a result-replacement handler before any marker or evidence is produced. Rust integer regressions exercise actual native results through both verification profiles, including rounding attacks, nested aggregates, the safe boundary, and independent unselected fields. Rust transport regressions require an actual flushed stdout forgery to remain rejected and a blocked native plan to remain incomplete in both profiles. Result collection waits for successful native exit and preserves verifier-owned artifact cleanup.
+Use the shared Rust `ready` project for cases with that action. Keep the
+minimal source inventories for compiler-free and stalled-analysis cases.
 
 ## Verification
 
@@ -172,23 +248,15 @@ Annotation-only declarations retain eager ancestry without inventing a runtime n
 
 `bun run test` includes the executable product contracts and gives each test file a fresh module/global scope with Bun's `--isolate`; tests remain sequential. This prevents compiler-oracle and worker lifecycle state from being shared across files. It does not extend any product feedback deadline. `bun run test:features` runs the product contracts alone.
 
-## Child DOX Index
-
-- [native/AGENTS.md](native/AGENTS.md): development-only native comparisons, fixtures, and fresh-command benchmarks.
-
 `coverage-scope.test.ts` covers independent expected-file reconciliation, scoped denominator recomputation, aliases, unsupported report mappings, legacy compatibility, and native/reference emitted runtime classification. Preserve actual Bun controls for namespaces, ambient values, local type exports, and imported class aliases; real evidence-worker probes verify default import elision and empty module loads. A positive macro expansion control proves its marker works before source collection and explain must leave it absent. Unsupported context and transform failures must remain unknown, blocking scoped coverage without changing legacy aggregate requirements. `runner-cli.test.ts` pairs the omitted-module product example with a complete real-CLI control. Pinned runner smoke separately checks upstream Vitest output.
-
-`runner-cli.test.ts` performs actual native analysis before verifying both application profiles with the now-unused compiler unavailable; the carried identity must match the analysis receipt. A direct call without that receipt must still capture the compiler and reject before executing its handler. The consuming fixture declares its ES-module package context.
-
-
-`identity.test.ts` and `snapshot-schema.test.ts` cover content identity, relocation, runtime options, and nested serialized facts. `runner-cli.test.ts` exercises completed analysis receipts through both actual verification profiles with an unavailable unused compiler, and requires fresh context capture when no receipt is supplied. `identity-fixture.ts` supplies explicitly assumed identities only to pure evaluator fixtures. `runner-adapters.test.ts` checks concrete report correlation, counts/floors, stale files, containment, and actual command cancellation. `runner-real.test.ts` is the opt-in pinned-framework consumer smoke; ordinary tests skip its network installation. `rust-backend.test.ts` offers a `BONSAI_RUST_PROBE=1` semantic/backend experiment against a disposable Cargo consumer; ordinary tests require no Rust toolchain. Existing native CLI regressions retain the production Rust-incomplete boundary. The probe is not production Rust acceptance.
-
 
 Malformed native-batch controls cover missing/surplus identifier-position, node-symbol, and type responses. Every corruption must fail before producing a source report.
 
-
-Feature scheduling controls prefer newly idle groups over overlapping busy groups. Live start barriers check initial and continued cross-file progress while every action and authored observation remains required; single-file action priority, state isolation, cancellation, and reporting-order controls remain intact.
-
 Python test-module controls classify root/package-local/case-variant conftest.py, test.py, and tests.py as test support, keep their bytes charged, and block production/binding imports before initialization. A live raw-runner mutation and trusted initializer marker prove the attack probe before requiring no marker or evidence from the actual CLI in either profile.
 
-The skill-reference suite preserves each public skill's standalone license notices; experience-design shares current first-party Bonsai terms without checker or runtime dependencies.
+Keep each public skill's license notices intact. The experience-design bundle
+has its own MIT notice and no checker or runtime dependencies.
+
+## Child DOX Index
+
+- [native/AGENTS.md](native/AGENTS.md): development-only native comparisons, fixtures, and fresh-command benchmarks.

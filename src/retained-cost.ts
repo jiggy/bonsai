@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { posix } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
-import type { MarkdownFingerprint } from './inventory.ts'
+import { retainedClassification, type MarkdownFingerprint } from './inventory.ts'
 import type { Config, Source } from './model.ts'
 
 type Weights = {
@@ -19,8 +19,17 @@ export type WeightedRetainedCost = {
   derivedTokens: number
 }
 
+// These versions describe the whole-inventory token rules, including plain text.
+export const lexicalMetrics = {
+  tsrs: 'typescript-lexical-v1',
+  python: 'python-stdlib-v1',
+  'rust-analyzer': 'rust-lexical-v1',
+} as const
+type LexicalMetric = (typeof lexicalMetrics)[keyof typeof lexicalMetrics]
+
 type LegacyInventory = {
   schema: 'retained-inventory-v1'
+  lexical?: LexicalMetric
   scope: string
   policy: string
   budgetPolicy: string
@@ -59,6 +68,7 @@ export type RetainedFileFact = {
 }
 type FileInventory = Omit<LegacyInventory, 'schema'> & {
   schema: 'retained-inventory-v2'
+  classification?: typeof retainedClassification
   files: RetainedFileFact[]
 }
 export type RetainedInventory = LegacyInventory | FileInventory
@@ -138,22 +148,17 @@ export function validateRetainedCostPolicy(cost: RetainedCostPolicy | undefined)
     )
   if (cost.model === 'weighted-v2') {
     const { roles } = cost
-    const declared = (paths: string[] | undefined, instructions: boolean) =>
+    const declared = (paths: string[] | undefined) =>
       paths === undefined ||
       (strings(paths) &&
         new Set(paths).size === paths.length &&
-        paths.every(
-          (path) =>
-            local(path) &&
-            !/[:\x7f]/.test(path) &&
-            editorial(path) &&
-            authority(path) === instructions,
-        ))
+        paths.every((path) => local(path) && !/[:\x7f]/.test(path) && editorial(path)))
     if (
       !object(roles) ||
       Object.keys(roles).some((key) => key !== 'instructions' && key !== 'content') ||
-      !declared(roles.instructions, true) ||
-      !declared(roles.content, false)
+      !declared(roles.instructions) ||
+      !declared(roles.content) ||
+      roles.content?.some((path) => authority(path) || roles.instructions?.includes(path))
     )
       throw new Error('Use distinct maintained Markdown paths in policy.retainedCost.roles')
   }
@@ -186,6 +191,9 @@ const verificationPath = (path: string) =>
   /(?:^|\/)(?:test|tests|spec|specs|features|fixtures|verification)\/|\.(?:test|spec)\.|\.feature$/i.test(
     path,
   )
+const verificationInput = (path: string) =>
+  /(?:^|\/)(?:fixtures|proofs?|evidence)\/|\.(?:test|spec|proof|evidence)\./i.test(path) ||
+  (verificationPath(path) && !authority(path))
 
 function legacyFacts(files: RetainedFileFact[]) {
   const tokens = { implementation: 0, instructions: 0, content: 0 }
@@ -224,8 +232,8 @@ export function retainedInventory(
   const resources = new Set(
     source.components.filter(({ name }) => name === '<resource>').map(({ file }) => file),
   )
-  const runnerPaths = (config.runners ?? []).flatMap(({ command }) =>
-    command.flatMap((arg) => {
+  const runnerPaths = (config.runners ?? []).flatMap(({ command, report, coverage }) =>
+    [report, ...(coverage ? [coverage.report] : []), ...command].flatMap((arg) => {
       const equals = arg.indexOf('=')
       return equals < 0
         ? [posix.normalize(arg)]
@@ -240,7 +248,7 @@ export function retainedInventory(
     if (
       path === config.bindings ||
       entry.kind === 'test' ||
-      (verificationPath(path) && !authority(path)) ||
+      verificationInput(path) ||
       runnerPaths.some(
         (input) => input === path || (input.startsWith('/') && input.endsWith('/' + path)),
       )
@@ -263,6 +271,12 @@ export function retainedInventory(
   const { maintained, exclude = [], bindings } = config
   return {
     schema: 'retained-inventory-v2',
+    classification: retainedClassification,
+    lexical: bindings.endsWith('.py')
+      ? lexicalMetrics.python
+      : bindings.endsWith('.rs')
+        ? lexicalMetrics['rust-analyzer']
+        : lexicalMetrics.tsrs,
     scope: digest(JSON.stringify([maintained, exclude, bindings])),
     policy: digest(JSON.stringify(config)),
     budgetPolicy: digest(JSON.stringify(config.policy)),
@@ -326,6 +340,14 @@ function recordedReason(file: RetainedFileFact, protectedRoles: boolean): Retain
   }
 }
 
+function canDeclareInstructions(inventory: FileInventory, file?: RetainedFileFact) {
+  return (
+    file?.eligibility === 'instruction-file' ||
+    (inventory.classification === retainedClassification &&
+      file?.eligibility === 'passive-markdown')
+  )
+}
+
 /** Price the measured facts using the selected policy, including archive projections. */
 export function projectRetainedCost(
   inventory: RetainedInventory,
@@ -350,13 +372,15 @@ export function projectRetainedCost(
       const byPath = new Map(inventory.files.map((file) => [file.path, file]))
       candidates = []
       for (const path of policy.roles.instructions ?? []) {
-        if (byPath.get(path)?.eligibility === 'instruction-file')
+        if (!verificationInput(path) && canDeclareInstructions(inventory, byPath.get(path)))
           declared.set(path, 'declared-instructions')
+        else if (inventory.classification === undefined && !authority(path))
+          problems.push(`Can't verify mandatory instructions at ${path}. Collect a fresh report`)
         else problems.push(`Can't verify mandatory instructions at ${path}`)
       }
       for (const path of policy.roles.content ?? []) {
         const file = byPath.get(path)
-        if (file?.eligibility !== 'passive-markdown' || !file.digest) {
+        if (verificationInput(path) || file?.eligibility !== 'passive-markdown' || !file.digest) {
           problems.push(`Can't verify passive retained content at ${path}`)
           continue
         }
@@ -426,6 +450,8 @@ export function validRetainedInventory(value: unknown): value is RetainedInvento
   if (
     (inventory.schema !== 'retained-inventory-v1' &&
       inventory.schema !== 'retained-inventory-v2') ||
+    (inventory.lexical !== undefined &&
+      !Object.values(lexicalMetrics).includes(inventory.lexical)) ||
     !hash(inventory.scope) ||
     !hash(inventory.policy) ||
     !hash(inventory.replayBasis) ||
@@ -478,7 +504,11 @@ export function validRetainedInventory(value: unknown): value is RetainedInvento
 }
 
 function validFileInventory(inventory: FileInventory) {
-  if (!Array.isArray(inventory.files)) return false
+  if (
+    !Array.isArray(inventory.files) ||
+    (inventory.classification !== undefined && inventory.classification !== retainedClassification)
+  )
+    return false
   const paths = new Set<string>()
   for (const file of inventory.files) {
     if (
@@ -500,6 +530,9 @@ function validFileInventory(inventory: FileInventory) {
       (file.legacyRole === 'content' &&
         (authority(file.path) || (!editorial(file.path) && !media(file.path)))) ||
       (file.eligibility === 'instruction-file' && file.legacyRole !== 'instructions') ||
+      (inventory.classification === retainedClassification &&
+        (file.eligibility === 'instruction-file' || file.eligibility === 'passive-markdown') &&
+        verificationInput(file.path)) ||
       (file.eligibility === 'passive-markdown' &&
         (file.legacyRole !== 'content' || verificationPath(file.path) || !hash(file.digest)))
     )
@@ -551,10 +584,8 @@ export function validRetainedMeasurement(
   )
     return false
   const protectedRoles = measurement.model === 'weighted-v2'
-  const facts =
-    inventory?.schema === 'retained-inventory-v2'
-      ? new Map(inventory.files.map((file) => [file.path, file]))
-      : undefined
+  const fileInventory = inventory?.schema === 'retained-inventory-v2' ? inventory : undefined
+  const facts = fileInventory && new Map(fileInventory.files.map((file) => [file.path, file]))
   if (facts && facts.size !== measurement.files.length) return false
   const byPath = new Map<string, RetainedFileCost>()
   const weights = new Map<RetainedFileCost['role'], number>()
@@ -591,7 +622,8 @@ export function validRetainedMeasurement(
       const file = facts.get(path)
       if (!file || file.rawTokens !== rawTokens) return false
       if (reason === 'declared-instructions') {
-        if (!protectedRoles || file.eligibility !== 'instruction-file') return false
+        if (!protectedRoles || !fileInventory || !canDeclareInstructions(fileInventory, file))
+          return false
       } else if (reason === 'declared-passive-content') {
         if (!protectedRoles || file.eligibility !== 'passive-markdown') return false
       } else if (reason !== recordedReason(file, protectedRoles)) return false

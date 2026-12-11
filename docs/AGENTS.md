@@ -4,106 +4,108 @@ Explain Bonsai’s product purpose, supported behavior, and limits.
 
 ## Ownership
 
-GitHub Action adoption (`github-action.md`), design baseline, BDD workflow (`bdd.md`), roadmap, command reference, CLI review evidence (`check-ux-review.md`), native collector evaluation (`native-prototype.md`), performance profiling and native checker research (`performance.md`), and the distinction between executable behavior contracts and full self-budget acceptance.
-
-`usage.md` owns command behavior, configuration, contract and binding examples, and adapter limits. Its optional structural-policy section defines `control-depth-v1` counting and limit semantics. Keep configured enforcement distinct from additive source diagnostics and retained-token accounting.
-It also owns governed inventory boundaries, weighted cost policy, and saved
-checkpoint replay. Document raw and weighted measurement facts and distinguish
-full-config from budget-only replay. Label observed verdicts independently of
-projected fit.
-`retained-history.md` owns the history operator procedure, the unactivated
-root non-growth review, and the draft weighted proposal. Keep saved
-checkpoints with the performance record. Identify archive-derived
-classification and distinguish same-tree accounting from retained reductions.
-Compact checkpoints are advisory. Root transition review uses full reports
-bound to the actual integration tree and protected policy.
-
-Document human and JSON Product review entries, optional shared objectives, UTC dates, and retirement guidance against the effective policy. Show recorded product findings, limits, and operational guardrails with or without grouping. Document declared upstream facts without inferring readiness and keep advisory review distinct from gate acceptance.
-Document objective lookup of terminal history and current experimental or retiring commitments from effective intent. Keep individual trials in their linked decision records so findings remain discoverable after pruning or revising an experiment.
-Document direct declared dependents separately from shared ancestry in the withdrawal preview. Show the recorded migration plan beside the obligation.
-Document optional rollout flag references and shared declarations as review inputs for the existing release workflow.
-
-`maintainers.md` owns checkout verification, source builds, contribution terms, and the verified release archive workflow. Keep ordinary npm setup in the README and source-preview instructions in the maintainer guide.
-
-`product.md` owns Bonsai's purpose, audience, use cases, links to executable contracts, and the maintainer comparison's measure, decision rule, and evidence. Distinguish the agent rehearsal from the maintainer comparison.
-`agent-workflow.md` owns the consuming agent's request entry, recurring experience-design handoff, delivery, trial decisions, exceptional-cost choices, and gate operation. Distinguish requirements from working methods. Use local guidance first, keep specialist selection with the consuming project, and use linked references for tool mechanics.
-`adoption.md` owns first-time project setup, intent review and enforcement, the lifecycle walkthrough, withdrawal preview, protected transitions, and rejection/recovery checks. Document exact scope comparison with the explicit reviewed base and matching execution profile as input to protected review.
-The agent workflow, adoption guide, and other selected public references are canonical inputs to the installed Bonsai skill. Update them before synchronizing references.
-
-`rust-adapter.md` owns the development-only Cargo/semantic-backend probe. Distinguish its experimental results from the bounded standalone binding adapter documented in `standalone-rust.md`.
-
-`verification.md` owns concrete supporting-runner configuration, exercised format/runtime versions, quality-floor semantics, snapshot/evidence identities, and their authentication limits.
-
-`releases.md` owns Changesets and release PR setup, npm Trusted Publishing, qualification of the tested archive and advisory checkpoint, and write-once official release record recovery.
-
-`integrations.md` owns literal domain-step definitions, literal file-based HTTP route connections, and the bounded Jig binding adapter. Keep independent observations, canonical action identities, contributing definition provenance, static ancestry, and approved-package freshness distinct. Document the explicit HTTP root, suffix, named export, and maintained action function. Keep direct handler execution distinct from deployed framework routing, middleware, and context.
-
-`standalone-rust.md` owns the experimental standalone binding syntax, pinned optional toolchain, incomplete boundaries and native process lifecycle. Keep ordinary Cargo workspace support explicitly outside this initial slice.
+- `usage.md` owns command behavior, report destinations and delivery, configuration,
+  binding syntax, adapter limits, governed inventory, weighted costs, and checkpoint
+  commands. `cli.md` records the generated command reference and
+  `check-ux-review.md` records CLI review evidence.
+- `design.md` owns design principles and implementation boundaries, including HTML
+  projection of recorded verdicts, raw chart tokens, and measured file charges.
+  `bdd.md` owns stakeholder-rule discovery, examples, technical test placement,
+  human eligibility review of literal action–selector pairs, and the rescheduling walkthrough.
+- `product.md` owns purpose, audience, use cases, feature links, and the maintainer
+  comparison's measure, decision rule, and evidence. Label the agent rehearsal
+  separately. `roadmap.md` owns the exit criteria for stabilization.
+- `agent-workflow.md` owns request intake, experience-design handoff, delivery,
+  trial and exceptional-cost decisions, and gate operation. Distinguish working
+  methods from requirements. Use local guidance and project-chosen specialists.
+- `adoption.md` owns setup, intent, the trial lifecycle, withdrawal, protected
+  transitions, and rejection/recovery probes. Use the explicit reviewed base and
+  matching execution profile for exact plan comparisons.
+- `verification.md` owns supporting-runner configuration, exercised versions,
+  report scope and floors, and versioned execution identities.
+- `integrations.md` owns literal domain steps, named HTTP routes, and reviewed
+  Jig bindings. Record canonical actions, independent observations, definition
+  provenance, ancestry, and approval freshness. Specify the HTTP root, suffix,
+  export, and maintained action separately from routing, middleware, and context.
+- `native-prototype.md` owns native evaluation and platform guidance.
+  `performance.md` owns profiling and checker research. `rust-adapter.md` owns
+  the development Cargo probe. `standalone-rust.md` owns the experimental binding
+  syntax, optional pinned toolchain, incomplete boundaries, and process lifecycle.
+  The standalone adapter excludes Cargo workspaces.
+- `maintainers.md` owns checkout verification, source builds and previews,
+  contribution terms, and verified archive operation. Keep ordinary npm setup
+  in the README.
+- `releases.md` owns Changesets, release PRs, npm Trusted Publishing, archive and
+  checkpoint qualification, original publisher artifact contracts, and write-once
+  official record recovery from the original attempt and registry time.
+- `retained-history.md` owns replay procedures, the unactivated root non-growth
+  review, milestone provenance, frozen weighted-v1 evidence, and advisory
+  weighted-v2 calibration. Keep checkpoints in `retained-history.json`. Label
+  missing provenance and replay evidence, archived classification, units, and
+  lexical/role versions. Distinguish observed verdicts from projected fit,
+  full-config from budget-only replay, and same-tree pricing from inventory
+  reduction. Independent review owns activation.
+- `github-action.md` owns Action adoption. `github-trusted-review.md` owns the
+  opt-in exact-tree reference, protected image and policy, observational container
+  limits, signed publication, durable attempt registration and reconciliation,
+  and deployment qualification gaps, including fresh attempts after submitting
+  a check on the same candidate SHA.
 
 ## Local Contracts
 
-Document actual commands, defaults, streams, and exit codes. Keep unsupported adapters and admission guarantees explicit. Distinguish the internal validated binding-loader boundary from general computed imports, and development oracle comparisons from native full-root admission checks under the saved deadline.
-
-GitHub Action adoption requires an independently protected required-workflow definition and fresh delegated code-owner approval for protected policy changes. Include disposable probes for same-name workflow replacement and unapproved policy edits. The Action cannot configure or attest organization rulesets. Keep trusted-owner workflow review explicitly weaker than automatic required-workflow enforcement.
-
-`github-trusted-review.md` owns operation of the opt-in GitHub reference,
-including exact scope review, protected image and policy selection, observational
-container limits, signed exact-tree publication, and qualification gaps. Describe
-the observer's output as diagnostic until the independent verifier, durable
-publisher, and GitHub rules are qualified for the deployment. Document the
-Bonsai-root condition, its signed full-report inputs, and the separate expiring
-integration disposition at that boundary.
-
-Keep the Action adapter's MIT grant distinct from the Bread-licensed checker.
-For company purchases, use the full commit identified by a covered official
-release; raw development snapshots and moving tags do not establish coverage.
-Root licensing documents own eligibility, pricing, exceptions, and output grants.
-
-The roadmap treats Bonsai's own allowance overrun as non-blocking development
-information until the first mature release. Preserve and report the real gate
-verdict without relaxing policy. The roadmap defines the full-root acceptance
-conditions for leaving stabilization. Trusted-admission plans must distinguish
-candidate CI validation from independently controlled checker distribution,
-policy, sandbox execution, and required-status publication.
-
-Keep the BDD guide authoritative for discovering stakeholder rules, reviewing implementation-independent examples, and deciding which product observations qualify for the global allowance. Distinguish BDD from red/green implementation discipline: Gherkin, public JSON, real CLI execution, and fault sensitivity alone do not qualify a feature. Describe the literal action–selector counter and human eligibility review accurately; do not claim automatic semantic counting. Preserve technical regression assertions when moving them out of features, and report allowance changes separately from code savings. Neither structural ancestry nor selected fault checks prove complete behavioral coverage.
-Use the worked rescheduling example to connect experience decisions to observable outcomes at the actual application boundary.
-
-Document fixed subprocess entry-point syntax separately from runtime coverage. Child launches root executable startup, not entire modules or exports. Keep unsupported launch forms explicit; distinguish runtime import initialization from type ancestry and computed loading; distinguish definition-time class effects from dormant bodies. Test-helper subject discovery uses established production ancestry; supporting helper ancestry cannot justify unrelated callers.
-
-Document literal text resource reads as a bounded production/binding adapter:
-whole-file data references never root executable exports, and retained file cost
-stays independent. Keep exact supported URL, filesystem API, encoding, and text
-format limits explicit. Test fixture ownership and universal dependency
-completeness remain separate gaps.
-
-Keep command elapsed time, candidate phase durations, and policy feedback measurements distinct. Document timing endpoints and partial/interrupted measurements; profiling doesn't change acceptance or deadline limits.
-
-Document the descriptor-free application boundary, closed bootstrap input, and authenticated result delivered only after candidate termination. Keep OS and filesystem isolation limits explicit.
-
-Document concurrent isolated verification as the default, with runtime CPU-sized workers bounded by scenario count, fresh application processes, sequential steps, and one overall deadline. `check --serial` preserves shared application modules across ordered scenarios. Execution mode is an invocation choice, not project configuration. Process separation does not isolate external resources. Compare profiles on identical inventories and obligations; label historical configuration/fingerprint differences separately from current runtime metadata and changed outcomes.
-
-Keep native semantic conformance, lexical accounting, and runtime evidence distinct. Label benchmark process reuse, timing endpoints, workloads, and engine responsibilities; never present structural-only timing as an equivalent full-gate speedup. The Rust-based TypeScript checker remains the TypeScript engine. `.py` bindings select the bounded installed-CPython adapter. Authored Rust uses only the explicitly selected experimental standalone adapter; other Rust semantics stay measured and incomplete. Keep Python's actual syntax/import limits, versioned lexical accounting, source-only loading, interpreter/std-library content receipt, existing Bun/package dependencies, and missing structural metrics explicit.
-
-Document native analysis as the default and `--engine rust` as a compatibility spelling. `--engine typescript` is unsupported. Keep development compiler oracles outside published runtime sources. Reference comparisons run in development tests, never inside a native check. Preserve explicit TypeScript-version gaps, Bun asynchronous transport requirements, native platform support, and the distinction between analysis speed, completed verification, and gate acceptance. Never compare an incomplete run with a completed gate as an equivalent speedup.
-
-Document prebuilt platform coverage and source-checkout versus installed-package repairs. Use normal npm installation and short `bonsai` commands in adoption examples. Do not ask users to compile a missing published platform package. Unpublished targets may use an explicit local build matching the pinned SDK through `BONSAI_NATIVE_BINARY`; distinguish this from prebuilt package support and automatic installation.
-
-`usage.md` documents offline report destinations, opt-out and delivery. Keep the
-evaluated verdict distinct from delivery, advisory review and structural ancestry.
-`design.md` describes how HTML projects the recorded facts, including raw chart
-tokens and measured file charges.
+- Document actual commands, defaults, streams, codes, and supported adapter
+  boundaries. Use [source contracts](../src/AGENTS.md) for precise loader,
+  launch, class startup, type ancestry, resource, and test-helper rules. Tie
+  `control-depth-v1` enforcement to explicit policy and distinguish it from
+  additive diagnostics and retained cost.
+- In Product review and objective lookup, preserve open decisions, established
+  and retired findings, current trials and retirements, shared objectives, UTC
+  dates, guardrails, and complete effective-policy JSON. Keep trial history in
+  linked decision records even after pruning. Show upstream declarations
+  without inferring readiness. Withdrawal shows direct dependents separately
+  from shared ancestry, recorded migrations beside obligations, and shared
+  flag declarations as inputs to the existing release workflow.
+- Preserve the application boundary and its OS, filesystem, and external-state
+  limits. Keep default isolated verification and ordered `--serial` as invocation
+  choices. Compare profiles on identical inventories and obligations. Label
+  historical config/fingerprint changes separately from profile and outcome changes.
+- Keep legacy aggregate coverage distinct from maintained-production file-set
+  assurance. Unknown emitted scope blocks the latter. Preserve full retained
+  cost and the limits on source maps, denominators, mutation, and runtime ownership.
+- Distinguish native conformance, lexical measurement, completed verification,
+  and acceptance. State benchmark workloads, process reuse, timing endpoints,
+  and engine responsibilities. Compare only completed gates for gate speedups.
+  Keep command elapsed, candidate phases and policy feedback separate, including
+  partial results. The development oracle stays out of runtime.
+- Document native defaults, the `--engine rust` compatibility spelling, TypeScript
+  version gaps and Bun transport requirements. For Python, preserve the bounded
+  syntax/import surface, lexical version, source-only loading, interpreter and
+  stdlib receipt, dependencies, and missing metrics. Unselected Rust stays
+  measured and incomplete. Distinguish checkout repairs, installed prebuilt
+  package repairs, and matching local binaries for unpublished targets.
+- Action adoption needs an independently protected required workflow and fresh
+  delegated code-owner approval for policy edits. Keep same-name replacement
+  and unapproved-edit probes. The Action cannot configure or attest rulesets.
+  Trusted-owner review is weaker than automatic enforcement.
+- Candidate CI is separate from independently controlled checker distribution,
+  policy, sandbox, and required status. Observer output stays diagnostic until
+  the verifier, publisher, and GitHub rules are qualified. Root non-growth
+  review requires signed full reports for the actual integration tree and
+  protected policy. Compact checkpoints are advisory. Keep the expiring
+  integration disposition separate from the actual verdict and stabilization policy.
+- Keep the Action MIT grant separate from the Bread-licensed checker. Company
+  purchases use the full commit of a covered official release. Root licensing
+  files govern eligibility, pricing, exceptions, and output grants.
 
 ## Work Guidance
 
-Update CLI reference and migration notes with behavior changes.
+Update CLI reference and migration notes with behavior changes. Edit the
+canonical guides before synchronizing the selected portable references.
 
 ## Verification
 
-Compare examples with `bun run bonsai --help` and the executable
+Compare examples with `bun run bonsai --help` and the executable.
 
 ## Child DOX Index
 
 None. This file owns the full subtree.
-
-`verification.md` distinguishes legacy aggregate coverage from optional maintained-production file-set assurance. Scope classification comes from emitted default-Bun syntax without candidate execution; unsupported contexts and macro forms leave it unknown, which blocks configured scope. No optimization removes maintained cost. Scope classification is generated by the collector; file-set reconciliation does not establish every coverage denominator, source map, mutation operator, or runtime ownership claim.

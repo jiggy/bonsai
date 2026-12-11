@@ -63,7 +63,7 @@
       },
       "withdrawal-impact": {
         "title": "Preview withdrawal while preserving shared obligations",
-        "jobs": ["review-change"],
+        "jobs": ["review-change", "learn-what-to-keep"],
         "state": "established"
       },
       "product-review": {

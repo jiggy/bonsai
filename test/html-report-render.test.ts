@@ -1,54 +1,17 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Script } from 'node:vm'
-import { evaluate } from '../src/policy.ts'
-import { buildSnapshot } from '../src/retention.ts'
 import { renderHtmlReport } from '../src/report/render.ts'
-import type { Config } from '../src/model.ts'
+import { reportContext, reportInput, reportSource } from './html-report-facts.ts'
 
 function render(project = 'orders') {
-  const config: Config = {
-    maintained: ['bindings.ts'],
-    bindings: 'bindings.ts',
-    policy: {
-      bootstrap: 100,
-      bootstrapSurface: 1,
-      perDoubling: 10,
-      hardLimit: 200,
-      maxFeedbackMs: 1500,
-    },
-  }
-  const snapshot = buildSnapshot(
-    'recorded-fingerprint',
-    {
-      pairs: [],
-      checks: [],
-      cases: [],
-      problems: [],
-    },
-    {
-      files: [{ file: 'bindings.ts', tokens: 20 }],
-      components: [],
-      relationships: [],
-      actions: {},
-      problems: [],
-    },
-  )
-  const decision = evaluate(undefined, snapshot, config.policy)
-  return {
-    decision,
-    html: renderHtmlReport(
-      { decision, snapshot, timing: { elapsedMs: 15, stages: [] } },
-      {
-        config,
-        root: '/project',
-        project,
-        configFile: '/project/bonsai.json',
-        origin: { root: 'flag', base: 'default', policy: 'project' },
-        generatedAt: '2026-10-31T12:00:00.000Z',
-      },
-    ),
-  }
+  const context = reportContext(['bindings.ts'])
+  context.project = project
+  const source = reportSource({
+    files: [{ file: 'bindings.ts', tokens: 20 }],
+  })
+  const input = reportInput(context, 'recorded-fingerprint', 15, source)
+  return { decision: input.decision, html: renderHtmlReport(input, context) }
 }
 
 const scripts = (html: string) => [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]

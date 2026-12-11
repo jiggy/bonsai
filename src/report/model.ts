@@ -1,5 +1,5 @@
 import { relative, resolve, sep } from 'node:path'
-import { guardrailMessage, lifecycleMessage, productEvidenceLines } from '../check-report.ts'
+import { guardrailMessage, productEvidenceLines, productReviewDetails } from '../check-report.ts'
 import { sameExecutionIdentity } from '../identity.ts'
 import { retainedOverage, validEvidence } from '../policy.ts'
 import { projectProductReview } from '../product-review.ts'
@@ -23,8 +23,6 @@ export type ReportFile = Omit<Snapshot['source']['files'][number], 'file'> & {
 }
 export type ReportComponent = Component & {
   features: string[]
-  /** Destination IDs for display. Traversal must preserve the raw relationships' states. */
-  calls: string[]
 }
 export type ReportFeature = {
   id: string
@@ -54,6 +52,7 @@ export type ReportData = {
     problems: string[]
     violations: string[]
     lifecycle: string[]
+    experimentHistory?: string[]
   }
   maintainedEntries: { entry: string; files: string[] }[]
   provenance: {
@@ -87,6 +86,38 @@ export function buildReportData(input: ReportInput, context: ReportContext): Rep
   const { snapshot, decision, timing } = input
   const { source, contracts, intent } = snapshot
   const review = projectProductReview(context.config.intent, intent)
+  const lifecycle: string[] = []
+  const experimentHistory: string[] = []
+  for (const entry of review?.entries ?? []) {
+    const { id, state, objective, unknownObjective, findings, upstream } = entry
+    const facts = [
+      ...(objective
+        ? [
+            `Objective ${objective.id} · ${objective.outcome}`,
+            `Metric definition · ${objective.metric}`,
+          ]
+        : []),
+      ...productReviewDetails(entry).map(({ text }) => text),
+      ...(entry.reviewBy && !findings.some((finding) => finding.status === 'due')
+        ? [`Review by ${entry.reviewBy} UTC`]
+        : []),
+      ...upstream.flatMap((dependency) => [
+        `Upstream commitment ${dependency.id} · ${dependency.state ?? 'unknown'}`,
+        ...productEvidenceLines(dependency.evidence, `Upstream ${dependency.id} · `).map(
+          ({ text }) => text,
+        ),
+        ...(dependency.guardrail
+          ? [`Upstream ${dependency.id} · ${guardrailMessage(dependency.guardrail)}`]
+          : []),
+      ]),
+    ]
+    const target = state === 'established' ? experimentHistory : lifecycle
+    target.push(...facts.map((fact) => `${id} · ${fact}`))
+    if (unknownObjective) lifecycle.push(`${id} · Unknown objective · ${unknownObjective}`)
+    if (state === 'retiring') lifecycle.push(`${id} · Retiring commitment`)
+    if (entry.obligation) lifecycle.push(`${id} · Active obligation · ${entry.obligation}`)
+    if (entry.retirement) lifecycle.push(`${id} · Migration plan · ${entry.retirement}`)
+  }
   const overage = retainedOverage(
     decision.requiredReduction,
     decision.allowanceUnit === 'cost-units',
@@ -114,12 +145,6 @@ export function buildReportData(input: ReportInput, context: ReportContext): Rep
     const group = members.get(component.file) ?? []
     group.push(component.id)
     members.set(component.file, group)
-  }
-  const outgoing = new Map<string, Set<string>>()
-  for (const edge of source.relationships) {
-    const destinations = outgoing.get(edge.from) ?? new Set<string>()
-    destinations.add(edge.to)
-    outgoing.set(edge.from, destinations)
   }
   const actions = new Set([
     ...contracts.checks.map((check) => check.action),
@@ -187,7 +212,6 @@ export function buildReportData(input: ReportInput, context: ReportContext): Rep
             .filter((path): path is string => path !== undefined),
         ),
       ],
-      calls: [...(outgoing.get(component.id) ?? [])],
     })),
     features: [...featureMap.values()],
     bindings: [...actions].map((action) => ({
@@ -204,43 +228,8 @@ export function buildReportData(input: ReportInput, context: ReportContext): Rep
         }),
         problems: review?.problems ?? intent?.problems ?? [],
         violations: intent?.violations ?? [],
-        lifecycle:
-          review?.entries.flatMap((entry) => {
-            const { id, objective, unknownObjective, findings, evidence, guardrail, upstream } =
-              entry
-            return [
-              ...(objective
-                ? [
-                    `Objective ${objective.id} · ${objective.outcome}`,
-                    `Metric definition · ${objective.metric}`,
-                  ]
-                : []),
-              ...(unknownObjective ? [`Unknown objective · ${unknownObjective}`] : []),
-              ...findings.map(lifecycleMessage),
-              ...(entry.review && !findings.some((finding) => 'review' in finding)
-                ? [`Review · ${entry.review}`]
-                : []),
-              ...(entry.reviewBy && !findings.some((finding) => finding.status === 'due')
-                ? [`Review by ${entry.reviewBy} UTC`]
-                : []),
-              ...productEvidenceLines(
-                evidence,
-                '',
-                findings.some((finding) => finding.status === evidence?.status),
-              ),
-              ...(guardrail ? [guardrailMessage(guardrail)] : []),
-              ...upstream.flatMap((dependency) => [
-                `Upstream commitment ${dependency.id} · ${dependency.state ?? 'unknown'}`,
-                ...productEvidenceLines(dependency.evidence, `Upstream ${dependency.id} · `),
-                ...(dependency.guardrail
-                  ? [`Upstream ${dependency.id} · ${guardrailMessage(dependency.guardrail)}`]
-                  : []),
-              ]),
-              ...(entry.state === 'retiring' ? ['Retiring commitment'] : []),
-              ...(entry.obligation ? [`Active obligation · ${entry.obligation}`] : []),
-              ...(entry.retirement ? [`Migration plan · ${entry.retirement}`] : []),
-            ].map((fact) => `${id} · ${typeof fact === 'string' ? fact : fact.text}`)
-          }) ?? [],
+        lifecycle,
+        ...(experimentHistory.length && { experimentHistory }),
       },
     }),
     maintainedEntries: context.config.maintained.map((entry) => {

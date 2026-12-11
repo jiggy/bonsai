@@ -142,8 +142,10 @@ The execution identity records installed checker source and manifest content,
 selected native binary and installed SDK/lexical-toolchain content, Bun version,
 and a digest of Bun/Node preload environment options. Paths do not define content
 identity, so unchanged installed copies can move. Candidate-local packages cannot
-replace the checker's resolved toolchain. Root lockfile presence/content and the
-effective project configuration remain bound through the candidate fingerprint.
+replace the checker's resolved toolchain. The candidate fingerprint also binds
+effective configuration and root Bun, npm, Yarn, and pnpm lockfile presence and
+bytes, including lockfiles excluded from retained cost. Python adds its
+[adapter-specific lockfiles](usage.md#native-python-projects).
 The final integrity check also detects changes to the checker or toolchain.
 Native analysis captures the context before work and checks it afterward.
 The verifier compares checker bytes and Bun/preload context before opening the

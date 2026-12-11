@@ -8,6 +8,7 @@ import type { Config, Decision, Policy, Snapshot } from './model.ts'
 import { ceiling, retained, validatePolicy } from './policy.ts'
 import {
   digest,
+  lexicalMetrics,
   projectRetainedCost,
   replayBasis,
   validRetainedInventory,
@@ -27,6 +28,10 @@ const budgetKeys = new Set([
 type RetainedBudget = Omit<Policy, 'maxFeedbackMs' | 'structural'>
 type BudgetReplay = { mode: 'budget-only'; budget: RetainedBudget }
 type PolicyReference = { revision: string; path: string }
+type MeasurementIdentity = {
+  schema: 'bonsai-measurement-identity-v1' | 'bonsai-measurement-identity-v2'
+  lexical: string
+}
 type Actual = Pick<
   Decision,
   | 'status'
@@ -42,11 +47,12 @@ type Checkpoint = {
   revision?: string
   sourceTree?: string
   policyReference?: PolicyReference
+  observedAt?: string
   reportDigest: string
   inventory?: RetainedInventory
   inventorySource?: 'archived-reclassification'
   identity?: ExecutionIdentity
-  measurementIdentity?: { schema: 'bonsai-measurement-identity-v1'; lexical: string }
+  measurementIdentity?: MeasurementIdentity
   measurement?: RetainedMeasurement
   verification?: {
     profile?: NonNullable<Snapshot['verification']>['profile']
@@ -62,17 +68,45 @@ type Checkpoint = {
 }
 
 const schema = 'bonsai-history-v2'
-const measurementSchema = 'bonsai-measurement-identity-v1'
+const legacyMeasurementSchema = 'bonsai-measurement-identity-v1'
+const measurementSchema = 'bonsai-measurement-identity-v2'
 const count = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
 const hash = (value: unknown) => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value)
 const gitRevision = (value: unknown) =>
   typeof value === 'string' && /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(value)
 const factsDigest = (value: unknown) => digest(JSON.stringify(value))
-const lexicalIdentity = ({ compiler }: ExecutionIdentity) =>
-  factsDigest([measurementSchema, compiler.name, compiler.version, compiler.digest])
+const utcTimestamp = (value: unknown) =>
+  typeof value === 'string' &&
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value) &&
+  new Date(value).toJSON() === value
+const legacyLexicalIdentity = ({ compiler }: ExecutionIdentity) =>
+  factsDigest([legacyMeasurementSchema, compiler.name, compiler.version, compiler.digest])
 const elapsed = (value: unknown) =>
   typeof value === 'number' && Number.isFinite(value) && value >= 0
+
+function measuredLexical(
+  inventory: RetainedInventory,
+  identity: ExecutionIdentity,
+): MeasurementIdentity | undefined {
+  if (!inventory.lexical)
+    return { schema: legacyMeasurementSchema, lexical: legacyLexicalIdentity(identity) }
+  const { compiler, runtime } = identity
+  if (inventory.lexical !== lexicalMetrics[compiler.name]) return undefined
+  return {
+    schema: measurementSchema,
+    lexical: factsDigest([
+      measurementSchema,
+      inventory.lexical,
+      compiler.name,
+      compiler.version,
+      compiler.digest,
+      runtime.name,
+      runtime.version,
+      runtime.options,
+    ]),
+  }
+}
 
 // Use the shared curve and coefficient validation. Replay has no feedback gate.
 function policyForBudget(budget: RetainedBudget): Policy {
@@ -143,6 +177,7 @@ function validCheckpoint(value: Checkpoint) {
     (value.revision !== undefined && !gitRevision(value.revision)) ||
     (value.sourceTree !== undefined && !gitRevision(value.sourceTree)) ||
     (value.policyReference !== undefined && !validPolicyReference(value.policyReference)) ||
+    (value.observedAt !== undefined && !utcTimestamp(value.observedAt)) ||
     !actualDecision(value.actual) ||
     (value.identity !== undefined && !validExecutionIdentity(value.identity)) ||
     (value.inventory !== undefined && !validRetainedInventory(value.inventory)) ||
@@ -172,14 +207,15 @@ function validCheckpoint(value: Checkpoint) {
   } = value
   const inventoryTokens =
     inventory && Object.values(inventory.tokens).reduce((total, amount) => total + amount, 0)
+  const expectedMeasurement = inventory && identity && measuredLexical(inventory, identity)
   if (
     (inventoryTokens !== undefined && inventoryTokens !== actual.retained) ||
+    (inventory?.lexical !== undefined && identity !== undefined && !expectedMeasurement) ||
     (measurementIdentity !== undefined &&
       (!measurementIdentity ||
-        measurementIdentity.schema !== measurementSchema ||
-        !identity ||
-        !inventory ||
-        measurementIdentity.lexical !== lexicalIdentity(identity))) ||
+        !expectedMeasurement ||
+        measurementIdentity.schema !== expectedMeasurement.schema ||
+        measurementIdentity.lexical !== expectedMeasurement.lexical)) ||
     (verification !== undefined &&
       (!verification ||
         !hash(verification.obligations) ||
@@ -269,8 +305,12 @@ function completeSupportingEvidence(snapshot: Snapshot) {
   return runners.size === 0
 }
 
-export function readCheckpoints(input: string, revision?: string): Checkpoint[] {
-  const report = JSON.parse(input)
+export function readCheckpoints(input: string | Buffer, revision?: string): Checkpoint[] {
+  const text =
+    typeof input === 'string'
+      ? input
+      : new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(input)
+  const report = JSON.parse(text)
   if (report?.schema === schema || report?.schema === 'bonsai-history-v1') {
     if (revision !== undefined) throw new Error('Use --revision with a saved check report')
     if (
@@ -283,6 +323,8 @@ export function readCheckpoints(input: string, revision?: string): Checkpoint[] 
   }
   if (revision !== undefined && !gitRevision(revision))
     throw new Error('--revision needs the full commit ID associated with the saved report')
+  if (revision !== undefined && report?.revision !== undefined && revision !== report.revision)
+    throw new Error('--revision disagrees with the saved report revision')
   if (!validSnapshot(report?.snapshot) || !actualDecision(report.decision))
     throw new Error('Expected a saved check report or a retained-cost checkpoint')
   const snapshot: Snapshot = report.snapshot
@@ -316,17 +358,19 @@ export function readCheckpoints(input: string, revision?: string): Checkpoint[] 
         !completeSupportingEvidence(snapshot)))
   )
     throw new Error('Saved check measurements disagree')
+  const observedRevision = report.revision === undefined ? revision : report.revision
   const checkpoint: Checkpoint = {
     fingerprint: snapshot.fingerprint,
-    ...(revision !== undefined && { revision }),
+    ...(observedRevision !== undefined && { revision: observedRevision }),
     ...(report.sourceTree !== undefined && { sourceTree: report.sourceTree }),
     ...(report.policyReference !== undefined && { policyReference: report.policyReference }),
+    ...(report.observedAt !== undefined && { observedAt: report.observedAt }),
     reportDigest: digest(input),
     ...(inventory && { inventory }),
     ...(identity && { identity }),
     ...(inventory &&
       identity && {
-        measurementIdentity: { schema: measurementSchema, lexical: lexicalIdentity(identity) },
+        measurementIdentity: measuredLexical(inventory, identity),
       }),
     ...(decision.retainedMeasurement !== undefined && {
       measurement: decision.retainedMeasurement,
@@ -365,23 +409,27 @@ function knownLexical({ measurementIdentity, inventory, identity }: Checkpoint) 
   return (
     measurementIdentity ??
     (inventory?.schema === 'retained-inventory-v1' && identity
-      ? { schema: 'legacy', lexical: lexicalIdentity(identity) }
+      ? { schema: 'legacy', lexical: legacyLexicalIdentity(identity) }
       : undefined)
   )
 }
 
 function compareCheckpoints(previous: Checkpoint, current: Checkpoint) {
-  const sameTree =
-    current.sourceTree && previous.sourceTree
-      ? current.sourceTree === previous.sourceTree
-      : current.revision !== undefined && current.revision === previous.revision
-        ? true
-        : undefined
+  const tree = continuity(previous.sourceTree, current.sourceTree)
+  const sameTree = tree === 'unknown' ? undefined : tree === 'same'
+  const classification = (inventory?: RetainedInventory) =>
+    inventory?.schema === 'retained-inventory-v2'
+      ? (inventory.classification ?? inventory.schema)
+      : inventory?.schema
   const continuityByDimension = {
     analysis: previous.analysisComplete && current.analysisComplete ? 'same' : 'unknown',
+    tree,
     scope: continuity(previous.inventory?.scope, current.inventory?.scope),
     metric: continuity(knownLexical(previous), knownLexical(current)),
-    classification: continuity(previous.inventory?.schema, current.inventory?.schema),
+    classification: continuity(
+      classification(previous.inventory),
+      classification(current.inventory),
+    ),
     classificationSource: continuity(
       previous.inventory && (previous.inventorySource ?? 'recorded'),
       current.inventory && (current.inventorySource ?? 'recorded'),
@@ -479,7 +527,11 @@ export function retainedHistory(checkpoints: Checkpoint[], proposed?: Config | B
           surface: actual.surface,
           scope: inventory.scope,
           classification: inventory.schema,
+          ...(inventory.schema === 'retained-inventory-v2' &&
+            inventory.classification && { classificationVersion: inventory.classification }),
           ...(inventorySource && { inventorySource }),
+          model: cost?.model ?? 'raw-v1',
+          ...(cost && { derivedTokens: cost.derivedTokens }),
           units,
           retained,
           allowance,

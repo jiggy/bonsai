@@ -91,8 +91,9 @@ the decision record. Established obligations still justify retention while
 people rely on them. [Release and review a product experiment](agent-workflow.md#release-and-review-a-product-experiment)
 
 Product review groups open decisions by commitment, including retirement while
-users are still owed behavior. It shows the recorded sources and limitations
-alongside the actual check verdict. [See which commitments need review](../features/product-review.feature)
+users are still owed behavior. It keeps records from established trials as
+experiment history and shows sources and limitations alongside the actual check
+verdict. [See which commitments need review](../features/product-review.feature)
 
 An experiment can improve the intended outcome and breach its operating
 limit. Product review prompts the maintainer to review the guardrail while

@@ -15,12 +15,13 @@ measurement. Keep raw tokens, role and reason, weight, exact thousandths, and
 the canonical digest for each verified direct copy. Sum charges before rounding
 once for the single active allowance. `retained-inventory-v2` preserves frozen
 v1 aggregates and records per-file eligibility for replay. `weighted-v2`
-requires reviewed exact Markdown paths for mandatory instructions or passive
-content. Require passive bytes and protect known executable, verification, and
-code-owned files. Use the collector's explicit executability fact where it
-classifies all files by scope. Keep undeclared material at full weight. Fingerprint Markdown
-role facts with the bytes for `weighted-v2`. Archive projections use captured
-eligibility, and a v1 aggregate alone cannot establish it.
+requires disjoint exact Markdown paths for governing instructions and passive
+content. A custom governing document requires current classification and passive
+Markdown facts. Protect executable, code-owned, known verification and proof
+inputs before granting a role. Use explicit executability where the collector
+classifies by scope. Keep undeclared files at full weight. Bind the classification
+version and Markdown format facts to the bytes for `weighted-v2`. Archive
+projections use captured eligibility and keep aggregate-only v1 replay intact.
 `history.ts` preserves v1 checkpoints and extracts v2 checkpoints with
 versioned retained measurement, verification and authorization identities.
 Keep observed verdicts, including archive-derived classifications, separate
@@ -29,18 +30,38 @@ configuration. Budget-only replay prices each record's own surface, scope,
 inventory and role evidence. Keep metric, scope, classification, policy and
 verification changes visible. Only carry immutable Git provenance when known.
 The history CLI keeps `--policy` for full-config replay and accepts a separate
-`--budget` file for budget-only replay. A check can identify the pinned
-`bonsai.json` blob it read through `--base` or `--intent-base` with Git replacement disabled. A live candidate checkout
-has no immutable tree identity in this report.
-Change the history measurement identity when lexical accounting changes.
-Compact history cannot supply admission evidence.
+`--budget` file for budget-only replay. Evaluated check JSON records UTC observation
+time and can identify the pinned `bonsai.json` it read with Git replacement
+disabled. Exact main CI supplies the checked-out revision, source tree and
+effective policy locator. Hash the exact saved report bytes. Leave missing
+historical provenance unknown and reject a conflicting explicit revision.
+Version lexical rules and role classification independently and retain readers
+for earlier identities. Compact history carries advisory authority.
 
 The configured TypeScript registry may be outside the maintained paths. Keep it
 in analysis and every fingerprint. Only a declarative registry earns zero file
 cost, and its local dependencies still require inventory membership. Reuse
 `binding-registry.ts` for current and historical declaration checks.
 
-`identity.ts` captures relocation-safe installed checker/toolchain content, Bun version, and preload-option digests without loading the compiler. Every capture reads fresh bytes: scan directory entry types, read small files directly, and stream large files. Preserve ordering, framing, regular-file/symlink guards, and exact digests; do not cache content identities. Verification rechecks checker/runtime content while carrying a completed analysis compiler receipt; direct verification without one captures the full context. Source-analysis and final project integrity still recapture the compiler. `snapshot-schema.ts` validates versioned serialized facts. These identities are not execution authenticity or complete dependency attestation.
+`identity.ts` captures relocation-safe checker/toolchain content, Bun version,
+and preload-option digests without loading the compiler. Read fresh bytes on
+every capture. Use directory entry types, direct reads for small files, and
+streaming for large files. Preserve ordering, framing, regular-file/symlink
+guards, and exact digests. Capture before native analysis, recapture after it,
+and block drift before verification. When `runEvidence` receives completed
+analysis, the parent and verifier recheck checker/runtime content with
+`applicationIdentity` and carry the validated compiler receipt. Direct calls
+capture the full identity.
+Final integrity always recaptures the full context including SDK/binary bytes.
+Content identity attests the recorded context. See the
+[authentication limits](../docs/verification.md#versioned-facts).
+
+`snapshot-schema.ts` validates versioned shapes, including response previews,
+before worker results or policy evaluation. Require matching fingerprint and
+identity for product (`bonsai-evidence-v2`) and supporting evidence. Structural
+`bonsai-snapshot-v1` may omit identity. Acceptance always needs it. Fingerprint
+v2 binds regular root Bun/npm/Yarn/pnpm lockfile presence and bytes even when
+excluded.
 
 `control-depth.ts` owns the versioned source-level control-flow metric and its pure validators. Reuse the collector's lexical AST and pass its TypeScript API explicitly; policy and ordinary JSON CLI parents must not load a compiler. Keep module lexical regions separate from function-like bodies, including independent closures. Facts do not establish runtime execution or necessity. Only explicit `policy.structural` enables the depth guard; existing configurations and token accounting remain unchanged. Missing or partial required measurements are incomplete; an established excess is a rejection. The producer and validator share the bounded TypeScript capability check: require a nonempty TypeScript scope and report partial diagnostics for recognized unsupported language files or adapter-declared executable files. Never satisfy a required metric with an empty Python/Rust fact set; ordinary data files stay charged without blocking the metric.
 
@@ -70,13 +91,24 @@ Keep project orchestration independent of eager compiler and Gherkin imports. St
 
 `jig-routes.ts` recognizes the literal local Jig binding subset by imported symbol identity and explicit project cwd. Connect only selected package startup and reviewed configuration declarations; unrelated packages remain unrooted. `jig-evidence.ts` computes the official FLOW-Package/0 digest over complete maintained package bytes and reads installed Jig approval before application import and after all verification. Require matching selected package/settings/digest and stable approval/revision under the existing deadline. Never run review, use editable lock metadata as approval evidence, or run Jig during explain. Runtime eligibility determines required route receipts; type-only ancestry and test support cannot activate routes. These receipts establish freshness and selection, not hostile-executable authenticity or runtime coverage.
 
-Native directive detection reads current source text and runs the full preprocessor whenever that text contains a case-insensitive `no-default-lib` attribute; the unsupported-directive blocker remains unchanged.\n\nNative span indexing may skip subtrees containing no requested UTF-16 start position. Keep inclusive boundaries, disable pruning for unknown ranges, and retry the full walk if any required span is missing. Preserve the exact native query set, mapping diagnostics, and fresh per-analysis source comparison.
+Run the full preprocessor when current source contains a case-insensitive
+`no-default-lib` attribute. Preserve the unsupported-directive blocker.
+Native span indexing may skip subtrees without requested UTF-16 start positions.
+Use inclusive ranges, disable pruning for unknown ranges, and retry the full
+walk for any missing required span. Preserve native queries, mapping diagnostics,
+and fresh per-analysis source comparison.
 
 ## Local Contracts
 
-Preserve the published check/explain JSON keys and 0 pass, 1 reject, 2 incomplete gate codes. Help and version never load projects or run handlers. Keep diagnostics on stderr and machine data on stdout. Candidate code must not run during explain or config inspection. Formatting remains CI automation, not an agent invocation requirement.
+Preserve published check/explain JSON keys and gate codes (0 pass, 1 reject,
+2 incomplete). Help/version skip project loading and candidate execution.
+Keep diagnostics on stderr and machine data on stdout. Explain and config
+inspection never execute candidates. Formatting stays in CI.
 
-Evaluated checks save `.bonsai/report.html` by default. `--report PATH` selects another destination; check-only `--no-report` skips generation and all destination work. Reject combining these flags before project work. Preserve effective inventory protection, unchanged console formats, and quiet suppression of report hints.
+Evaluated checks save `.bonsai/report.html` by default. `--report PATH` selects
+another destination. Check-only `--no-report` skips generation and destination
+work. Reject their combination before project work and input overlap before
+cleanup. Preserve console formats and suppress hints in quiet mode.
 
 Compare canonical filesystem paths when validating a Git root for `--base`. A symlink or macOS temporary-directory alias can identify the same checkout. Preserve the caller's root spelling in reports and recovery commands, retain invocation-relative policy resolution, and reject actual subdirectories of the checkout.
 
@@ -92,13 +124,12 @@ Test subject discovery may follow test-helper references to already rooted produ
 
 `retention.ts` tracks four independent runtime/production traversal flags when finding reachable components. Reuse ordered reachability for the same handler or registry within one snapshot, and for the current supporting test while attaching its observations. Record each observation's membership separately and in attachment order. Supporting-subject discovery attaches each observation once per test and may stop after all observations are attached. Preserve every individual observation, traversal state, ancestry order, and test/production boundary. Graph facts never carry across analyses.
 
-Explanation JSON includes shortest static `contractPaths` for each associated
-obligation and `verificationSubjects` separating test-to-subject references from
-inherited support. Human explanations show these contract, registry, reference,
-and support paths with neutral static labels; each path/subject/verbose-relationship
-list obeys `--limit` (0 means all). Registry attachment never implies an edge to
-every action. Structural paths never claim handler or supporting-test execution.
-Plain columns and complete JSON remain unchanged.
+Explanation JSON includes shortest static `contractPaths` per obligation and
+`verificationSubjects` separating references to subjects from inherited support.
+Use neutral static labels for human contract, registry, reference and support
+paths. Bound each path, subject and verbose relationship list through `--limit`
+while preserving machine records. Static paths cannot establish execution or
+ancestry for unrelated registry actions.
 
 `intent.ts` validates the optional effective product intent and traces a component's existing observation ancestry to Gherkin `@intent:<id>` commitments, user jobs, and the product purpose. Keep inherited tags on concrete scenarios without changing check identities or dropping obligations. Review mode displays unknown and unlinked intent without blocking read-only explanation. Human intent paths obey `--limit`, and machine output preserves their associated checks. Verbose human explanations show the recorded hypothesis, evidence status, source, and available limitations through graduation. These details come from the commitment record and leave static ancestry and independent verification intact.
 
@@ -106,13 +137,15 @@ Enforce mode roots and counts only concrete scenarios in the effective approved 
 
 `impact` projects withdrawal from the current static graph without running handlers. Match the effective roots and selected approval profile in enforce mode. Preserve observations another live commitment still supports, and report withdrawn observations and production components whose affected observations are all withdrawn alongside shared components. List live commitments that directly declare the target in `bet.dependsOn` separately from ancestry, using the effective policy. Show the recorded migration plan with the obligation in human output. Keep current retained cost and calculate only the projected global allowance. Unresolved analysis, action bindings, or scope do not produce a withdrawal projection.
 
-An optional `bet.flag` supplies one authored flag reference for `impact`. Match exact references across other live commitments in the effective intent. Keep these declarations outside the gate and independent of verified usage or code ancestry.
+For optional `bet.flag`, list other live commitments with the same exact
+reference. These are effective intent declarations independent of gate,
+ancestry, and verified usage.
 
 Every explicit obligation needs an authorized scenario with its tag while the obligation is active. Show supported experiments awaiting a decision and unresolved dependency conditions alongside scheduled reviews. `policy.ts` calculates the enduring allowance from the union of pairs rooted in established commitments, retiring commitments, or obligations. Temporary allowance is the difference from the same capped policy applied to the full authorized surface. Shared pairs contribute once, so this explanation of the ceiling creates no second budget.
 
 `product-review.ts` projects advisory review facts from effective intent and the available lifecycle assessment. Reuse it for check JSON, the human check report, and the Action summary. Preserve recorded sources, limits, and guardrails for ungrouped commitments. Show direct upstream lifecycle states and findings as recorded and leave readiness to the decision owner. Keep the legacy snapshot assessment intact and the projection outside snapshot validation and gate evaluation. Check JSON also carries the evaluator's per-file `Decision.retainedMeasurement` when available. Keep machine facts complete and preserve check and objective plain columns.
 
-The human Product review section selects commitments under `--limit` before grouping them by optional objective and shows the assessment UTC date when available. Keep unknown objective references advisory. Breached and inconclusive guardrails give a review prompt while keeping product findings visible in the same entry. Expose metric references as authored text and leave measurement to its source. Use the same effective policy context in withdrawal previews.
+Human Product review selects open decisions ahead of pending details and established experiment history under `--limit`, then groups the selected entries by objective. Show the UTC assessment date when available. Keep unknown objective references advisory and use lifecycle findings for unresolved dependencies. Experimental guardrails can prompt review alongside product evidence. Established findings retain their sources, limitations, and guardrails as history. Expose metric references as authored text and preserve effective policy in withdrawal previews.
 
 `explain objective <id>` reads terminal experiment history and current experimental or retiring commitments from effective intent before source collection. Human and JSON output include recorded product and operational findings. Preserve terminal history and existing plain records, bound only the human entries with `--limit`, and report an unknown objective with exit 4. Product review links to the lookup with the same policy context.
 
@@ -143,32 +176,73 @@ Prefetch symbols for the graph's consumed nodes: identifiers, literal dynamic-im
 Native semantic batches must return exactly one result per requested location;
 truncated or surplus batches fail before source facts can be admitted.
 
-Use the same frontend, streams, styles, deadlines, and recovery options. Resolve the installed native dependency from the checker, not candidate packages; only `BONSAI_NATIVE_BINARY` selects an explicit API server. Use installed static-musl binaries when the Linux GNU loader is absent. Distinguish checkout repairs from installed-package repairs; never direct installed users into a cache directory with a missing lockfile. Unsupported platforms and missing packages do not trigger compilation or downloads. Clear upstream `TSRS_BINARY` in the worker environment. Help/version never start a server or install dependencies. Bound worker output; cancel and reap the compiler before worker exit, with forced group cleanup after the grace period. Missing or malformed workers are runtime failures. Source analysis interrupted by feedback remains incomplete with measured inventory and no fabricated evidence.
-
-`native-install.ts` owns native recovery instructions. A checkout repair uses the lockfile and the development-only `tsconfig.json` in the checker root. Published archives ship the lockfile and use the installed-package repair. Unpublished targets link to matching compiler source and select a local binary through `BONSAI_NATIVE_BINARY`. Never recommend the ignored `TSRS_BINARY` or reinstalling to obtain an unpublished target. An unavailable explicit override asks for a valid local path.
+Keep the shared frontend, streams, styles, deadlines, and recovery options.
+Resolve native dependencies from the checker. Select static-musl when the Linux
+GNU loader is absent. Only `BONSAI_NATIVE_BINARY` selects an explicit API server.
+Clear `TSRS_BINARY` in workers. `native-install.ts` uses the shipped lockfile
+for installed repairs, and the checkout lockfile and development-only
+`tsconfig.json` for checkout repairs. Unpublished targets get matching compiler
+source and local override guidance. An unavailable override asks for a valid
+local path. Checks and metadata commands never compile missing backends,
+download packages, or auto-install prerequisites. Help/version never start a
+server. Bound worker output and reap the compiler before worker exit, forcing
+group cleanup after the grace period. Missing or malformed workers are runtime
+failures. Interrupted source analysis stays incomplete with measured inventory
+and no evidence.
 
 Verification workers use the native path without engine-selection IPC or a private self-host engine override. Application handler arguments and evidence obligations stay unchanged. Authored Rust remains measured and unsupported unless selected by the experimental standalone .rs binding adapter. `standalone-rust.ts` owns pinned read-only inline-project semantic facts; `rust-process.ts` owns exact Rust toolchain identity, compile-once private harness artifacts, and completed framed native action plans. This boundary rejects Cargo, generated/conditional/trait/macro/FFI and mixed-language semantics rather than claiming workspace support. Reject semantic references into std::fs and std::thread, including aliases, before execution: candidate code must not gain capabilities to race or replace its completed-result file. The file is not independently authenticated by Rust; the bounded capability restriction is required until an isolated execution adapter exists. Standalone Rust collection never imports the TypeScript graph collector in the CLI parent. Disable eager analyzer cache priming for short-lived standalone checks; perform fresh semantic queries on demand and bind the shared setting in the toolchain receipt. Batch independent semantic definition queries with at most 64 in flight and consume their facts in source order; preserve the total request bound and cancellation. Interrupted post-collection/final Rust identity captures also preserve the report and block verification. Interrupted toolchain/analyzer collection conservatively adds a whole-file byte payload charge to plain Rust tokens so unavailable syntax cannot hide literal cost; completed collection replaces this bound with exact lexical-v1 costs. It returns the complete initial measured inventory with no partial graph, identity, or evidence. `explain` never compiles or imports candidates; checks reuse the existing parent-owned assertions. The parent passes the compiled-program receipt and ordered requests through bootstrap. Rust exhausts input before handlers run; stdout/stderr are sinks. It opens an exclusive unsigned result file only after the entire plan returns; Bun reads it only after successful native exit. The authenticated outer result path and key remain in Bun. Native result directories live under the verifier-owned compiled-artifact directory for cancellation cleanup. Rust JSON decoding marks nonfinite or unsafe integer-valued numbers as non-transferable, so selection rejects rounded values (including nested aggregates) while unrelated fields remain independent. All authored harness template bytes remain checker cost. Rust lexical-v1 measures actual analyzer tokens and literal payload bytes for both files and components; comments stay charged and formatting whitespace is free. The immediate post-analysis Rust toolchain capture is passed within the same snapshot invocation into compilation, avoiding a duplicate capture with no intervening candidate execution. Direct verifier calls capture their own context, and final integrity always recaptures fresh bytes; never cache this context across checks. Fresh toolchain captures read small files directly, stream large files through shared scratch space, and use directory entry types for traversal; preserve framing and fresh regular-file checks without caching content or source/evidence facts. Tools resolve outside the candidate root, candidate PATH entries are removed, and the receipt includes versioned compiler shared libraries. All candidate Rust files retain full cost. Retiring the unused prototype deletes its authored sources rather than excluding them.
 
-Native verification owns a lean local broker and passes its private `BONSAI_NATIVE_SESSION` descriptor to descendants. Start the shared lexical worker only on the first matching nested native request. Borrow matching inherited scopes; only the creator closes them. Bind private protocol-2 descriptors and lazy startup to checker realpath, cached checker/SDK/lexical content, captured absolute binary override, and compiler environment fingerprint. Runtime options and custom environment changes require a fresh path; only private CLI context and the explicit cosmetic exclusions may differ. Different contexts and an explicitly busy worker use the ordinary fresh Rust path; a matching failed session must report failure. Charge all transport, waiting, and cleanup to the existing deadlines.
+Native verification gives descendants a private `BONSAI_NATIVE_SESSION`
+broker descriptor. Protocol 2 binds checker realpath, loaded checker/SDK/lexical
+content, captured absolute binary override, and compiler environment. Only
+private CLI context and explicit cosmetic exclusions can vary. Borrow matching
+scopes by validating and forwarding the descriptor. Defer byte comparison
+until an actual request, before contacting the owner. Only the creator closes
+the scope. Start the lexical worker on the first matching request, validating
+the loaded-code context. Changed context/content and a busy worker use the
+fresh Rust path. A matching failed session reports failure.
 
-The isolated verifier validates its frozen expected binding receipt once per run; each application loader still inventories and fingerprints its candidate before import, and final project integrity remains fresh. Only lexical module initialization is shared. Each request re-reads source and declarations, builds a fresh SDK/native compiler process and program, collects all diagnostics, and closes it before returning facts. Never share application module caches, action results, evidence, or semantic snapshots. `check --serial` preserves scenario order and shared application modules within its fresh run; default verification isolates application modules per scenario. Session worker envelopes carry request identities; collectors validate complete facts before acknowledging reuse. Bound request/output frames and per-request diagnostics. Invalid frames, unaccepted results, disconnects, and worker death retire the process before reuse. Close sockets and reap workers when verification ends; stdin EOF and an independent parent-liveness watch abort active SDK work after owner death, including when EOF delivery is delayed. The watch is scoped to the session worker and cleared on shutdown. Normal cleanup removes the private socket directory; a hard kill before lazy worker startup may leave an inert directory, with no live listener.
-
-Snapshots use `bonsai-snapshot-v1`; product evidence uses `bonsai-evidence-v2` with matching required execution identity. Versioned supporting envelopes also match the candidate fingerprint and identity. Validate serialized shapes before reading worker results or evaluating policy, including optional response previews; unknown schemas and malformed facts cannot pass. Structural snapshots may omit execution identity, but policy cannot pass without it. Before opening the application boundary, the verifier checks checker/runtime content and carries the validated analysis compiler receipt; final integrity recaptures the complete context. Candidate fingerprint v2 includes root Bun/npm/Yarn/pnpm lockfile presence and content even outside retained inventory. Lockfiles must be regular files. These checks are not execution authenticity or complete dependency attestation.
+Share only lexical module initialization. Every request freshly reads source
+and declarations, creates an SDK/native process and program, collects complete
+diagnostics, and closes it before returning. Validate request identities and
+complete facts before acknowledging reuse. Bound frames and per-request
+diagnostics. Retire the process after invalid frames, unaccepted results,
+disconnect, or death. Close sockets and reap workers at verification end.
+On owner death, stdin EOF and a session-scoped parent-liveness watch abort
+active compiler work even if EOF is delayed. Clear the watch at shutdown.
+Normal cleanup removes the socket directory. A hard kill before lazy startup
+can leave an inert directory. Transport, waiting and cleanup share existing
+deadlines. Application loaders still inventory and fingerprint before import
+even after the isolated verifier validates the frozen binding receipt once.
 
 `evidence.ts` defaults to `isolated-scenarios-v1`, with one worker per runtime-reported available CPU, bounded by scenario count. Each scenario gets fresh application modules in its own process with sequential steps; external resources remain the project's responsibility. Round-robin feature files, preferring groups with no active scenario before overlapping busy groups. Fall back to busy groups to fill every available lane, including single-feature projects. Queue descending action count within each file, preserving authored ties there and all reported observations. This private schedule does not grant cross-scenario execution-order semantics. `check --serial` selects `in-process-v1` with one fresh process and shared modules across ordered scenarios. Execution mode is CLI invocation state; reject obsolete `config.verification` settings. Each scheduling lane owns a non-inherited native broker, reusing only lexical initialization across scenarios. Bound active scenarios, retain original observation order, validate every shard's exact checks, profile, fingerprint, and binding receipt, and execute all obligations even after assertion failures. Infrastructure failures cancel peers and stop queued work. One shared deadline includes startup, queueing, and broker cleanup; Unix process groups terminate ordinary descendants, with bounded graceful cancellation before forced cleanup. Snapshots record the selected runtime plan, and policy accepts only its matching evidence profile.
-
-Capture identity before native analysis and reject changes before verification. When `runEvidence` receives a completed analysis context, recheck checker/runtime bytes with `applicationIdentity` and carry its validated compiler receipt; direct calls without that context still capture the complete execution identity. Preserve fresh native analysis and the final full SDK/binary integrity checks. The evidence parent rechecks supplied contexts; the verifier checks checker/runtime content before opening the application boundary and carries the validated analysis compiler receipt, avoiding unused native/SDK hashing. Final integrity rechecks the complete context. Reject report destinations overlapping maintained files before any cleanup. Native scope protocol 2 freezes cached checker/SDK/lexical content; callers match current content, and lazy startup validates the loaded-code context. Never reuse cached modules after a context change or cache application evidence/source facts.
 
 Application code never runs in the runtime that owns assertions, required IDs, identity, binding receipts, or evidence serialization. Each application subprocess hosts a separate worker heap with no verifier IPC descriptor. Drain and close bootstrap input, replace it with a null descriptor, and keep the fresh authentication key in the main heap before starting the candidate thread. Terminate that thread before opening the exclusive result file; authenticate the bounded complete result after successful process exit. Pass only the selected compiler receipt into application execution; keep the authentication key and authenticated outer result path in Bun. Python uses its completed external process plan below instead of a JavaScript candidate thread. Preserve cleanup on cancellation, malformed results, and worker death. Transfer and start the private native message port before candidate import and ignore the public parent port. Do not put signing keys or evidence in the candidate heap. Capture native channel/cloning operations before import; never call mutable port methods afterward. Establish envelopes without prototypes before invoking candidate code. Accept only private-port responses matching the requested action, order, and every selector. Candidate-supplied evidence, malformed frames, replays, and interrupted calls cannot pass. Keep non-transferable selected values failed; unrelated accessors, proxies, and non-transferable fields must not execute merely to render a diagnostic preview. This JavaScript/process boundary does not sandbox OS privileges or filesystem access.
 
 `python.ts` owns the bounded installed-CPython transport, interpreter receipt, AST/tokenize source validation, and completed action-plan transport. `python-program.ts` embeds its standard-library program as charged checker source; this is not Python per-function self-analysis. Analysis never imports candidate code. Actions verify per-module analyzed digests and freeze all owned bytes before initialization; source-only loaders compile the same validated UTF-8 text used by analysis; reject alternate encoding cookies before any initializer. OS exports are limited to getpid, and all builtin open calls are unsupported: mutation or creation/truncation success can reveal excluded path state. Resolve reflection checks by builtin identity so allowlisted re.compile remains supported. Resolve relative from-list members without inventing a leading dot. Reject explicit deletion of Python names and module-level exception aliases that implicitly delete statically resolved bindings, because stale static bindings can otherwise fall back to forbidden builtins. Keep ordinary container-item deletion separate. Reject all dunder import aliases before resolving imports so module metadata cannot redirect Python package loading. Explicit scalar math/string data exports may be read; keep escaped callables/modules blocked and validate fully qualified calls by their allowlisted identity. Loaders compile frozen content and bypass existing bytecode caches. Missing or mismatched bytes block before any candidate code. Startup/analysis interruptions preserve measured inventory, interrupted timings, and no fabricated identity/evidence. Keep startup flags isolated/site-free and hash actual interpreter/configured and mapped libpython plus preloaded standard-module source/cache/extension bytes. Module initializers resolve against prior bindings, including defaults and annotations; defer ordinary function bodies to the stable final module scope. Check transitive initializer dependencies and preserve annotation-only declarations as non-binding metadata and reject compound name rebinding, cyclic module initialization, and wildcard imports. Resolve external-call restrictions by identity so maintained functions named read/system remain callable. Restrict candidate standard-library imports and attributes to explicit exports; block escaped builtin/stdlib values, subprocess launchers, and module metadata mutation. Later installed stdlib imports remain available through validated stdlib package paths; the receipt is analyzer context, not complete transitive application dependency attestation. Do not require Python on TypeScript paths or install backends during checks. Unsupported syntax/imports/mixed executable languages and missing required metrics remain incomplete. Python workers share the existing verifier's profiles, deadlines, selected-value protocol, parent assertions, fingerprint receipt, and process-group cleanup; never add a second evidence evaluator. Registry initialization must use the shared module-initialization edge and never root all handler values. Source.actions remains the actual production handler. Omit implicit startup hubs/edges for test files; explicit test references may inherit already supported production but cannot grant production ancestry. Classify conftest.py, test.py, and tests.py (including package-local and case variants) as test support before resolving imports. Production and binding imports of test modules remain unsupported. Eager module annotation expressions participate in initialization ancestry. Resolve from-list members as potential maintained submodules before kind/test checks. Generators and unresolved local attributes (including coroutine/frame traversal) are unsupported; only explicit scalar data fields are admitted. Recursively reject selected integers outside the JavaScript safe range before JSON transport, without rejecting unrelated fields. Pass selector plans to Python and serialize each selected value independently. Close bootstrap input before candidate import; stdout/stderr are non-authoritative sinks. Open the exclusive completed-result file only after every handler returns and consume it only after successful process exit. Keep signing keys and assertions in Bun. Capture codec/file operations before candidate import; directly supported attribute mutation and descriptor/device writes remain incomplete. This is not a hostile-Python sandbox. Optional Source.files executable/kind facts describe source independently of coverage. Python fingerprints additionally bind root uv/Poetry/Pipenv/pylock lockfile presence and bytes.
 
-## Work Guidance
+Supporting coverage may opt into `coverage.scope: "maintained-production"`.
+The collector supplies file `kind` and optional `executable` independently of
+report selection. Reuse one built-in TypeScript transpiler for the Bun target
+per collection. Match default import trimming without tree shaking or dead-code
+elimination. Inspect emitted lexical syntax, ignoring empty statements and
+local empty exports. After context, parse, and macro guards, definite runtime
+function/class/variable declarations and direct call statements can skip duplicate
+emission. Ambiguous forms still go through Bun.
+Preflight macro attributes and specifiers before transforming any candidate.
+Keep graphs and full-file charges unchanged.
 
-Borrowing a matching native scope only forwards its descriptor. Validate its
-shape and execution context then; defer the fresh content comparison to each
-actual request, before contacting its owner. Changed checker/SDK bytes must still
-force fresh analysis. Unused forwarded scopes need no duplicate SDK hashing.
+Classify only the default context. Unmeasured or inherited configs,
+import-preservation/legacy/decorator flags, Bunfig files, transform/preload
+overrides, unavailable transpilers, and parse/transform failures leave
+classification unknown. Preserve unknown separately from nonexecutable.
+Missing facts or required report entries leave scoped coverage incomplete.
+Legacy aggregate coverage needs no file-set facts. Normalize reported paths
+against canonical maintained files, reject aliases and foreign paths, and
+recompute floors from required production entries. See the
+[file-set assurance limits](../docs/verification.md#require-maintained-production-file-scope).
+
+## Work Guidance
 
 Failed isolated action plans allow up to 250 ms for graceful shutdown, then kill
 the process group. Continue cleanup immediately after confirmed process close;
@@ -198,7 +272,3 @@ Use the repository CLI skills for changes to the command contract and presentati
 ## Child DOX Index
 
 - [report/AGENTS.md](report/AGENTS.md): offline dashboard projection, browser interaction, embedded assets, and artifact delivery.
-
-Supporting coverage may opt into `coverage.scope: "maintained-production"`. File `kind` and optional `executable` metadata come from the collector, independently of report selection. Reuse one built-in Bun transpiler per collection with the TypeScript loader and Bun target, then inspect emitted lexical syntax; only empty statements and local empty export markers are erased. After context, lexical-parse, and macro guards, definite runtime function/class/variable declarations and direct call statements can skip duplicate emission; ambiguous forms keep the Bun path. Explicitly match default TypeScript import trimming, with tree shaking and dead-code elimination disabled. Keep original source graphs and full-file charging unchanged. Preflight macro attributes and macro module specifiers before any transformation so analysis and explain never execute candidate macros.
-
-Classify only the supported default context. Unmeasured or inherited candidate configs, import-preservation/legacy/decorator settings, Bunfig files, transform/preload overrides, unavailable transpilers, and transform/parse failures leave executable classification absent. Missing classification or required file entries makes scoped coverage incomplete; legacy aggregate coverage does not require these facts. Do not replace unknown facts with false. Normalize reported paths against canonical maintained files, reject aliases/foreign paths, and recompute floors using only required production entries. This is file-set assurance, not complete source-map/denominator validation or execution authenticity.

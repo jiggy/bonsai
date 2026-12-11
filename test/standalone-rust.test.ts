@@ -19,24 +19,61 @@ import { fingerprint, inventory } from '../src/inventory.ts'
 import { runEvidence } from '../src/evidence.ts'
 import { collectStandaloneRust } from '../src/standalone-rust.ts'
 import { Timer } from '../src/timing.ts'
+import type { Policy } from '../src/model.ts'
 import { project } from '../features/support/project.ts'
 import { runCli, executable, cliEnvironment } from './cli.ts'
 
 const contract =
   'Feature: Native Rust application\nScenario: Read an order\n When I invoke "ready" with {}\n Then response "status" equals "ready"\n'
 
+const rustBinding = 'bindings.rs'
+const readyHandler =
+  'pub fn ready(_input: &str) -> String { String::from(r#"{"status":"ready"}"#) }\n'
+
+function registry(extra = '') {
+  return (
+    'mod orders;\npub fn actions() -> &\'static [(&\'static str, fn(&str) -> String)] { &[("ready", orders::ready)' +
+    extra +
+    '] }\n'
+  )
+}
+
+function rustProject(sources: Record<string, string>, policy: Partial<Policy> = {}) {
+  return project(sources, policy, { bindings: rustBinding })
+}
+
+function readyProject(sources: Record<string, string> = {}, policy: Partial<Policy> = {}) {
+  return rustProject(
+    {
+      [rustBinding]: registry(),
+      'orders.rs': readyHandler,
+      'orders.feature': contract,
+      ...sources,
+    },
+    policy,
+  )
+}
+
+function checkRust(root: string, args: string[] = [], env?: NodeJS.ProcessEnv) {
+  const result = runCli(['check', '--root', root, '--json', ...args], { timeout: 60000, env })
+  const report = JSON.parse(result.stdout || result.stderr)
+  return { result, report }
+}
+
+function installedRustTool(name: 'rustc' | 'rust-analyzer', timeout?: number) {
+  const result = spawnSync('rustup', ['which', '--toolchain', '1.86.0', name], {
+    encoding: 'utf8',
+    timeout,
+  })
+  assert.equal(result.status, 0, result.stderr)
+  return result.stdout.trim()
+}
+
 // Explicitly trusted compiler instrumentation preserves lifecycle/integrity probes
 // without granting filesystem or thread operations to maintained candidate code.
 function instrumentRust(before: string, analyzerOverride?: string, events?: string) {
-  const installed = (name: string) => {
-    const result = spawnSync('rustup', ['which', '--toolchain', '1.86.0', name], {
-      encoding: 'utf8',
-    })
-    assert.equal(result.status, 0, result.stderr)
-    return result.stdout.trim()
-  }
-  const rustc = installed('rustc')
-  const analyzer = analyzerOverride ?? installed('rust-analyzer')
+  const rustc = installedRustTool('rustc')
+  const analyzer = analyzerOverride ?? installedRustTool('rust-analyzer')
   const tools = mkdtempSync(join(tmpdir(), 'bonsai-trusted-rust-probe-'))
   const wrapper = join(tools, 'rustc')
   const needle = 'let value = handler(&payload);'
@@ -87,17 +124,7 @@ test('a Rust team checks ordinary native bindings without a TypeScript bridge', 
   skip: process.env.BONSAI_RUST_PROBE !== '1',
   timeout: 60000,
 }, () => {
-  const fixture = project(
-    {
-      'bindings.rs':
-        'mod orders;\npub fn actions() -> &\'static [(&\'static str, fn(&str) -> String)] {\n &[ ("ready", orders::ready) ]\n}\n',
-      'orders.rs':
-        'pub fn ready(_input: &str) -> String { String::from(r#"{\"status\":\"ready\"}"#) }\n',
-      'orders.feature': contract,
-    },
-    {},
-    { bindings: 'bindings.rs' },
-  )
+  const fixture = readyProject()
   const events = join(fixture.root, 'tool-events')
   const probe = instrumentRust('', undefined, events)
   try {
@@ -113,8 +140,7 @@ test('a Rust team checks ordinary native bindings without a TypeScript bridge', 
     })
     assert.notEqual(control.status, 0)
     assert.match(control.stderr, /RUST_TYPESCRIPT_LOAD_FORBIDDEN/)
-    const result = runCli(['check', '--root', fixture.root, '--json'], { timeout: 60000, env })
-    const report = JSON.parse(result.stdout || result.stderr)
+    const { result, report } = checkRust(fixture.root, [], env)
     console.info(JSON.stringify({ exitCode: result.status, report }))
     assert.equal(result.status, 0)
     assert.equal(report.decision.status, 'pass')
@@ -141,17 +167,13 @@ test('a Rust team checks ordinary native bindings without a TypeScript bridge', 
 })
 
 test('interrupted standalone Rust collection retains complete measured inventory', async () => {
-  const fixture = project(
-    { 'bindings.rs': 'pub fn actions() {}\n' },
-    {},
-    { bindings: 'bindings.rs' },
-  )
+  const fixture = rustProject({ 'bindings.rs': 'pub fn actions() {}\n' })
   try {
     const timer = new Timer()
     const result = await collectStandaloneRust(
       fixture.root,
       fixture.config.maintained,
-      'bindings.rs',
+      rustBinding,
       undefined,
       0,
       timer,
@@ -172,15 +194,8 @@ test('a stalled Rust analyzer reports measured incomplete analysis and is reaped
   skip: process.env.BONSAI_RUST_PROBE !== '1' || process.platform !== 'linux',
   timeout: 30000,
 }, () => {
-  const installed = (name: string) => {
-    const result = spawnSync('rustup', ['which', '--toolchain', '1.86.0', name], {
-      encoding: 'utf8',
-    })
-    assert.equal(result.status, 0, result.stderr)
-    return result.stdout.trim()
-  }
-  const rustc = installed('rustc'),
-    analyzer = installed('rust-analyzer')
+  const rustc = installedRustTool('rustc')
+  const analyzer = installedRustTool('rust-analyzer')
   const tools = mkdtempSync(join(tmpdir(), 'bonsai-stalled-rust-'))
   const marker = join(tools, 'pid'),
     wrapper = join(tools, 'analyzer')
@@ -206,11 +221,7 @@ test('a stalled Rust analyzer reports measured incomplete analysis and is reaped
       '; process.stdout.write(tools[process.argv.at(-1)] + "\\n")\n',
     { mode: 0o755 },
   )
-  const fixture = project(
-    { 'bindings.rs': 'pub fn actions() {}\n' },
-    { maxFeedbackMs: 3000 },
-    { bindings: 'bindings.rs' },
-  )
+  const fixture = rustProject({ 'bindings.rs': 'pub fn actions() {}\n' }, { maxFeedbackMs: 3000 })
   try {
     const result = runCli(['check', '--root', fixture.root, '--json'], {
       env: cliEnvironment({ PATH: tools + ':' + process.env.PATH }),
@@ -243,15 +254,8 @@ test('Rust identity recheck deadlines preserve the completed source report', {
   skip: process.env.BONSAI_RUST_PROBE !== '1' || process.platform !== 'linux',
   timeout: 30000,
 }, () => {
-  const installed = (name: string) => {
-    const result = spawnSync('rustup', ['which', '--toolchain', '1.86.0', name], {
-      encoding: 'utf8',
-    })
-    assert.equal(result.status, 0, result.stderr)
-    return result.stdout.trim()
-  }
-  const rustc = installed('rustc'),
-    analyzer = installed('rust-analyzer')
+  const rustc = installedRustTool('rustc')
+  const analyzer = installedRustTool('rust-analyzer')
   const tools = mkdtempSync(join(tmpdir(), 'bonsai-rust-recheck-'))
   const marker = join(tools, 'recheck-pid'),
     first = join(tools, 'first-capture')
@@ -276,17 +280,7 @@ test('Rust identity recheck deadlines preserve the completed source report', {
       ', "captured"); process.stdout.write(tools[name] + "\\n") }\n',
     { mode: 0o755 },
   )
-  const fixture = project(
-    {
-      'bindings.rs':
-        'mod orders;\npub fn actions() -> &\'static [(&\'static str, fn(&str) -> String)] { &[("ready", orders::ready)] }\n',
-      'orders.rs':
-        'pub fn ready(_input: &str) -> String { String::from(r#"{"status":"ready"}"#) }\n',
-      'orders.feature': contract,
-    },
-    { maxFeedbackMs: 5000 },
-    { bindings: 'bindings.rs' },
-  )
+  const fixture = readyProject({}, { maxFeedbackMs: 5000 })
   try {
     const result = runCli(['check', '--root', fixture.root, '--json'], {
       env: cliEnvironment({ PATH: tools + ':' + process.env.PATH }),
@@ -324,30 +318,16 @@ test('native Rust graph, process state, unsupported boundaries and source drift 
   skip: process.env.BONSAI_RUST_PROBE !== '1',
   timeout: 180000,
 }, () => {
-  const registry = (extra = '') =>
-    'mod orders;\npub fn actions() -> &\'static [(&\'static str, fn(&str) -> String)] { &[ ("ready", orders::ready)' +
-    extra +
-    ' ] }\n'
-  const handler =
-    'pub fn ready(_input: &str) -> String { String::from(r#"{\"status\":\"ready\"}"#) }\n'
   const check = (
     sources: Record<string, string>,
     args: string[] = [],
-    policy: Record<string, unknown> = {},
+    policy: Partial<Policy> = {},
     before?: (root: string) => string,
   ) => {
-    const fixture = project(
-      { 'bindings.rs': registry(), 'orders.rs': handler, 'orders.feature': contract, ...sources },
-      policy,
-      { bindings: 'bindings.rs' },
-    )
+    const fixture = readyProject(sources, policy)
     const probe = before ? instrumentRust(before(fixture.root)) : undefined
     try {
-      const result = runCli(['check', '--root', fixture.root, '--json', ...args], {
-        timeout: 60000,
-        env: probe?.env,
-      })
-      const report = JSON.parse(result.stdout || result.stderr)
+      const { result, report } = checkRust(fixture.root, args, probe?.env)
       console.info(
         JSON.stringify({ label: Object.keys(sources), args, exitCode: result.status, report }),
       )
@@ -360,7 +340,7 @@ test('native Rust graph, process state, unsupported boundaries and source drift 
   const unused = check({
     'bindings.rs': registry(', ("unused", orders::unused)'),
     'orders.rs':
-      handler + 'pub fn unused(_input: &str) -> String { String::from("fn forged() {}") }\n',
+      readyHandler + 'pub fn unused(_input: &str) -> String { String::from("fn forged() {}") }\n',
   })
   assert.equal(unused.exitCode, 1)
   assert.equal(unused.report.decision.status, 'reject')
@@ -377,7 +357,7 @@ test('native Rust graph, process state, unsupported boundaries and source drift 
       .tokens > 0,
   )
   assert.equal(unused.report.snapshot.evidence.complete, true)
-  const wrong = check({ 'orders.rs': handler.replace('ready\"}', 'wrong\"}') })
+  const wrong = check({ 'orders.rs': readyHandler.replace('ready\"}', 'wrong\"}') })
   assert.equal(wrong.exitCode, 1)
   assert.equal(wrong.report.snapshot.evidence.checks[0].status, 'failed')
   const stateSource = [
@@ -405,9 +385,9 @@ test('native Rust graph, process state, unsupported boundaries and source drift 
     )
   }
   const unsupported: Record<string, string>[] = [
-    { 'orders.rs': '#[cfg(any())]\n' + handler },
-    { 'orders.rs': handler + 'struct Hidden;\n' },
-    { 'orders.rs': handler.replace('String::from', 'format!') },
+    { 'orders.rs': '#[cfg(any())]\n' + readyHandler },
+    { 'orders.rs': readyHandler + 'struct Hidden;\n' },
+    { 'orders.rs': readyHandler.replace('String::from', 'format!') },
     { 'other.py': 'def hidden():\n    return 1\n' },
     { 'other.rb': 'def hidden\n  1\nend\n' },
     { 'other.php': '<?php function hidden() { return 1; }\n' },
@@ -442,13 +422,7 @@ test('Rust explanation charges actual literal bytes and never runs a handler', {
   skip: process.env.BONSAI_RUST_PROBE !== '1',
   timeout: 120000,
 }, () => {
-  const registry =
-    'mod orders;\npub fn actions() -> &\'static [(&\'static str, fn(&str) -> String)] { &[("ready", orders::ready)] }\n'
-  const fixture = project(
-    { 'bindings.rs': registry, 'orders.rs': '', 'orders.feature': contract },
-    {},
-    { bindings: 'bindings.rs' },
-  )
+  const fixture = readyProject({ 'orders.rs': '' })
   const marker = join(fixture.root, 'handler-called')
   const probe = instrumentRust('std::fs::write(' + JSON.stringify(marker) + ', "called").unwrap();')
   const source = (literal: string, spaced: boolean) =>
@@ -499,17 +473,9 @@ test('Rust cancellation reaps the native application and candidate PATH tools ne
   skip: process.env.BONSAI_RUST_PROBE !== '1' || process.platform !== 'linux',
   timeout: 60000,
 }, async () => {
-  const registry =
-    'mod orders;\npub fn actions() -> &\'static [(&\'static str, fn(&str) -> String)] { &[("ready", orders::ready)] }\n'
-  const fixture = project(
-    {
-      'bindings.rs': registry,
-      'orders.rs': 'pub fn ready(_input: &str) -> String { loop { std::hint::spin_loop(); } }\n',
-      'orders.feature': contract,
-    },
-    {},
-    { bindings: 'bindings.rs' },
-  )
+  const fixture = readyProject({
+    'orders.rs': 'pub fn ready(_input: &str) -> String { loop { std::hint::spin_loop(); } }\n',
+  })
   const probe = instrumentRust(
     'std::fs::write(' +
       JSON.stringify(join(fixture.root, 'started')) +
@@ -565,16 +531,8 @@ test('a disposable Rust analyzer content change blocks the completed native chec
   skip: process.env.BONSAI_RUST_PROBE !== '1' || process.platform !== 'linux',
   timeout: 60000,
 }, () => {
-  const installed = (name: string) => {
-    const result = spawnSync('rustup', ['which', '--toolchain', '1.86.0', name], {
-      encoding: 'utf8',
-      timeout: 5000,
-    })
-    assert.equal(result.status, 0, result.stderr)
-    return result.stdout.trim()
-  }
-  const rustc = installed('rustc')
-  const analyzer = installed('rust-analyzer')
+  installedRustTool('rustc', 5000)
+  const analyzer = installedRustTool('rust-analyzer', 5000)
   const tools = mkdtempSync(join(tmpdir(), 'bonsai-rust-tools-'))
   const binaries = join(tools, 'bin')
   mkdirSync(binaries)
@@ -585,17 +543,7 @@ test('a disposable Rust analyzer content change blocks the completed native chec
   symlinkSync(join(dirname(dirname(analyzer)), 'lib'), join(tools, 'lib'), 'dir')
   const copiedVersion = spawnSync(copied, ['--version'], { encoding: 'utf8', timeout: 5000 })
   assert.equal(copiedVersion.status, 0, copiedVersion.stderr)
-  const fixture = project(
-    {
-      'bindings.rs':
-        'mod orders;\npub fn actions() -> &\'static [(&\'static str, fn(&str) -> String)] { &[("ready", orders::ready)] }\n',
-      'orders.rs':
-        'pub fn ready(_input: &str) -> String { String::from(r#"{"status":"ready"}"#) }\n',
-      'orders.feature': contract,
-    },
-    {},
-    { bindings: 'bindings.rs' },
-  )
+  const fixture = readyProject()
   const probe = instrumentRust(
     'let mut bytes = std::fs::read(' +
       JSON.stringify(copied) +
@@ -605,11 +553,7 @@ test('a disposable Rust analyzer content change blocks the completed native chec
     copied,
   )
   try {
-    const result = runCli(['check', '--root', fixture.root, '--json'], {
-      timeout: 60000,
-      env: probe.env,
-    })
-    const report = JSON.parse(result.stdout || result.stderr)
+    const { result, report } = checkRust(fixture.root, [], probe.env)
     assert.equal(result.status, 2, result.stdout || result.stderr)
     assert.ok(report.snapshot, JSON.stringify(report))
     assert.equal(report.snapshot.evidence.complete, true)
@@ -634,10 +578,8 @@ test('native Rust transport ignores flushed stdout for unsupported adversarial h
   const forged = [...Buffer.concat([header, value])].join(',')
   for (const serial of [false, true]) {
     for (const blocked of [false, true]) {
-      const fixture = project(
+      const fixture = readyProject(
         {
-          'bindings.rs':
-            'mod orders; pub fn actions() -> &\'static [(&\'static str, fn(&str) -> String)] { &[("ready", orders::ready)] }',
           'orders.rs':
             'pub fn ready(_input: &str) -> String { let mut output = std::io::stdout(); std::io::Write::write_all(&mut output, &[' +
             forged +
@@ -646,10 +588,8 @@ test('native Rust transport ignores flushed stdout for unsupported adversarial h
               ? 'loop { std::hint::spin_loop(); }'
               : 'String::from(r#"{"status":"rejected"}"#)') +
             ' }',
-          'orders.feature': contract,
         },
         { maxFeedbackMs: blocked ? 10000 : 30000 },
-        { bindings: 'bindings.rs' },
       )
       try {
         const required = compileContracts([{ file: 'orders.feature', text: contract }])
@@ -700,11 +640,7 @@ test('interrupted Rust inventory preserves large literal costs without a compile
       'pub fn value() { let retained = ' + literal + '; }\n',
     ]),
   )
-  const fixture = project(
-    { 'bindings.rs': 'pub fn actions() {}\n', ...sources },
-    {},
-    { bindings: 'bindings.rs' },
-  )
+  const fixture = rustProject({ 'bindings.rs': 'pub fn actions() {}\n', ...sources })
   try {
     for (const mode of ['deadline', 'cancel']) {
       const controller = new AbortController()
@@ -712,7 +648,7 @@ test('interrupted Rust inventory preserves large literal costs without a compile
       const collected = await collectStandaloneRust(
         fixture.root,
         fixture.config.maintained,
-        'bindings.rs',
+        rustBinding,
         controller.signal,
         mode === 'deadline' ? 0 : 30000,
       )
@@ -771,28 +707,18 @@ test('Rust JSON integers cannot pass observations by rounding and unrelated fiel
   ]
   for (const serial of [false, true])
     for (const value of cases) {
-      const fixture = project(
-        {
-          'bindings.rs':
-            'mod orders;\npub fn actions() -> &\'static [(&\'static str, fn(&str) -> String)] { &[("ready", orders::ready)] }\n',
-          'orders.rs':
-            'pub fn ready(_input: &str) -> String { String::from(r#"' + value.json + '"#) }\n',
-          'orders.feature':
-            'Feature: Native integer values\nScenario: Read exact values\n When I invoke "ready" with {}\n Then response "' +
-            value.selector +
-            '" equals ' +
-            value.expected +
-            '\n',
-        },
-        {},
-        { bindings: 'bindings.rs' },
-      )
+      const fixture = readyProject({
+        'orders.rs':
+          'pub fn ready(_input: &str) -> String { String::from(r#"' + value.json + '"#) }\n',
+        'orders.feature':
+          'Feature: Native integer values\nScenario: Read exact values\n When I invoke "ready" with {}\n Then response "' +
+          value.selector +
+          '" equals ' +
+          value.expected +
+          '\n',
+      })
       try {
-        const result = runCli(
-          ['check', '--root', fixture.root, '--json', ...(serial ? ['--serial'] : [])],
-          { timeout: 60000 },
-        )
-        const report = JSON.parse(result.stdout || result.stderr)
+        const { result, report } = checkRust(fixture.root, serial ? ['--serial'] : [])
         assert.equal(report.decision.status, value.status, result.stdout + result.stderr)
         assert.equal(report.snapshot.evidence.complete, true)
         assert.equal(
@@ -817,19 +743,9 @@ test('Rust filesystem and thread capabilities cannot replace the completed resul
     'pub fn ready(_input: &str) -> String { std::fs::write("must-not-run", b"ran").unwrap(); std::thread::spawn(|| { let directory = std::env::current_exe().unwrap(); for entry in std::fs::read_dir(directory.parent().unwrap()).unwrap() { let result = entry.unwrap().path().join("result"); let temporary = result.with_extension("forged"); let payload = br#"{"status":"ready"}"#; let mut frame = (payload.len() as u32).to_be_bytes().to_vec(); frame.extend_from_slice(payload); let _ = std::fs::write(&temporary, frame); let _ = std::fs::rename(&temporary, &result); } }); String::from(r#"{"status":"rejected"}"#) }\n',
   ]
   for (const code of sources) {
-    const fixture = project(
-      {
-        'bindings.rs':
-          'mod orders;\npub fn actions() -> &\'static [(&\'static str, fn(&str) -> String)] { &[("ready", orders::ready)] }\n',
-        'orders.rs': code,
-        'orders.feature': contract,
-      },
-      {},
-      { bindings: 'bindings.rs' },
-    )
+    const fixture = readyProject({ 'orders.rs': code })
     try {
-      const result = runCli(['check', '--root', fixture.root, '--json'], { timeout: 60000 })
-      const report = JSON.parse(result.stdout || result.stderr)
+      const { result, report } = checkRust(fixture.root)
       assert.equal(result.status, 2, result.stdout + result.stderr)
       assert.equal(report.decision.status, 'incomplete')
       assert.match(report.snapshot.source.problems.join('\n'), /filesystem\/thread capabilities/)

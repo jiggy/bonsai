@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url'
 import { availableParallelism } from 'node:os'
 import { compileContracts } from '../src/contracts.ts'
 import { readConfig } from '../src/project.ts'
+import { ceiling, retainedOverage } from '../src/policy.ts'
 import { inventory } from '../src/source.ts'
 import type { CheckTiming, Config, Decision, Snapshot } from '../src/model.ts'
 
@@ -81,12 +82,12 @@ function fulfilled(
       complete: candidate.evidence?.complete ?? false,
     }),
   )
-  assert.equal(
-    report.status,
-    1,
-    JSON.stringify({ problems: candidate.source.problems, timing: candidate.timing }, null, 2),
+  const { decision } = report
+  assert.notEqual(
+    decision.status,
+    'incomplete',
+    JSON.stringify({ violations: decision.violations, timing: candidate.timing }, null, 2),
   )
-  assert.equal(report.decision.status, 'reject')
   assert.deepEqual(
     candidate.source.files.map((file) => file.file),
     files,
@@ -146,13 +147,27 @@ function fulfilled(
   )
   assert.equal(candidate.timing?.feedback?.limitMs, config.policy.maxFeedbackMs)
   assert.ok(evidence.elapsedMs <= config.policy.maxFeedbackMs)
-  assert.ok(
-    report.decision.requiredReduction > 0,
-    'Passing behavior must not erase the retained-size overage',
+  const model = config.policy.retainedCost?.model
+  assert.equal(decision.allowanceUnit, model ? 'cost-units' : undefined)
+  assert.equal(decision.retainedCost?.model, model)
+  const raw = candidate.source.files.reduce((sum, file) => sum + file.tokens, 0)
+  assert.equal(decision.retained, raw)
+  assert.equal(decision.retainedMeasurement?.model, model ?? 'raw-v1')
+  assert.equal(decision.retainedMeasurement?.rawTokens, raw)
+  const charged = model ? decision.retainedCost!.units : raw
+  assert.equal(decision.retainedMeasurement?.units, charged)
+  assert.equal(
+    decision.surface,
+    (candidate.intent?.mode === 'enforce' ? candidate.intent.pairs : required.pairs).length,
   )
+  assert.equal(decision.ceiling, ceiling(decision.surface, config.policy))
+  const reduction = Math.max(0, charged - decision.ceiling)
+  assert.equal(decision.requiredReduction, reduction)
+  assert.equal(decision.status, reduction ? 'reject' : 'pass')
+  assert.equal(report.status, reduction ? 1 : 0)
   assert.deepEqual(
-    report.decision.violations,
-    [`Retained size exceeds ceiling by ${report.decision.requiredReduction} tokens`],
+    decision.violations,
+    reduction ? [retainedOverage(reduction, Boolean(model))] : [],
     'Only the deferred size overage may reject the root',
   )
 }
@@ -168,15 +183,7 @@ test('the native root gate verifies its full committed inventory within the save
   )
   const report = check(repository)
   const reportPath = process.env.BONSAI_SELF_CHECK_REPORT
-  if (reportPath)
-    writeFileSync(
-      reportPath,
-      JSON.stringify(
-        { decision: report.decision, snapshot: report.snapshot, timing: report.timing },
-        null,
-        2,
-      ) + '\n',
-    )
+  if (reportPath) writeFileSync(reportPath, report.stdout)
   fulfilled(report, config, files, contracts(), 'checkout')
   assert.equal(report.snapshot.analysis?.backend, 'tsrs')
   assert.equal(report.snapshot.analysis?.status, 'complete')

@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -16,6 +17,8 @@ test('one reviewed accounting model prices the same inventory in checks and chec
       'order.feature':
         'Feature: Accept an order\n Scenario: Submit\n  When I invoke "order" with {}\n  Then response "accepted" equals true\n',
       'AGENTS.md': 'Preserve the accepted order.\n',
+      'governance.md': '# Order rules\nRequire an accepted response.\n',
+      'script.md': '#!/bin/sh\n# Order rules\n',
       'guide.md': '# Pickup directions\nRead the directions before leaving home.\n',
       'guide-copy.md': '# Pickup directions\nRead the directions before leaving home.\n',
       'order.spec.md': '# Verification notes\nCheck the order response.\n',
@@ -60,7 +63,18 @@ test('one reviewed accounting model prices the same inventory in checks and chec
   assert.equal(legacy.decision.retainedMeasurement.units, legacy.decision.retained)
   assert.match(legacy.policyReference.revision, /^[a-f0-9]{40}$/)
   assert.equal(legacy.policyReference.path, 'bonsai.json')
-  writeFileSync(file('observed.json'), baseline.stdout)
+  assert.equal(legacy.observedAt, new Date(legacy.observedAt).toISOString())
+  const { revision } = legacy.policyReference
+  const sourceTree = execFileSync('git', ['rev-parse', 'HEAD^{tree}'], {
+    cwd: project.root,
+    encoding: 'utf8',
+  }).trim()
+  const observed = JSON.stringify({ ...legacy, revision, sourceTree }) + '\n'
+  writeFileSync(file('observed.json'), observed)
+  assert.equal(
+    runCli(['history', file('observed.json'), '--revision', '0'.repeat(40), '--json']).status,
+    2,
+  )
   const compare = runCli([
     'history',
     file('observed.json'),
@@ -70,14 +84,18 @@ test('one reviewed accounting model prices the same inventory in checks and chec
   ])
   assert.equal(compare.status, 0, compare.stderr)
   const history = JSON.parse(compare.stdout)
+  assert.equal(history.schema, 'bonsai-history-v2')
   assert.equal(history.authority, 'advisory')
   assert.equal(history.comparison.mode, 'full-config')
   assert.equal(history.checkpoints[0].actual.status, 'reject')
   assert.equal(history.checkpoints[0].actual.retained, legacy.decision.retained)
   assert.deepEqual(history.checkpoints[0].policyReference, legacy.policyReference)
+  assert.equal(history.checkpoints[0].sourceTree, sourceTree)
+  assert.equal(history.checkpoints[0].observedAt, legacy.observedAt)
+  assert.equal(history.checkpoints[0].measurementIdentity.schema, 'bonsai-measurement-identity-v2')
   assert.equal(
     history.checkpoints[0].reportDigest,
-    createHash('sha256').update(baseline.stdout).digest('hex'),
+    createHash('sha256').update(observed).digest('hex'),
   )
   assert.equal(history.checkpoints[0].evidence.passed, 1)
   assert.equal(history.comparison.records[0].fits, true)
@@ -118,7 +136,7 @@ test('one reviewed accounting model prices the same inventory in checks and chec
   const protectedCost = {
     ...proposedBudget.retainedCost,
     model: 'weighted-v2',
-    roles: { instructions: ['AGENTS.md'], content: ['guide.md', 'guide-copy.md'] },
+    roles: { instructions: ['AGENTS.md', 'governance.md'], content: ['guide.md', 'guide-copy.md'] },
   }
   const budget = { ...proposedBudget, retainedCost: protectedCost }
   const budgetReplay = (checkpoint: string) => {
@@ -174,9 +192,22 @@ test('one reviewed accounting model prices the same inventory in checks and chec
   const measurement = protectedReport.decision.retainedMeasurement
   assert.equal(measurement.units, projection.retained)
   assert.equal(measurement.rawTokens, legacy.decision.retained)
+  const sameTree = runCli(['history', file('checkpoint.json'), '-', '--json'], {
+    input: JSON.stringify({ ...protectedReport, revision, sourceTree }),
+  })
+  assert.equal(sameTree.status, 0, sameTree.stderr || sameTree.stdout)
+  const compared = JSON.parse(sameTree.stdout)
+  assert.equal(compared.changes[0].changeKind, 'same-tree-accounting')
+  assert.equal(compared.changes[0].rawTokenChange, 0)
+  assert.deepEqual(
+    compared.checkpoints.map((record: { actual: { status: string } }) => record.actual.status),
+    ['reject', 'pass'],
+  )
   const charge = (path: string) =>
     measurement.files.find((row: { path: string }) => row.path === path)
   assert.equal(charge('AGENTS.md').reason, 'declared-instructions')
+  assert.equal(charge('governance.md').reason, 'declared-instructions')
+  assert.equal(charge('governance.md').chargedThousandths, charge('governance.md').rawTokens * 1500)
   assert.equal(charge('order.spec.md').reason, 'required-verification')
   assert.equal(charge('order.spec.md').chargedThousandths, charge('order.spec.md').rawTokens * 1000)
   assert.equal(charge('guide-copy.md').chargedThousandths, 0)
@@ -198,18 +229,33 @@ test('one reviewed accounting model prices the same inventory in checks and chec
   assert.doesNotMatch(html, /<(script|link)\b[^>]+(?:src|href)=["']https?:/i)
   const unsupportedRole = protectedPolicy({
     ...protectedCost,
-    roles: { ...protectedCost.roles, content: [...protectedCost.roles.content, 'order.spec.md'] },
+    roles: {
+      ...protectedCost.roles,
+      instructions: [...protectedCost.roles.instructions, 'script.md', 'order.spec.md'],
+    },
   })
   assert.equal(unsupportedRole.status, 2, unsupportedRole.stderr || unsupportedRole.stdout)
   const roleDecision = JSON.parse(unsupportedRole.stdout).decision
+  for (const path of ['script.md', 'order.spec.md']) {
+    assert.ok(roleDecision.violations.includes(`Can't verify mandatory instructions at ${path}`))
+    assert.deepEqual(
+      roleDecision.retainedMeasurement.files.find((row: { path: string }) => row.path === path),
+      charge(path),
+    )
+    assert.equal(charge(path).chargedThousandths, charge(path).rawTokens * 1000)
+  }
+  const unsupportedContent = protectedPolicy({
+    ...protectedCost,
+    roles: { ...protectedCost.roles, content: [...protectedCost.roles.content, 'order.spec.md'] },
+  })
+  assert.equal(unsupportedContent.status, 2, unsupportedContent.stderr || unsupportedContent.stdout)
+  const contentDecision = JSON.parse(unsupportedContent.stdout).decision
   assert.ok(
-    roleDecision.violations.includes("Can't verify passive retained content at order.spec.md"),
+    contentDecision.violations.includes("Can't verify passive retained content at order.spec.md"),
   )
   assert.deepEqual(
-    roleDecision.retainedMeasurement.files.find(
-      (row: { path: string }) => row.path === 'order.spec.md',
-    ),
-    charge('order.spec.md'),
+    contentDecision.retainedMeasurement.files,
+    roleDecision.retainedMeasurement.files,
   )
 
   writeFileSync(file('guide-copy.md'), 'Independent material\n')

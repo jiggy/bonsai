@@ -150,7 +150,7 @@ Default section order:
 
 The root owns the reusable `action.yml` manifest, package metadata, runtime dependencies, Changesets configuration and notes, environment setup, repository-wide contracts, and the legacy `native/README.md` migration note.
 
-The root `bonsai.json` uses review-mode intent for representative self-hosted promises. Keep those commitment IDs aligned with the product use cases and tagged feature contracts. The `learn-what-to-keep` job describes trial decisions through existing commitments and adds no executable scope.
+The root `bonsai.json` uses review-mode intent for representative self-hosted promises. Keep those commitment IDs aligned with the product use cases and tagged feature contracts. The `learn-what-to-keep` job links product review, intent navigation, and withdrawal impact through existing commitments without adding executable scope.
 
 `bun run test:runners` is an explicit network-dependent release check for pinned supporting-runner compatibility. Ordinary tests stay network-free; no runner install belongs in product checks.
 

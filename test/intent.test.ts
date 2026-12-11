@@ -479,20 +479,24 @@ test('objective grouping uses reviewed guardrails and preserves approved verific
     )
     const enforced = { ...intent, mode: 'enforce', approved }
     const trial = intent.commitments['alternate-pickup']!
+    const guardrail = {
+      status: 'breached' as const,
+      summary: 'The cost per completed pickup exceeded the pilot limit',
+      source: 'decisions/pickup-window-cost.md',
+    }
     const reviewed = {
       ...enforced,
       commitments: {
         ...intent.commitments,
         'alternate-pickup': {
           ...trial,
-          bet: {
-            ...trial.bet!,
-            guardrail: {
-              status: 'breached',
-              summary: 'The cost per completed pickup exceeded the pilot limit',
-              source: 'decisions/pickup-window-cost.md',
-            },
-          },
+          bet: { ...trial.bet!, guardrail },
+        },
+        'archived-pickup': {
+          ...trial,
+          state: 'established',
+          objective: undefined,
+          bet: { ...trial.bet!, guardrail: { ...guardrail, source: 'decisions/archive.md' } },
         },
       },
     }
@@ -505,7 +509,7 @@ test('objective grouping uses reviewed guardrails and preserves approved verific
     )
 
     const reviewedArgs = [...args, '--intent-base', 'HEAD']
-    const human = runCli([...reviewedArgs, '--output', 'human', '--limit', '3'], {
+    const human = runCli([...reviewedArgs, '--output', 'human', '--limit', '4'], {
       env: cliEnvironment({
         COLUMNS: '60',
         TERM: 'xterm-256color',
@@ -539,6 +543,18 @@ test('objective grouping uses reviewed guardrails and preserves approved verific
         .every(({ color }) => color === 33),
       alert,
     )
+    const archived = plain.indexOf('archived-pickup · Experiment history')
+    const archivedBreach = plain.indexOf('Operational guardrail breached', archived)
+    const archivedEnd = plain.indexOf('decisions/archive.md', archivedBreach)
+    assert.ok(archived > plain.indexOf('pickup-reminder ·') && archivedBreach > archived, plain)
+    assert.ok(archivedEnd > archivedBreach, plain)
+    assert.match(plain.slice(archivedBreach, archivedEnd), /\n/)
+    assert.ok(
+      characters(human.stdout)
+        .slice(archivedBreach, archivedEnd)
+        .filter(({ value }) => /[a-z]/i.test(value))
+        .every(({ dim, color }) => dim && color !== 33),
+    )
 
     const limited = runCli([...reviewedArgs, '--output', 'human', '--limit', '2'])
     assert.equal(limited.status, 0, limited.stderr)
@@ -548,7 +564,7 @@ test('objective grouping uses reviewed guardrails and preserves approved verific
       /Next → bonsai explain objective pickup-completion --root .* --intent-base HEAD/,
     )
     assert.doesNotMatch(limited.stdout, /pickup-reminder/)
-    assert.match(limited.stdout, /1 more review entry/)
+    assert.match(limited.stdout, /2 more review entries/)
 
     const ungrouped = runCli([...args, '--output', 'human'])
     assert.equal(ungrouped.status, 0, ungrouped.stderr)

@@ -1,4 +1,4 @@
-import { test } from 'node:test'
+import { test, type TestContext } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   existsSync,
@@ -11,40 +11,38 @@ import {
 } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import type { Decision, Evidence } from '../src/model.ts'
 import { readConfig } from '../src/project.ts'
-import { createProject } from './project.ts'
 import { cliEnvironment, runCli } from './cli.ts'
+import { previousReport, readinessProject, reportVerdicts } from './html-report-project.ts'
 
-function nodeProject(...args: Parameters<typeof createProject>) {
-  const fixture = createProject(...args)
+function project(
+  t: TestContext,
+  outcome: Decision['status'] = 'pass',
+  app = trackedHandler(),
+  missing: 'registration' | 'scenario' = 'registration',
+) {
+  const root = readinessProject(t, outcome, app, {
+    missing,
+    modulePackage: true,
+    prefix: 'bonsai-html-cli-',
+  })
   // The changed-cwd probes need the consuming project's real Node type dependencies.
   symlinkSync(
     fileURLToPath(new URL('../node_modules', import.meta.url)),
-    join(fixture.root, 'node_modules'),
+    join(root, 'node_modules'),
     'dir',
   )
-  return fixture
+  return root
 }
 
-function project(outcome: 'pass' | 'reject' | 'incomplete' = 'pass') {
-  return nodeProject(
-    {
-      'package.json': '{"type":"module"}\n',
-      'app.ts': `import { appendFileSync } from 'node:fs'
+function trackedHandler(imports: string[] = [], afterCall = '') {
+  return `import { ${['appendFileSync', ...imports].join(', ')} } from 'node:fs'
 export function ready() {
   appendFileSync(new URL('./handler-calls', import.meta.url), 'called\\n')
-  return { status: 'ok' }
+${afterCall}  return { status: 'ok' }
 }
-`,
-      'bindings.ts': `import { ready } from './app.ts'
-export const actions = { ${outcome === 'incomplete' ? 'uncontracted' : 'ready'}: ready }
-`,
-      'ready.feature':
-        'Feature: Readiness\nScenario: Read the current status\n When I invoke "ready" with {}\n Then response "status" equals "ok"\n',
-    },
-    outcome === 'reject' ? { bootstrap: 0, hardLimit: 0 } : {},
-    'bonsai-html-cli-',
-  )
+`
 }
 
 function invoke(root: string, args: string[], cwd?: string) {
@@ -52,6 +50,24 @@ function invoke(root: string, args: string[], cwd?: string) {
   assert.equal(result.error, undefined, String(result.error))
   assert.equal(result.signal, null, result.stderr)
   return result
+}
+
+function checkJson(result: ReturnType<typeof invoke>, exitCode: number) {
+  assert.equal(result.status, exitCode, result.stderr || result.stdout)
+  assert.equal(result.stderr, '')
+  return JSON.parse(result.stdout)
+}
+
+function preflightError(result: ReturnType<typeof invoke>) {
+  assert.equal(result.status, 2, result.stderr || result.stdout)
+  assert.equal(result.stdout, '')
+  return JSON.parse(result.stderr)
+}
+
+function assertHandlerCalls(root: string, count: number) {
+  const marker = join(root, 'handler-calls')
+  if (count === 0) assert.equal(existsSync(marker), false)
+  else assert.equal(readFileSync(marker, 'utf8'), 'called\n'.repeat(count))
 }
 
 function inspectHtml(path: string) {
@@ -62,300 +78,188 @@ function inspectHtml(path: string) {
   assert.doesNotThrow(() => JSON.parse(data[1]))
 }
 
-test('redirected human report hints keep the full destination without terminal styling', () => {
-  const fixture = project()
+const checkStatuses = (evidence?: Evidence) =>
+  evidence?.checks.map(({ id, status }) => ({ id, status }))
+
+test('redirected human report hints keep the full destination without terminal styling', (t) => {
+  const root = project(t)
   const path = 'reports-with-a-long-directory-name/check-report.html'
-  try {
-    const result = runCli(
-      ['check', '--root', fixture.root, '--output', 'human', '--report', path],
-      { env: cliEnvironment({ COLUMNS: '40', FORCE_COLOR: '1' }), timeout: 30000 },
+  const result = runCli(['check', '--root', root, '--output', 'human', '--report', path], {
+    env: cliEnvironment({ COLUMNS: '40', FORCE_COLOR: '1' }),
+    timeout: 30000,
+  })
+  assert.equal(result.status, 0, result.stderr || result.stdout)
+  assert.equal(result.stderr, `HTML report: ${join(root, path)}\n`)
+  assert.equal(existsSync(join(root, path)), true)
+})
+
+for (const { outcome, checkExit } of reportVerdicts) {
+  test(`default and explicit HTML preserve ${outcome} JSON and one handler execution per check`, (t) => {
+    const root = project(t, outcome)
+    const original = checkJson(invoke(root, ['--json']), checkExit)
+    inspectHtml(join(root, '.bonsai', 'report.html'))
+    const generated = invoke(root, ['--json', '--report', 'report.html'])
+    const report = checkJson(generated, checkExit)
+    assert.equal(generated.stdout.trim().split('\n').length, 1)
+    assert.deepEqual(Object.keys(report).sort(), Object.keys(original).sort())
+    assert.deepEqual(report.decision, original.decision)
+    assert.equal(report.decision.status, outcome)
+    assert.equal(report.snapshot.fingerprint, original.snapshot.fingerprint)
+    assert.deepEqual(report.snapshot.source, original.snapshot.source)
+    assert.deepEqual(report.snapshot.ancestry, original.snapshot.ancestry)
+    assert.deepEqual(
+      checkStatuses(report.snapshot.evidence),
+      checkStatuses(original.snapshot.evidence),
     )
-    assert.equal(result.status, 0, result.stderr || result.stdout)
-    assert.equal(result.stderr, `HTML report: ${join(fixture.root, path)}\n`)
-    assert.equal(existsSync(join(fixture.root, path)), true)
-  } finally {
-    fixture.dispose()
-  }
+    inspectHtml(join(root, 'report.html'))
+    assertHandlerCalls(root, outcome === 'incomplete' ? 0 : 2)
+  })
+}
+
+test('effective policy files stay protected through a selected root alias before execution', (t) => {
+  const root = project(t)
+  const alias = root + '-alias'
+  t.after(() => rmSync(alias, { force: true }))
+  const policy = join(root, 'trusted-policy.json')
+  const original = readFileSync(join(root, 'bonsai.json'))
+  writeFileSync(policy, original)
+  symlinkSync(root, alias, 'dir')
+  const result = invoke(alias, ['--json', '--policy', policy, '--report', 'trusted-policy.json'])
+  const error = preflightError(result)
+  assert.equal(error.code, 'REPORT_PATH')
+  assert.match(error.error, /effective policy file/)
+  assert.deepEqual(readFileSync(policy), original)
+  assertHandlerCalls(root, 0)
 })
 
-test('default and explicit HTML preserve check JSON, every verdict, and one handler execution per check', () => {
-  for (const [outcome, exitCode] of [
-    ['pass', 0],
-    ['reject', 1],
-    ['incomplete', 2],
-  ] as const) {
-    const fixture = project(outcome)
-    try {
-      const baseline = invoke(fixture.root, ['--json'])
-      assert.equal(baseline.status, exitCode, baseline.stderr || baseline.stdout)
-      assert.equal(baseline.stderr, '')
-      const original = JSON.parse(baseline.stdout)
-      inspectHtml(join(fixture.root, '.bonsai', 'report.html'))
-      const generated = invoke(fixture.root, ['--json', '--report', 'report.html'])
-      assert.equal(generated.status, exitCode, generated.stderr || generated.stdout)
-      assert.equal(generated.stderr, '')
-      assert.equal(generated.stdout.trim().split('\n').length, 1)
-      const report = JSON.parse(generated.stdout)
-      assert.deepEqual(Object.keys(report).sort(), Object.keys(original).sort())
-      assert.deepEqual(report.decision, original.decision)
-      assert.equal(report.decision.status, outcome)
-      assert.equal(report.snapshot.fingerprint, original.snapshot.fingerprint)
-      assert.deepEqual(report.snapshot.source, original.snapshot.source)
-      assert.deepEqual(report.snapshot.ancestry, original.snapshot.ancestry)
-      assert.deepEqual(
-        report.snapshot.evidence?.checks.map(({ id, status }: { id: string; status: string }) => ({
-          id,
-          status,
-        })),
-        original.snapshot.evidence?.checks.map(
-          ({ id, status }: { id: string; status: string }) => ({
-            id,
-            status,
-          }),
-        ),
-      )
-      inspectHtml(join(fixture.root, 'report.html'))
-      const marker = join(fixture.root, 'handler-calls')
-      if (outcome === 'incomplete') assert.equal(existsSync(marker), false)
-      else assert.equal(readFileSync(marker, 'utf8'), 'called\ncalled\n')
-    } finally {
-      fixture.dispose()
-    }
-  }
-})
-
-test('effective policy files stay protected through a selected root alias before execution', () => {
-  const fixture = project()
-  const alias = fixture.root + '-alias'
-  try {
-    const policy = join(fixture.root, 'trusted-policy.json')
-    const original = readFileSync(join(fixture.root, 'bonsai.json'))
-    writeFileSync(policy, original)
-    symlinkSync(fixture.root, alias, 'dir')
-    const result = invoke(alias, ['--json', '--policy', policy, '--report', 'trusted-policy.json'])
-    assert.equal(result.status, 2, result.stderr || result.stdout)
-    assert.equal(result.stdout, '')
-    const error = JSON.parse(result.stderr)
-    assert.equal(error.code, 'REPORT_PATH')
-    assert.match(error.error, /effective policy file/)
-    assert.deepEqual(readFileSync(policy), original)
-    assert.equal(existsSync(join(fixture.root, 'handler-calls')), false)
-  } finally {
-    rmSync(alias, { force: true })
-    fixture.dispose()
-  }
-})
-
-test('delivery revalidates an effective policy alias changed after report preflight', () => {
-  const fixture = nodeProject({
-    'package.json': '{"type":"module"}\n',
-    'app.ts': `import { appendFileSync, symlinkSync, unlinkSync } from 'node:fs'
-export function ready() {
-  appendFileSync(new URL('./handler-calls', import.meta.url), 'called\\n')
+test('delivery revalidates an effective policy alias changed after report preflight', (t) => {
+  const app = trackedHandler(
+    ['symlinkSync', 'unlinkSync'],
+    `\
   unlinkSync(new URL('./trusted-policy.json', import.meta.url))
   symlinkSync('report.html', new URL('./trusted-policy.json', import.meta.url))
-  return { status: 'ok' }
-}
 `,
-    'bindings.ts': "import { ready } from './app.ts'\nexport const actions = { ready: ready }\n",
-    'ready.feature':
-      'Feature: Readiness\nScenario: Read the current status\n When I invoke "ready" with {}\n Then response "status" equals "ok"\n',
+  )
+  const root = project(t, 'pass', app)
+  const policy = join(root, 'trusted-policy.json')
+  writeFileSync(policy, readFileSync(join(root, 'bonsai.json')))
+  writeFileSync(join(root, 'report.html'), previousReport)
+  const result = invoke(root, ['--json', '--policy', policy, '--report', 'report.html'])
+  assert.equal(result.status, 1, result.stderr || result.stdout)
+  const report = JSON.parse(result.stdout)
+  assert.equal(report.decision.status, 'pass')
+  assert.equal(report.snapshot.evidence.checks[0].status, 'passed')
+  const error = JSON.parse(result.stderr)
+  assert.equal(error.code, 'REPORT_WRITE')
+  assert.match(error.error, /effective policy file/)
+  assert.equal(readFileSync(join(root, 'report.html'), 'utf8'), previousReport)
+  assert.equal(readFileSync(policy, 'utf8'), previousReport)
+  assertHandlerCalls(root, 1)
+})
+
+for (const { path, options } of [
+  { path: '.bonsai/report.html', options: [] },
+  { path: 'reports/check.html', options: ['--report', 'reports/check.html'] },
+]) {
+  test(`quiet HTML at ${path} follows the selected root and leaves both streams empty`, (t) => {
+    const root = project(t)
+    const caller = join(root, 'caller')
+    mkdirSync(caller)
+    const result = invoke(root, ['--quiet', ...options], caller)
+    assert.equal(result.status, 0, result.stderr || result.stdout)
+    assert.equal(result.stdout, '')
+    assert.equal(result.stderr, '')
+    inspectHtml(join(root, path))
+    assert.equal(existsSync(join(caller, path)), false)
+    assertHandlerCalls(root, 1)
   })
-  try {
-    const policy = join(fixture.root, 'trusted-policy.json')
-    writeFileSync(policy, readFileSync(join(fixture.root, 'bonsai.json')))
-    const previous = '<!doctype html><title>Previous complete report</title>'
-    writeFileSync(join(fixture.root, 'report.html'), previous)
-    const result = invoke(fixture.root, ['--json', '--policy', policy, '--report', 'report.html'])
-    assert.equal(result.status, 1, result.stderr || result.stdout)
+}
+
+test('no-report leaves a fresh project without an artifact and preserves an existing report', (t) => {
+  const root = project(t)
+  const destination = join(root, '.bonsai', 'report.html')
+  const original = checkJson(invoke(root, ['--no-report', '--json']), 0)
+  assert.equal(existsSync(join(root, '.bonsai')), false)
+
+  const report = checkJson(invoke(root, ['--json']), 0)
+  assert.deepEqual(report.decision, original.decision)
+  assert.equal(report.snapshot.fingerprint, original.snapshot.fingerprint)
+  assert.deepEqual(report.snapshot.contracts, original.snapshot.contracts)
+  inspectHtml(destination)
+  const bytes = readFileSync(destination)
+
+  const existing = invoke(root, ['--no-report', '--quiet'])
+  assert.equal(existing.status, 0, existing.stderr || existing.stdout)
+  assert.equal(existing.stdout, '')
+  assert.equal(existing.stderr, '')
+  assert.deepEqual(readFileSync(destination), bytes)
+  assertHandlerCalls(root, 3)
+})
+
+test('the default destination cannot silently escape effective maintained scope', (t) => {
+  const root = project(t)
+  const config = readConfig(root)
+  config.maintained.push('.bonsai')
+  writeFileSync(join(root, 'bonsai.json'), JSON.stringify(config))
+  const result = invoke(root, ['--json'])
+  const error = preflightError(result)
+  assert.equal(error.code, 'REPORT_PATH')
+  assert.match(error.run, /--report PATH.*--no-report/)
+  assertHandlerCalls(root, 0)
+  assert.equal(existsSync(join(root, '.bonsai')), false)
+  assert.deepEqual(readConfig(root), config)
+})
+
+test('saved exclusions permit an output directory without narrowing maintained source', (t) => {
+  const root = project(t)
+  mkdirSync(join(root, 'reports'))
+  const config = readConfig(root)
+  config.maintained.push('reports')
+  config.exclude = ['reports/**']
+  writeFileSync(join(root, 'bonsai.json'), JSON.stringify(config))
+  const result = invoke(root, ['--json', '--report', 'reports/check.html'])
+  assert.equal(result.status, 0, result.stderr || result.stdout)
+  const report = JSON.parse(result.stdout)
+  assert(report.snapshot.source.files.some(({ file }: { file: string }) => file === 'app.ts'))
+  assert.equal(
+    report.snapshot.source.files.some(({ file }: { file: string }) => file.startsWith('reports/')),
+    false,
+  )
+  inspectHtml(join(root, 'reports/check.html'))
+  assert.deepEqual(readConfig(root), config)
+})
+
+for (const destination of ['app.ts', 'linked-report.html']) {
+  test(`maintained input stays intact before execution when reporting to ${destination}`, (t) => {
+    const root = project(t)
+    const source = join(root, 'app.ts')
+    const original = readFileSync(source)
+    if (destination === 'linked-report.html') symlinkSync(source, join(root, destination))
+    const result = invoke(root, ['--json', '--report', destination])
+    assert.equal(preflightError(result).status, 'incomplete')
+    assert.deepEqual(readFileSync(source), original)
+    assertHandlerCalls(root, 0)
+    if (destination === 'linked-report.html')
+      assert.equal(lstatSync(join(root, destination)).isSymbolicLink(), true)
+  })
+}
+
+for (const { outcome, deliveryFailureExit } of reportVerdicts) {
+  test(`a late artifact failure preserves the ${outcome} verdict and exits unsuccessfully`, (t) => {
+    const app = trackedHandler(
+      ['mkdirSync'],
+      "  mkdirSync(new URL('./report.html', import.meta.url))\n",
+    )
+    const root = project(t, outcome, app, 'scenario')
+    const result = invoke(root, ['--json', '--serial', '--report', 'report.html'])
+    assert.equal(result.status, deliveryFailureExit, result.stderr || result.stdout)
     const report = JSON.parse(result.stdout)
-    assert.equal(report.decision.status, 'pass')
+    assert.equal(report.decision.status, outcome)
     assert.equal(report.snapshot.evidence.checks[0].status, 'passed')
     const error = JSON.parse(result.stderr)
     assert.equal(error.code, 'REPORT_WRITE')
-    assert.match(error.error, /effective policy file/)
-    assert.equal(readFileSync(join(fixture.root, 'report.html'), 'utf8'), previous)
-    assert.equal(readFileSync(policy, 'utf8'), previous)
-    assert.equal(readFileSync(join(fixture.root, 'handler-calls'), 'utf8'), 'called\n')
-  } finally {
-    fixture.dispose()
-  }
-})
-
-test('default HTML follows the selected root while quiet leaves both streams empty', () => {
-  const fixture = project()
-  try {
-    const caller = join(fixture.root, 'caller')
-    mkdirSync(caller)
-    const result = invoke(fixture.root, ['--quiet'], caller)
-    assert.equal(result.status, 0, result.stderr || result.stdout)
-    assert.equal(result.stdout, '')
-    assert.equal(result.stderr, '')
-    inspectHtml(join(fixture.root, '.bonsai', 'report.html'))
-    assert.equal(existsSync(join(caller, '.bonsai', 'report.html')), false)
-    assert.equal(readFileSync(join(fixture.root, 'handler-calls'), 'utf8'), 'called\n')
-  } finally {
-    fixture.dispose()
-  }
-})
-
-test('no-report leaves a fresh project without an artifact and preserves an existing report', () => {
-  const fixture = project()
-  try {
-    const destination = join(fixture.root, '.bonsai', 'report.html')
-    const suppressed = invoke(fixture.root, ['--no-report', '--json'])
-    assert.equal(suppressed.status, 0, suppressed.stderr || suppressed.stdout)
-    assert.equal(suppressed.stderr, '')
-    const original = JSON.parse(suppressed.stdout)
-    assert.equal(existsSync(join(fixture.root, '.bonsai')), false)
-
-    const generated = invoke(fixture.root, ['--json'])
-    assert.equal(generated.status, 0, generated.stderr || generated.stdout)
-    assert.equal(generated.stderr, '')
-    const report = JSON.parse(generated.stdout)
-    assert.deepEqual(report.decision, original.decision)
-    assert.equal(report.snapshot.fingerprint, original.snapshot.fingerprint)
-    assert.deepEqual(report.snapshot.contracts, original.snapshot.contracts)
-    inspectHtml(destination)
-    const bytes = readFileSync(destination)
-
-    const existing = invoke(fixture.root, ['--no-report', '--quiet'])
-    assert.equal(existing.status, 0, existing.stderr || existing.stdout)
-    assert.equal(existing.stdout, '')
-    assert.equal(existing.stderr, '')
-    assert.deepEqual(readFileSync(destination), bytes)
-    assert.equal(
-      readFileSync(join(fixture.root, 'handler-calls'), 'utf8'),
-      'called\ncalled\ncalled\n',
-    )
-  } finally {
-    fixture.dispose()
-  }
-})
-
-test('the default destination cannot silently escape effective maintained scope', () => {
-  const fixture = project()
-  try {
-    const config = readConfig(fixture.root)
-    config.maintained.push('.bonsai')
-    writeFileSync(join(fixture.root, 'bonsai.json'), JSON.stringify(config))
-    const result = invoke(fixture.root, ['--json'])
-    assert.equal(result.status, 2, result.stderr || result.stdout)
-    assert.equal(result.stdout, '')
-    const error = JSON.parse(result.stderr)
-    assert.equal(error.code, 'REPORT_PATH')
-    assert.match(error.run, /--report PATH.*--no-report/)
-    assert.equal(existsSync(join(fixture.root, 'handler-calls')), false)
-    assert.equal(existsSync(join(fixture.root, '.bonsai')), false)
-    assert.deepEqual(readConfig(fixture.root), config)
-  } finally {
-    fixture.dispose()
-  }
-})
-
-test('quiet report paths resolve from the selected root and do not add stream output', () => {
-  const fixture = project()
-  try {
-    const caller = join(fixture.root, 'caller')
-    mkdirSync(caller)
-    const result = invoke(fixture.root, ['--quiet', '--report', 'reports/check.html'], caller)
-    assert.equal(result.status, 0, result.stderr || result.stdout)
-    assert.equal(result.stdout, '')
-    assert.equal(result.stderr, '')
-    inspectHtml(join(fixture.root, 'reports/check.html'))
-    assert.equal(existsSync(join(caller, 'reports/check.html')), false)
-    assert.equal(readFileSync(join(fixture.root, 'handler-calls'), 'utf8'), 'called\n')
-  } finally {
-    fixture.dispose()
-  }
-})
-
-test('saved exclusions permit an output directory without narrowing maintained source', () => {
-  const fixture = project()
-  try {
-    mkdirSync(join(fixture.root, 'reports'))
-    const config = readConfig(fixture.root)
-    config.maintained.push('reports')
-    config.exclude = ['reports/**']
-    writeFileSync(join(fixture.root, 'bonsai.json'), JSON.stringify(config))
-    const result = invoke(fixture.root, ['--json', '--report', 'reports/check.html'])
-    assert.equal(result.status, 0, result.stderr || result.stdout)
-    const report = JSON.parse(result.stdout)
-    assert(report.snapshot.source.files.some(({ file }: { file: string }) => file === 'app.ts'))
-    assert.equal(
-      report.snapshot.source.files.some(({ file }: { file: string }) =>
-        file.startsWith('reports/'),
-      ),
-      false,
-    )
-    inspectHtml(join(fixture.root, 'reports/check.html'))
-    assert.deepEqual(readConfig(fixture.root), config)
-  } finally {
-    fixture.dispose()
-  }
-})
-
-test('maintained inputs and symlink aliases are preserved before any handler can run', () => {
-  for (const destination of ['app.ts', 'linked-report.html']) {
-    const fixture = project()
-    try {
-      const source = join(fixture.root, 'app.ts')
-      const original = readFileSync(source)
-      if (destination === 'linked-report.html') symlinkSync(source, join(fixture.root, destination))
-      const result = invoke(fixture.root, ['--json', '--report', destination])
-      assert.equal(result.status, 2, result.stderr || result.stdout)
-      assert.equal(result.stdout, '')
-      assert.equal(JSON.parse(result.stderr).status, 'incomplete')
-      assert.deepEqual(readFileSync(source), original)
-      assert.equal(existsSync(join(fixture.root, 'handler-calls')), false)
-      if (destination === 'linked-report.html')
-        assert.equal(lstatSync(join(fixture.root, destination)).isSymbolicLink(), true)
-    } finally {
-      fixture.dispose()
-    }
-  }
-})
-
-test('a late artifact failure preserves the actual gate decision and cannot make a passing command succeed', () => {
-  for (const [outcome, exitCode] of [
-    ['pass', 1],
-    ['reject', 1],
-    ['incomplete', 2],
-  ] as const) {
-    const fixture = nodeProject(
-      {
-        'package.json': '{"type":"module"}\n',
-        'app.ts': `import { appendFileSync, mkdirSync } from 'node:fs'
-export function ready() {
-  appendFileSync(new URL('./handler-calls', import.meta.url), 'called\\n')
-  mkdirSync(new URL('./report.html', import.meta.url))
-  return { status: 'ok' }
+    assert.match(error.error, /report\.html/)
+    assert.equal(lstatSync(join(root, 'report.html')).isDirectory(), true)
+    assertHandlerCalls(root, 1)
+  })
 }
-`,
-        'bindings.ts':
-          "import { ready } from './app.ts'\nexport const actions = { ready: ready }\n",
-        'ready.feature':
-          'Feature: Readiness\nScenario: Read the current status\n When I invoke "ready" with {}\n Then response "status" equals "ok"\n' +
-          (outcome === 'incomplete'
-            ? 'Scenario: A required action is not connected\n When I invoke "unbound" with {}\n Then response "status" equals "ok"\n'
-            : ''),
-      },
-      outcome === 'reject' ? { bootstrap: 0, hardLimit: 0 } : {},
-      'bonsai-html-write-failure-',
-    )
-    try {
-      const result = invoke(fixture.root, ['--json', '--serial', '--report', 'report.html'])
-      assert.equal(result.status, exitCode, result.stderr || result.stdout)
-      const report = JSON.parse(result.stdout)
-      assert.equal(report.decision.status, outcome)
-      assert.equal(report.snapshot.evidence.checks[0].status, 'passed')
-      const error = JSON.parse(result.stderr)
-      assert.equal(error.code, 'REPORT_WRITE')
-      assert.match(error.error, /report\.html/)
-      assert.equal(lstatSync(join(fixture.root, 'report.html')).isDirectory(), true)
-      assert.equal(readFileSync(join(fixture.root, 'handler-calls'), 'utf8'), 'called\n')
-    } finally {
-      fixture.dispose()
-    }
-  }
-})

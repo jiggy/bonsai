@@ -400,7 +400,12 @@ jobs:
           BONSAI_SPEC_CASES: ${{ runner.temp }}/bonsai-spec-cases.jsonl
           # Scenario lanes already parallelize native checks on the reference CPUs.
           RAYON_NUM_THREADS: '1'
-        run: bun test --isolate --timeout 30000 test/self-host.test.ts
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ]; then
+            test "$(git --no-replace-objects rev-parse HEAD)" = "$GITHUB_SHA"
+            git --no-replace-objects diff --exit-code "$GITHUB_SHA" --
+          fi
+          bun test --isolate --timeout 30000 test/self-host.test.ts
       - name: Summarize nested specification command timings
         if: always()
         env:
@@ -443,9 +448,48 @@ jobs:
           BONSAI_SELF_CHECK_REPORT: ${{ runner.temp }}/bonsai-self-check.json
         run: |
           if [ -s "$BONSAI_SELF_CHECK_REPORT" ]; then
-            revision=$(git rev-parse HEAD)
+            revision=$(git --no-replace-objects rev-parse HEAD)
+            if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ]; then
+              test "$revision" = "$GITHUB_SHA"
+              git --no-replace-objects diff --exit-code "$revision" --
+              worktree_status=$(git --no-replace-objects status --porcelain --untracked-files=normal)
+              test -z "$worktree_status"
+              tree=$(git --no-replace-objects rev-parse "$revision^{tree}")
+              policy_blob=$(git --no-replace-objects rev-parse "$revision:bonsai.json")
+              worktree_blob=$(git --no-replace-objects hash-object --no-filters -- bonsai.json)
+              test "$policy_blob" = "$worktree_blob"
+              ROOT_REPORT_REVISION="$revision" ROOT_REPORT_TREE="$tree" bun -e '
+                import { renameSync } from "node:fs"
+                import { fingerprint, inventory } from "./src/inventory.ts"
+                import { readConfig } from "./src/project.ts"
+                import { digest } from "./src/retained-cost.ts"
+
+                const path = process.env.BONSAI_SELF_CHECK_REPORT
+                const revision = process.env.ROOT_REPORT_REVISION
+                const sourceTree = process.env.ROOT_REPORT_TREE
+                const report = await Bun.file(path).json()
+                const root = process.cwd()
+                const listed = Bun.spawnSync(["git", "--no-replace-objects", "ls-tree", "-rz", "--name-only", sourceTree])
+                if (listed.exitCode !== 0) throw new Error("Cannot list the exact main tree")
+                const tracked = new Set(listed.stdout.toString().split("\0"))
+                const config = readConfig(root)
+                const files = inventory(root, config.maintained, config.exclude)
+                if (
+                  report.revision !== undefined || report.sourceTree !== undefined ||
+                  report.policyReference !== undefined ||
+                  typeof report.observedAt !== "string" ||
+                  [...files, config.bindings, "bonsai.json", "bun.lock"].some(file => !tracked.has(file)) ||
+                  report.snapshot.retainedInventory?.policy !== digest(JSON.stringify(config)) ||
+                  report.snapshot.fingerprint !== fingerprint(root, files, config)
+                ) throw new Error("The root report does not match the exact main checkout and its policy")
+                const policyReference = { revision, path: "bonsai.json" }
+                const temporary = path + ".exact"
+                await Bun.write(temporary, JSON.stringify({ ...report, revision, sourceTree, policyReference }) + "\n")
+                renameSync(temporary, path)
+              '
+            fi
             bun src/cli.ts history "$BONSAI_SELF_CHECK_REPORT" --revision "$revision" --json > "$RUNNER_TEMP/bonsai-checkpoint.json"
-            if [ "$revision" = "$GITHUB_SHA" ]; then
+            if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ]; then
               echo 'exact=true' >> "$GITHUB_OUTPUT"
             fi
           fi

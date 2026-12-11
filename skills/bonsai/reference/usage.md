@@ -28,13 +28,10 @@ Root and command help support `-h` (concise), `--help` (complete), and `--json`.
 `--help` skips project work; output modes still validate so conflicting formats
 produce an error instead of silently selecting one.
 
-Data goes to stdout; progress, errors, and diagnostics go to stderr. At a terminal,
-results use concise human output. Pipes default to headerless tab-separated records.
+Terminals default to human output. Pipes default to headerless tab-separated
+records. Machine data goes to stdout. Progress and diagnostics go to stderr.
 Use `--json` for the complete stable report and `--pretty` to indent it in a pipe.
-`--quiet` suppresses human results and progress; explicit JSON/plain data and errors
-remain available. `--verbose` wins over `--quiet` and adds detailed results.
-Human check findings and explanations show up to 20 entries. Set `--limit N` to
-change this or `--limit 0` to show every entry. JSON and plain records stay complete.
+See [check results](#read-a-check-result) for stream, detail, and quiet behavior.
 File targets accept project-relative paths (including `./`) and absolute paths.
 Recovery commands preserve the effective root, base, policy, and explicit engine
 options.
@@ -74,9 +71,7 @@ separate from the gate decision: existing rejection/incomplete exit statuses rem
 a passing check with failed report delivery exits with a runtime/permission error.
 Human report-path hints go to stderr and respect `--quiet`.
 
-The displayed normal command elapsed time ends after console report preparation.
-HTML projection, serialization, file delivery, and the report-path hint follow
-that measurement, while remaining inside the command deadline.
+[Timing](#measure-check-duration)
 
 ### Start using Bonsai in a project
 
@@ -168,16 +163,6 @@ run with the caller's privileges, as described under Limits.
 
 ### Concurrent and serial verification
 
-Assertions and evidence construction run in the verifier process, which never
-imports candidate handlers. Application handlers run in a separate worker heap with
-a private native message port and no open verifier IPC descriptor. Bootstrap input
-is closed before that heap starts. The subprocess writes an authenticated result
-only after the handler runtime terminates; its authentication key stays in the main
-runtime. Wrapping `process.send`, writing raw IPC frames, posting to the public
-parent port, and inspecting the candidate heap cannot replace verifier evidence.
-Selected values must be transferable across the process boundary. This protects
-the JavaScript evidence path, not the runner's OS privileges or filesystem access.
-
 `bonsai check` runs scenarios concurrently by default. It selects one worker per
 available CPU using the runtime's `availableParallelism()`, bounded by the number
 of scenarios. Each scenario gets fresh application modules in its own subprocess;
@@ -203,6 +188,14 @@ Every observation remains required, and all workers share the saved feedback
 deadline, including startup and cleanup. Each execution lane can reuse lexical
 initialization for nested checks; every analysis still creates a fresh native
 compiler process and program.
+
+The verifier evaluates assertions without importing handlers. JavaScript
+handlers get a separate heap and private native port without a verifier IPC
+descriptor or open bootstrap input. Only the subprocess main runtime holds
+the signing key and writes the authenticated result after the candidate stops.
+Selected values must be transferable. Candidate IPC, public parent-port messages,
+and heap inspection cannot replace evidence.
+[Application and verifier boundary](https://github.com/jiggy/bonsai/blob/main/docs/design.md#application-and-verifier-boundary)
 
 ### Exit codes
 
@@ -248,14 +241,17 @@ reserved for structure. These meanings survive wrapping and remain explicit with
 contain no ANSI styling.
 
 Human findings are grouped by cause and file. `--verbose` adds source expressions,
-assertion details, and provisional ancestry; `--limit N` bounds displayed entries
-(default 20), and `--limit 0` requests every entry. Machine reports always retain
-all facts. `--quiet` preserves errors and repairs while suppressing metrics,
-progress, and retry hints.
+assertion details, and provisional ancestry and overrides `--quiet`.
+`--limit N` bounds human check and explanation entries (default 20).
+`--limit 0` requests every entry. `--quiet` suppresses ordinary human results,
+metrics, progress, and retry hints. Errors, repairs, and explicit JSON/plain
+output remain available. Machine records retain every entry.
 
 The human **Product review** section groups findings by commitment so each
 commitment uses one entry under `--limit`. It shows the UTC assessment date
-and selects decisions ahead of pending details. Commitments with the same
+and selects open decisions ahead of pending details and established experiment
+history. The offline report shows established findings under **Experiment history**,
+with their recorded evidence, limitations, and guardrails. Commitments with the same
 declared objective appear together under its outcome and metric reference.
 The group includes pending experiments, with recorded inconclusive evidence
 and any limits. Its next command looks up current commitments and past experiments
@@ -334,12 +330,9 @@ are grouped with their exact file, line, and expression. Fix those causes, then 
 the suggested `check` command again; merely inspecting the configuration cannot
 resolve a missing scenario or an unsupported dependency.
 
-Retained tokens measure the configured inventory, including maintained tests,
-contracts, docs, and configuration. The ceiling comes from the selected policy;
-the initializer's 20,000-token bootstrap is a draft default. A potential overage
-is their arithmetic difference, not a verified deletion target during incomplete
-analysis. Contract surface counts unique action/observation pairs; required checks
-count every executable observation, including separate outline rows.
+During incomplete analysis, treat potential overage as provisional arithmetic
+under the [selected budget](#set-the-constraint). Contract surface counts unique
+action–observation pairs, and required checks include every concrete observation.
 
 `Rejected` means the gate found failed requirements such as assertions, ancestry,
 or budget. `Pass` means all required evidence and policy conditions passed. Raising
@@ -369,9 +362,10 @@ current bottlenecks, optimizations, and Rust checker evaluation.
 Command elapsed time starts at the runtime clock origin and ends after console report
 preparation. It includes startup, configuration, optional base work, candidate
 collection and verification, and policy evaluation. Final serialization, output
-delivery, and cleanup are outside that reported total. `timing.feedback` separately
-reports candidate collection and verification against `limitMs`, preserving the
-policy's existing measurement boundary before the final integrity check. Timing
+delivery, and cleanup are outside that reported total. The command deadline
+still covers HTML projection, serialization, delivery, and the path hint.
+`timing.feedback` reports candidate collection and verification against
+`limitMs`, up to the policy boundary before the final integrity check. Timing
 doesn't increase a deadline or change acceptance.
 
 `--quiet` suppresses human timing metrics; explicit JSON keeps them. Plain output
@@ -465,9 +459,18 @@ ceiling = floor(min(hardLimit,
 requiredReduction = max(0, retainedSize - ceiling)
 ```
 
-All files in the inventory count, including unrooted source, tests, bindings, features, fixtures, and configuration. Shared files count once, without a reuse discount. The initial metric counts TypeScript lexical tokens, charges literal payload in four-byte blocks, and counts comment content. Python uses the versioned AST/tokenize adapter metric described above. Other text files use Unicode word and punctuation tokens. This is a deterministic pressure metric, not a claim to measure human comprehension. Binary assets, JSX, and other languages need dedicated adapters; keep them out of a prototype deployment rather than assuming meaningful analysis.
+The initializer's 20,000-token bootstrap is a draft default. The inventory
+charges each maintained file once, including shared and unrooted material.
+TypeScript counting includes comments and charges literal payload in four-byte blocks.
+[Python](#native-python-projects) has its own versioned metric. Other text uses
+Unicode word and punctuation tokens. This deterministic measure tracks retained
+size. Choose a deployment scope with supported accounting.
 
-The inventory is explicit and must be reviewed. Unlisted local TypeScript and JSON imports are detected. An unrelated file outside the inventory is outside the gate's scope. Initialization proposes exclusions for dependencies, lockfiles, local caches, generated outputs, and nested projects; checks use the saved configuration. Documentation counts when included in the maintained scope. Formatting outside literals does not create TypeScript headroom. Source-symbol costs in explanations exclude some statement scaffolding; the authoritative repository total always comes from whole files.
+Review the explicit inventory. Bonsai detects unlisted local TypeScript and JSON
+imports. Unrelated files outside scope remain outside the gate. Formatting
+outside literals does not create TypeScript headroom. Explanations can omit
+statement scaffolding from symbol costs, while whole files supply the gate total.
+[Saved scope](#configuration-and-environment)
 
 For TypeScript, `bindings` can point to a shared registry outside the
 `maintained` paths. It must be a regular, non-excluded project file containing
@@ -514,9 +517,14 @@ including link-rewritten references, carry their ordinary charge. Instruction
 files and copy chains are ineligible.
 
 `weighted-v2` uses protected exact Markdown paths in `roles.instructions`
-and `roles.content`. Only eligible declared files receive those weights.
-Unclassified files and required verification stay at full weight. Copies
-require eligible declared content and the same direct-byte proof.
+and `roles.content`. Declare a governing document such as `docs/design.md`
+under `instructions` when the project requires maintainers to follow it.
+A governing document with a custom name must meet the passive Markdown
+check. Bonsai requires a Markdown heading, valid UTF-8 text, and no executable
+mode, shebang, raw HTML, or JavaScript URL. Each path belongs to at most one
+role. Executable files, code-owned resources, known verification inputs,
+proof files, and undeclared material stay at full weight. Copies require
+eligible declared content and the same direct-byte proof.
 
 For weighted checks, `decision.retained` remains raw tokens and
 `decision.retainedCost.units` is the weighted total. `decision.allowanceUnit`
@@ -527,11 +535,8 @@ model, raw totals, per-file roles and charges in thousandths, and canonical
 digest for each verified copy. Per-file graphs stay in raw tokens. The Git
 base or an explicit reviewed policy supplies the active profile.
 
-When a capability carries disproportionate cost, distinguish inherent
-difficulty, avoidable implementation burden, extra scope, and measurement
-distortion. Look for an equivalent simpler implementation or make a reviewed
-product trade-off. Keep verified obligations and canonical observations intact.
 Attribute cost to responsibilities for diagnosis under the one global allowance.
+[Decide what to do about exceptional cost](agent-workflow.md#decide-what-to-do-about-exceptional-cost)
 
 ### Save checkpoints and compare a policy
 
@@ -547,10 +552,13 @@ bonsai history baseline.json checkpoint.json --budget proposed-budget.json --jso
 ```
 
 Use `--revision` when the report already has a known association with that full
-Git commit, such as a hosted checkout artifact. The checkpoint stores that
-label, the measured fingerprint, and a digest of the saved report. It also
-records scope and policy identities, raw role totals, copy evidence, observed
-verdict, authorization surface, feedback, and verification completeness.
+Git commit. If the report already records its revision, history uses it and
+rejects a conflicting `--revision`. The checkpoint stores a SHA-256 digest of
+the exact report bytes and carries the measured fingerprint, Git tree, immutable
+policy reference, and UTC observation time when recorded. It also records scope
+and policy identities, lexical and classification versions, raw role totals,
+copy evidence, observed verdict, authorization surface, feedback, and
+verification completeness. Missing provenance in older reports stays unknown.
 Store the actual report separately when deeper investigation may be useful.
 
 Replay uses the supplied checkpoints in order. With `--policy`, full-config
@@ -685,8 +693,6 @@ Human explanations show the same contract routes, registry attachment, and stati
 test-subject/support paths. `--limit` bounds each detail list; JSON stays complete
 and plain columns remain stable. Inspection never runs handlers or supporting tests.
 
-Exit codes are **0 pass**, **1 reject**, **2 incomplete or invalid input**. Both reject and incomplete block acceptance. JSON check output contains the decision, file costs, graph, obligations, evidence, and content fingerprint.
-
 For a Git repository configured at its root:
 
 ```sh
@@ -704,26 +710,20 @@ The base is read from an archive without running its code. Its `bonsai.json` sup
 - Verification runs in fresh subprocesses with a shared deadline, so stale module caches and nonterminating handlers cannot silently pass. Feedback time includes candidate collection and execution, excluding optional base analysis and final report formatting.
 - Evidence is bound to the maintained content and effective configuration. Changes during verification, missing obligations, failed assertions, and mismatched evidence block acceptance.
 
-Evidence reports require the `bonsai-evidence-v2` schema marker and validated
-fact shapes. Candidate fingerprints also include presence and content of root
-Bun, npm, Yarn, and pnpm lockfiles, even when those files are excluded from
-retained cost. Versioned snapshots and matching checker/toolchain/Bun content
-identities bind execution facts to their collector; older evidence must be
-regenerated. This does not authenticate hostile execution or attest every
-installed dependency.
-
-Optional `runners` in `bonsai.json` require fresh Vitest JSON, Cucumber Messages,
-or Stryker JSON reports in addition to product observations. Vitest coverage can
-opt into `coverage.scope: "maintained-production"` to require per-file evidence
-for the collected runtime-bearing production files and recompute floors over
-that scope; aggregate-only configurations retain their existing behavior. Missing, failed,
-skipped, stale, or insufficient results block the configured gate. Coverage and
-mutation floors grant no allowance or ancestry. See [supporting verification](verification.md)
-for exact supported formats, runtime requirements, limits, and configuration.
+The verification reference covers [execution identity](verification.md#versioned-facts),
+required supporting reports and floors, and
+[optional production-file coverage](verification.md#require-maintained-production-file-scope).
 
 ## Limits and next steps
 
-This is a static ancestry approximation. Classes and function bodies are atomic; Bonsai does not yet prove necessity of individual methods or statements. References establish eligibility, not actual use or minimality. Framework dispatch, queues, dependency injection, general asset reads, and dynamically accessed module exports need adapters. Literal dynamic imports support statically selected named exports, including named destructuring within functions. General computed module paths and computed namespace selections remain incomplete; this is not comprehensive detection of dynamic behavior. Use straightforward named handlers for this release.
+This is a static ancestry approximation. Classes and function bodies are atomic.
+References establish eligibility. Runtime use and necessity require other
+evidence. Framework dispatch, queues, dependency injection, general asset
+reads, and dynamically accessed exports need adapters. Literal dynamic imports
+support statically selected named exports, including named destructuring within
+functions. General computed module paths and computed namespace selections remain
+incomplete within the collector's detection boundary. Binary assets and JSX
+also need dedicated adapters.
 
 Bonsai's internal binding-loader adapter recognizes the exact collector pattern
 that imports a validated project target. Before importing, it checks the selected

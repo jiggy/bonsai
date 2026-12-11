@@ -95,9 +95,28 @@ Run the publisher on its own protected controller without a candidate checkout,
 artifact extraction, or candidate commands. Feed it the original authenticated
 event and SHA, the same protected deployment settings, a protected Ed25519 public
 key, and a fresh verdict from a qualified attestation service. The reference
-uses Python 3 and OpenSSL 3 for receipt verification. Keep the signer
+uses Python 3 with SQLite and OpenSSL 3. Keep the signer
 private key outside both the executor's candidate boundary and the publisher.
 The observer has no signing path.
+
+After authenticating a delivery, assign a unique `BONSAI_ATTEMPT_ID` under the
+protected `BONSAI_QUALIFICATION_ID`. Persist the registration before giving the
+canonical request and exact protected policy bytes to the independent verifier.
+Use one persistent database on the controller's local filesystem and grant its
+directory only to that controller.
+
+```sh
+bash .github/trusted-review/reference.sh register \
+  --state /var/lib/bonsai-review/attempts.sqlite3 --output /var/lib/bonsai-review/request-123
+```
+
+Registration re-resolves the exact PR test merge or merge-group candidate and
+writes `request.json` and `policy.json` to a new directory. Before submission
+starts, a new attempt ID can supersede an attempt for the same candidate commit.
+The verifier obtains its own copy of the bound Git objects and checks the
+commit, tree, policy digest, checker image and profile against the registered
+request before allowing candidate execution. Pass the request to its
+attestation service through the protected control path.
 
 The service signs the exact UTF-8 bytes of the canonical receipt. Use sorted
 object keys, compact JSON separators, escaped non-ASCII, and no final newline.
@@ -119,11 +138,44 @@ current GitHub subject, and requires a matching receipt issued within five
 minutes. Actual submission requires `--submit`, a protected
 `BONSAI_PUBLISH_MODE=qualified` setting, the expected `BONSAI_PUBLISH_APP_ID`, and
 a `BONSAI_PUBLISH_TOKEN` for that dedicated GitHub App. Give that token only to
-the publisher. The adapter posts `Bonsai trusted admission` to the exact candidate
+the publisher. Pass `--state` with the database used to register the attempt.
+The adapter records the exact payload durably before posting
+`Bonsai trusted admission` to the exact candidate
 commit, records the tree in the output, and returns the GitHub check ID. Rejection
-and incomplete verdicts produce failing checks. Missing, mismatched, stale, or
-unsigned receipts leave the required check without a pass. A changed ref after
-publication needs a new check on its new commit. [GitHub Check Runs API](https://docs.github.com/en/rest/checks/runs#create-a-check-run)
+and incomplete verdicts produce failing checks. A new submission requires a
+matching, fresh, signed receipt. A changed ref after publication needs a new
+check on its new commit. [GitHub Check Runs API](https://docs.github.com/en/rest/checks/runs#create-a-check-run)
+
+If delivery is interrupted, reconcile against the expected App, commit, and
+stored payload with the controller's read token and Checks read permission.
+This works after the verdict's signing window expires or the candidate ref
+moves, because it only verifies an earlier delivery.
+
+```sh
+bash .github/trusted-review/reference.sh reconcile \
+  --state /var/lib/bonsai-review/attempts.sqlite3
+```
+
+A confirmed check saves and returns its original ID. An absent, duplicate or
+mismatched check leaves delivery unresolved. Keep the stored attempt and
+investigate the outcome. Repeating reconciliation is read-only at GitHub.
+For a confirmed check, repeating submission with the same still-fresh receipt
+and exact payload returns the stored ID without another GitHub write.
+
+Once the controller records a pending submission for a repository and candidate
+commit, it refuses new registrations for that pair. This includes uncertain
+delivery where the check is absent from the listing, and confirmed delivery
+of any verdict, including `incomplete`. Reconciliation confirms the original
+delivery and leaves the attempt closed to new verification. To use the current
+reference for a fresh submission after that point, wait for an authenticated
+event with a different current candidate SHA. A different event, another
+attempt ID, or a protected deployment change on the same SHA leaves the stored
+submission in force.
+
+GitHub rerequest resets the check suite and leaves the check run unchanged. An
+existing success can still satisfy a required context on the same SHA. Keep this
+reference out of required repository rules where that SHA needs fresh admission
+after a submission. [Rerequest a check run](https://docs.github.com/en/rest/checks/runs?apiVersion=2022-11-28#rerequest-a-check-run) · [Required status check semantics](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks)
 
 ## Review a Bonsai root transition
 
@@ -192,19 +244,27 @@ Three deployment dependencies must be in place before requiring this check:
    the evaluator's process privileges and control its own supporting report
    contents. Qualify runtime-specific isolation and trusted report provenance for
    every required runner. Unsupported required execution remains incomplete.
-3. Durable attempt and publication storage that binds the signed verdict to the
-   current request, prevents replay across attempts, and reconciles ambiguous
-   GitHub writes and reruns. This publisher issues one request and returns its ID.
-   A qualified deployment must serialize publication and reconcile delivery before
-   selecting the dedicated App as the expected check source in repository rules.
+3. Persistent controller storage for the reference's attempt database and
+   an operator process for unresolved delivery. Qualify supersession,
+   one submission per commit, interrupted publication, and read-only delivery
+   reconciliation before selecting the dedicated App as the expected check
+   source in repository rules. Deployments that need fresh admission after
+   submission on an unchanged SHA also need a separately qualified retry path.
 
 Use a disposable repository to establish these outcomes before promotion:
 
 - A candidate that changes its local budget or workflow cannot select the
   protected policy, checker, or publisher. The reviewed policy still decides.
 - A fork PR uses the exact test merge commit. A missing, stale, or substituted
-  PR head, base, queue ref, or tree cannot reuse a successful check. A new queue
-  attempt needs fresh evidence even when its PR head matches a previous attempt.
+  PR head, base, queue ref, or tree cannot reuse a successful check. A queue
+  attempt on a new combined commit needs fresh evidence even when its PR head
+  matches a previous attempt.
+- Before submission, a fresh attempt for the identical candidate commit
+  supersedes the older attempt and requires its own signed receipt. After
+  submission begins, registration for that SHA fails whether delivery is
+  unresolved or confirmed, including after a confirmed incomplete result.
+  Reconciliation returns the original ID only when GitHub confirms the exact
+  stored payload.
 - Candidate execution cannot acquire publishing or signing credentials or write
   the reviewer policy, checker, verifier, or authoritative evidence. Forged,
   interrupted, exhausted, and replayed results cannot pass. A malformed or
@@ -212,8 +272,20 @@ Use a disposable repository to establish these outcomes before promotion:
 - Two changes that fit individually can exceed the full budget when queued
   together. The check on the combined tree rejects the combined result.
 - The dedicated App's required check cannot be satisfied by a same-name
-  candidate job, a PR-head-only status, or a stale result. Verify both PR and
-  merge-group gating in the intended repository configuration.
+  candidate job, a PR-head-only status, or a result from a different combined
+  commit. Verify both PR and merge-group gating in the intended repository
+  configuration.
+
+A future same-ID retry can start with a confirmed failing check for the same
+request, protected qualification and App. Confirm the original payload by ID
+and qualify that the earlier failure continues to block
+merging while fresh evidence is pending, and that GitHub accepts and enforces
+the new verdict on the same check ID for both PR and merge-group candidates.
+Require a fresh signed receipt for the new attempt. Persist the attempt, receipt
+digest, intended update and check ID before delivery. An ambiguous update needs
+read-only reconciliation against that exact ID and new payload. A prior success
+needs a protected merge-time control that blocks its use until fresh verification
+succeeds.
 
 Before a separate Bonsai-root integration decision is enabled, verify that a
 size-only reduction and unchanged charge and gap are eligible with unchanged

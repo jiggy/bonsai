@@ -56,6 +56,9 @@ export type MarkdownFingerprint = {
   format: 'executable' | 'passive' | 'text' | 'unclassified'
 }
 
+// Version changes to eligibility or Markdown format facts. Keep readers for saved versions.
+export const retainedClassification = 'retained-roles-v2' as const
+
 function markdownFingerprint(bytes: Buffer, mode: number): MarkdownFingerprint {
   const digest = createHash('sha256').update(bytes).digest('hex')
   if ((mode & 0o111) !== 0 || /^\uFEFF?#!/.test(bytes.toString('utf8', 0, 5)))
@@ -89,6 +92,7 @@ export function fingerprint(
   }
   const hash = createHash('sha256').update('bonsai-snapshot-v2\0').update(JSON.stringify(config))
   const protectedRoles = config.policy.retainedCost?.model === 'weighted-v2'
+  if (protectedRoles) hash.update('\0retained-classification\0' + retainedClassification)
   for (const file of inputs) {
     const absolute = resolve(root, file)
     const bytes = readFileSync(absolute)
