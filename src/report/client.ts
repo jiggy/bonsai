@@ -2,10 +2,8 @@ import type { ReportData } from './model.ts'
 
 /** Browser-only interaction, serialized by the renderer without a runtime build. */
 export function reportClient(D: ReportData) {
-  type File = ReportData['files'][number]
   type Component = ReportData['components'][number]
-  type Feature = ReportData['features'][number]
-  type Check = Feature['checks'][number]
+  type Check = ReportData['features'][number]['checks'][number]
   type Element = HTMLElement & { value: string; disabled: boolean; open: boolean }
   type FileView = { scope: string; declaration?: string; check?: string }
   const template = document.documentElement.cloneNode(true) as HTMLElement
@@ -81,21 +79,42 @@ export function reportClient(D: ReportData) {
   const sum = (xs: { tokens: number }[]) => xs.reduce((a, x) => a + x.tokens, 0)
   const uniq = <T>(xs: T[]): T[] => [...new Set(xs)]
   const componentsById = new Map(D.components.map((c) => [c.id, c]))
-  const filesByPath = new Map(D.files.map((f) => [f.path, f]))
-  const featuresById = new Map(D.features.map((f) => [f.id, f]))
   const bindingsByAction = new Map(D.bindings.map((b) => [b.action, b]))
   const component = (id?: string) => (id === undefined ? undefined : componentsById.get(id))!
-  const feature = (id: string) => featuresById.get(id)!
-  const file = (path?: string) => (path === undefined ? undefined : filesByPath.get(path))!
   const binding = (action: string) => bindingsByAction.get(action)
-  const componentsByFile = new Map(D.files.map((f) => [f.path, f.components.map(component)]))
-  const cs = (f: File) => componentsByFile.get(f.path)!
-  const prod = (f: File) => cs(f).filter((c) => c.kind === 'production')
-  const roots = (f: File) => uniq(prod(f).flatMap((c) => c.features))
-  const naked = (f: File, kind: string = 'production') =>
-    cs(f).filter((c) => !c.features.length && (kind === 'all' || c.kind === kind))
+  function componentCosts(components: Component[]) {
+    let gaps = 0,
+      without = 0,
+      linked = 0
+    for (const c of components) {
+      if (c.features.length) linked += c.tokens
+      else {
+        gaps++
+        without += c.tokens
+      }
+    }
+    return { count: components.length, gaps, linked, without, total: linked + without }
+  }
+  const indexedFiles = D.files.map((f) => {
+    const components = f.components.map(component)
+    const source = components.filter((c) => c.kind === 'production')
+    const specs = new Map<string, number>()
+    for (const c of components) for (const id of c.features) specs.set(id, (specs.get(id) ?? 0) + 1)
+    return {
+      ...f,
+      components,
+      specs,
+      sourceSpecs: uniq(source.flatMap((c) => c.features)).length,
+      costs: componentCosts(components),
+      source: componentCosts(source),
+    }
+  })
+  type File = (typeof indexedFiles)[number]
+  const filesByPath = new Map(indexedFiles.map((f) => [f.path, f]))
+  const file = (path: string) => filesByPath.get(path)!
+  const sourceFiles = indexedFiles.filter((f) => f.source.count)
   const entryPaths = new Map(D.maintainedEntries.map(({ entry, files }) => [entry, new Set(files)]))
-  const matches = (entry: string) => D.files.filter((f) => entryPaths.get(entry)?.has(f.path))
+  const matches = (entry: string) => indexedFiles.filter((f) => entryPaths.get(entry)?.has(f.path))
   const entriesFor = (path: string) =>
     D.config.maintained.filter((entry) => entryPaths.get(entry)?.has(path))
   const { retained, retainedMeasurement, allowanceUnit, retainedCost, ceiling } = D.decision
@@ -116,43 +135,55 @@ export function reportClient(D: ReportData) {
       if (!results.has(result.id)) results.set(result.id, result)
   const resultFor = (check: Check) => results.get(check.id)
   const statusFor = (check: Check) => resultFor(check)?.status || 'unavailable'
-  const associations = (f: File) => uniq(cs(f).flatMap((c) => c.features))
-  const sourceFile = (f: File) => prod(f).length > 0
-  const fileStatus = (f: File) =>
-    !cs(f).length
+  const fileStatus = ({ count, gaps }: File['costs']) =>
+    !count
       ? 'No components reported'
-      : !naked(f, 'all').length
+      : !gaps
         ? 'All components linked'
-        : naked(f, 'all').length === cs(f).length
+        : gaps === count
           ? 'No spec links'
           : 'Some components lack links'
   const unrooted = D.components.filter((c) => !c.features.length)
-  const unresolved = (f: Feature) => f.actions.filter((a) => !binding(a)?.handler)
-  const footprints = new Map(
-    D.features.map((f) => {
-      const components = D.components.filter(
-        (c) => c.kind === 'production' && c.features.includes(f.id),
-      )
-      const paths = new Set(components.map((c) => c.file))
-      return [
-        f.id,
-        {
-          components,
-          tokens: sum(components),
-          exclusive: sum(components.filter((c) => c.features.length === 1)),
-          shared: sum(components.filter((c) => c.features.length > 1)),
-          files: D.files.filter((g) => paths.has(g.path)),
-          missing: unresolved(f),
-        },
-      ]
-    }),
-  )
-  const footprint = (f: Feature) => footprints.get(f.id)!
+  const features = D.features.map((f) => {
+    const components = D.components.filter(
+      (c) => c.kind === 'production' && c.features.includes(f.id),
+    )
+    const tokensByPath = new Map<string, number>()
+    for (const c of components) tokensByPath.set(c.file, (tokensByPath.get(c.file) ?? 0) + c.tokens)
+    const missing = f.actions.filter((a) => !binding(a)?.handler).length
+    const partial = !f.checks.length
+      ? 'No observations compiled'
+      : missing
+        ? 'Missing action handlers'
+        : D.problems.contracts.length
+          ? 'Contract compilation is incomplete'
+          : D.problems.source.length || D.analysis?.status !== 'complete'
+            ? 'Source facts are incomplete'
+            : null
+    return {
+      ...f,
+      tokensByPath,
+      tokens: sum(components),
+      exclusive: sum(components.filter((c) => c.features.length === 1)),
+      shared: sum(components.filter((c) => c.features.length > 1)),
+      files: indexedFiles.filter((g) => tokensByPath.has(g.path)),
+      missing,
+      partial,
+    }
+  })
+  type Feature = (typeof features)[number]
+  const footprintTokens = (f: Feature) =>
+    f.partial ? (f.tokensByPath.size ? n(f.tokens) + ' known' : 'Not established') : n(f.tokens)
+  const featuresById = new Map(features.map((f) => [f.id, f]))
+  const feature = (id: string) => featuresById.get(id)!
+  const completeFeatures = features.filter((f) => !f.partial)
+  const partialFeatures = features.filter((f) => f.partial)
   const initialFile =
-    [...D.files].sort((a, b) => sum(naked(b)) - sum(naked(a)) || b.tokens - a.tokens)[0]?.path || ''
+    [...indexedFiles].sort((a, b) => b.source.without - a.source.without || b.tokens - a.tokens)[0]
+      ?.path || ''
   const state = {
     file: initialFile,
-    feature: D.features[0]?.id || '',
+    feature: features[0]?.id || '',
     query: '',
     filter: 'all',
     sort: 'tokens',
@@ -247,16 +278,6 @@ export function reportClient(D: ReportData) {
         : c.name.startsWith('<top-level:')
           ? 'Top-level statement'
           : c.name
-  const featureReason = (f: Feature) =>
-    !f.checks.length
-      ? 'No observations compiled'
-      : unresolved(f).length
-        ? 'Missing action handlers'
-        : D.problems.contracts.length
-          ? 'Contract compilation is incomplete'
-          : D.problems.source.length || D.analysis?.status !== 'complete'
-            ? 'Source facts are incomplete'
-            : null
   const originLabel = (id: string) =>
     (
       ({
@@ -271,7 +292,10 @@ export function reportClient(D: ReportData) {
   function viewFor(f: File): FileView {
     let view = state.fileViews.get(f.path)
     if (!view) {
-      view = { scope: 'all', declaration: [...cs(f)].sort((a, b) => b.tokens - a.tokens)[0]?.id }
+      view = {
+        scope: 'all',
+        declaration: [...f.components].sort((a, b) => b.tokens - a.tokens)[0]?.id,
+      }
       state.fileViews.set(f.path, view)
     }
     return view
@@ -376,7 +400,7 @@ export function reportClient(D: ReportData) {
   }
   function renderInventory() {
     const prefix = state.inventoryPath ? state.inventoryPath + '/' : ''
-    const files = D.files.filter((f) => f.path.startsWith(prefix)),
+    const files = indexedFiles.filter((f) => f.path.startsWith(prefix)),
       items = inventoryChildren(files, prefix),
       amount = sum(files)
     const crumbs = [{ label: 'All files', path: '' }]
@@ -400,7 +424,7 @@ export function reportClient(D: ReportData) {
         ? tileRects(items, 0, 0, width, height)
             .map((r, i) => {
               const g = r.item,
-                gaps = !g.folder && naked(file(g.path), 'all').length
+                gaps = !g.folder && file(g.path).costs.gaps
               return `<button type="button" class="inventory-tile ${g.folder ? 'is-folder' : ''} ${gaps ? 'has-gaps' : ''}" ${g.folder ? 'data-inventory-path' : 'data-file'}="${e(g.path)}" aria-label="${e(g.path)}${g.folder ? '/' : ''}, ${n(g.tokens)} full retained tokens, ${g.count} file${g.count === 1 ? '' : 's'}. ${g.folder ? 'Open folder' : 'Inspect file'}." aria-pressed="${!g.folder && state.file === g.path}" style="left:${(100 * r.x) / width}%;top:${(100 * r.y) / height}%;width:${(100 * r.w) / width}%;height:${(100 * r.h) / height}%;background:${colors[i % colors.length]}"><span class="tile-name">${e(g.name)}${g.folder ? '/' : ''}</span>${r.w > 75 && r.h > 70 ? `<span class="tile-value">${n(g.tokens)}</span>` : ''}${r.w > 110 && r.h > 105 ? `<span class="tile-meta">${e(share(g.tokens, retained))} of global · ${g.count} file${g.count === 1 ? '' : 's'}</span>` : ''}</button>`
             })
             .join('')
@@ -687,8 +711,8 @@ export function reportClient(D: ReportData) {
           .join('') +
         '</div><p class="indicator-note">Supporting results stay separate from product observations and never earn allowance.</p></div>'
     }
-    const worst = [...D.files].sort((a, b) => sum(naked(b)) - sum(naked(a)))[0],
-      shared = [...D.files].sort((a, b) => roots(b).length - roots(a).length)[0],
+    const worst = [...indexedFiles].sort((a, b) => b.source.without - a.source.without)[0],
+      shared = [...indexedFiles].sort((a, b) => b.sourceSpecs - a.sourceSpecs)[0],
       missing = D.bindings.filter(
         (b) => !b.handler && D.features.some((f) => f.actions.includes(b.action)),
       )
@@ -697,18 +721,18 @@ export function reportClient(D: ReportData) {
         ? '<button type="button" class="insight" data-unrooted-file="' +
           e(worst.path) +
           '" data-unrooted-kind="production"><strong>' +
-          naked(worst).length +
+          worst.source.gaps +
           ' source components without links ↗</strong><span>' +
           e(worst.path) +
           ' · ' +
-          n(sum(naked(worst))) +
+          n(worst.source.without) +
           ' recorded component tokens</span></button>'
         : '') +
       (shared
         ? '<button type="button" class="insight" data-file="' +
           e(shared.path) +
           '"><strong>' +
-          roots(shared).length +
+          shared.sourceSpecs +
           ' specification files ↗</strong><span>' +
           e(shared.path) +
           ' · ' +
@@ -720,14 +744,13 @@ export function reportClient(D: ReportData) {
       ' actions without handlers ↗</strong><span>Inspect registrations and current recorded observations.</span></button>'
   }
   function renderScatter() {
-    const files = D.files.filter(sourceFile)
-    if (!files.length) {
+    if (!sourceFiles.length) {
       $('file-scatter').innerHTML =
         '<p class="empty-state">No source-role components were recorded.</p>'
       $('mobile-file-plot').innerHTML = ''
       return
     }
-    const largest = [...files].sort((a, b) => b.tokens - a.tokens).slice(0, 5)
+    const largest = [...sourceFiles].sort((a, b) => b.tokens - a.tokens).slice(0, 5)
     const labels = new Set(largest.slice(0, 4))
     const w = 720,
       h = 345,
@@ -735,8 +758,8 @@ export function reportClient(D: ReportData) {
       right = 25,
       top = 52,
       bottom = 66,
-      xDomain = niceDomain(Math.max(...files.map((f) => f.tokens))),
-      yDomain = niceDomain(Math.max(...files.map((f) => roots(f).length))),
+      xDomain = niceDomain(Math.max(...sourceFiles.map((f) => f.tokens))),
+      yDomain = niceDomain(Math.max(...sourceFiles.map((f) => f.sourceSpecs))),
       maxX = xDomain.max,
       maxY = yDomain.max
     const x = (v: number) => left + ((w - left - right) * v) / maxX
@@ -744,13 +767,12 @@ export function reportClient(D: ReportData) {
     const ticksX = xDomain.ticks
     const ticksY = yDomain.ticks
     $('file-scatter').innerHTML =
-      `<svg viewBox="0 0 ${w} ${h}" data-domain-x="${maxX}" data-domain-y="${maxY}" role="group" aria-label="Full file tokens by linked specification files. Files containing collected non-test, non-binding declarations; exact values in the table below."><text x="${left}" y="15" class="axis-title">Specification files with links</text>${ticksY.map((v) => `<line x1="${left}" x2="${w - right}" y1="${y(v)}" y2="${y(v)}" class="grid-line"/><text x="${left - 15}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join('')}${ticksX.map((v) => `<text x="${x(v)}" y="${h - bottom + 26}" text-anchor="middle">${axisNumber(v)}</text>`).join('')}<text x="${(w + left - right) / 2}" y="${h - 8}" text-anchor="middle" class="axis-title">Whole-file retained tokens</text>${files
+      `<svg viewBox="0 0 ${w} ${h}" data-domain-x="${maxX}" data-domain-y="${maxY}" role="group" aria-label="Full file tokens by linked specification files. Files containing collected non-test, non-binding declarations; exact values in the table below."><text x="${left}" y="15" class="axis-title">Specification files with links</text>${ticksY.map((v) => `<line x1="${left}" x2="${w - right}" y1="${y(v)}" y2="${y(v)}" class="grid-line"/><text x="${left - 15}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join('')}${ticksX.map((v) => `<text x="${x(v)}" y="${h - bottom + 26}" text-anchor="middle">${axisNumber(v)}</text>`).join('')}<text x="${(w + left - right) / 2}" y="${h - 8}" text-anchor="middle" class="axis-title">Whole-file retained tokens</text>${sourceFiles
         .map((f) => {
           const xx = x(f.tokens),
-            yy = y(roots(f).length),
-            bad = naked(f).length
+            yy = y(f.sourceSpecs)
           const label = f.path.split('/').pop()
-          return `<g role="button" tabindex="0" data-file="${e(f.path)}" aria-label="${e(f.path)}, ${n(f.tokens)} full tokens, ${roots(f).length} specifications, ${n(sum(naked(f)))} tokens in components without links" aria-pressed="${state.file === f.path}" class="scatter-point ${bad ? 'has-unrooted' : ''} ${state.file === f.path ? 'is-selected' : ''}"><circle cx="${xx}" cy="${yy}" r="9"/><circle class="selection-ring" cx="${xx}" cy="${yy}" r="15"/>${
+          return `<g role="button" tabindex="0" data-file="${e(f.path)}" aria-label="${e(f.path)}, ${n(f.tokens)} full tokens, ${f.sourceSpecs} specifications, ${n(f.source.without)} tokens in components without links" aria-pressed="${state.file === f.path}" class="scatter-point ${f.source.gaps ? 'has-unrooted' : ''} ${state.file === f.path ? 'is-selected' : ''}"><circle cx="${xx}" cy="${yy}" r="9"/><circle class="selection-ring" cx="${xx}" cy="${yy}" r="15"/>${
             labels.has(f)
               ? `<text x="${xx + (xx > w - 150 ? -14 : 14)}" y="${yy - 14}" text-anchor="${xx > w - 150 ? 'end' : 'start'}">${e(label)}</text>`
               : ''
@@ -760,21 +782,23 @@ export function reportClient(D: ReportData) {
     $('mobile-file-plot').innerHTML = largest
       .map(
         (f) =>
-          `<button type="button" class="root-row" data-file="${e(f.path)}" aria-pressed="${state.file === f.path}"><span class="path">${e(f.path)}</span><strong>${n(f.tokens)}</strong><span class="caption">${roots(f).length} specifications · ${n(sum(naked(f)))} tokens without spec links</span></button>`,
+          `<button type="button" class="root-row" data-file="${e(f.path)}" aria-pressed="${state.file === f.path}"><span class="path">${e(f.path)}</span><strong>${n(f.tokens)}</strong><span class="caption">${f.sourceSpecs} specifications · ${n(f.source.without)} tokens without spec links</span></button>`,
       )
       .join('')
   }
   function renderFileInspector() {
-    if (!D.files.length) {
+    if (!indexedFiles.length) {
       $('file-inspector').innerHTML = '<p class="empty-state">No indexed files were recorded.</p>'
       return
     }
-    const f = file(state.file),
-      all = cs(f),
-      view = viewFor(f),
-      linked = all.filter((c) => c.features.length),
-      without = naked(f, 'all'),
-      fileSpecs = associations(f)
+    const f = file(state.file)
+    const { components: all, specs } = f
+    const { count, gaps } = f.costs
+    const linked = count - gaps
+    const view = viewFor(f)
+    const scopedFeature = view.scope.startsWith('spec:') ? feature(view.scope.slice(5)) : undefined
+    const scopeButton = (scope: string, label: string, amount: number) =>
+      `<button type="button" data-workspace-scope="${e(scope)}" aria-pressed="${view.scope === scope}">${e(label)} (${amount})</button>`
     const charge = charges.get(f.path)
     const chargeDetail = charge
       ? `<p class="caption"><strong>${exactCharge(charge.chargedThousandths)} ${budgetUnit} charged</strong> · ${e(charge.role)} · ${e(charge.reason.replaceAll('-', ' '))} · weight ${n(charge.weight)} thousandths per token</p>` +
@@ -787,29 +811,25 @@ export function reportClient(D: ReportData) {
         (c) =>
           view.scope === 'all' ||
           (view.scope === 'unlinked' && !c.features.length) ||
-          (view.scope.startsWith('spec:') && c.features.includes(view.scope.slice(5))),
+          (scopedFeature && c.features.includes(scopedFeature.id)),
       )
       .sort((a, b) => b.tokens - a.tokens)
     if (!visible.some((c) => c.id === view.declaration)) view.declaration = visible[0]?.id
     const selected = component(view.declaration)
     const scopeLabel =
-      view.scope === 'all'
-        ? 'All components'
-        : view.scope === 'unlinked'
-          ? 'Without specification links'
-          : feature(view.scope.slice(5)).path
+      scopedFeature?.path ??
+      (view.scope === 'all' ? 'All components' : 'Without specification links')
     $('workspace-summary').textContent =
-      `${f.path} · ${n(f.tokens)} full tokens · ${all.length ? linked.length + '/' + all.length + ' components linked' : 'no components reported'}`
+      `${f.path} · ${n(f.tokens)} full tokens · ${all.length ? linked + '/' + count + ' components linked' : 'no components reported'}`
     let detail = all.length
       ? '<div class="empty-state">No components match this scope. Choose All or another specification.</div>'
       : '<div class="empty-state">No components are reported for this file. Its recorded charge is shown with the file inventory.</div>'
     if (selected) {
-      const related = D.features.filter((g) => selected.features.includes(g.id))
       const exact = new Set(D.ancestry[selected.id] || [])
-      const choices = related.flatMap((g) => g.checks).filter((c) => exact.has(c.id))
-      const local = view.scope.startsWith('spec:')
-        ? choices.filter((c) => c.file === feature(view.scope.slice(5)).path)
-        : choices
+      const local = (scopedFeature ? [scopedFeature] : features)
+        .filter((g) => selected.features.includes(g.id))
+        .flatMap((g) => g.checks)
+        .filter((c) => exact.has(c.id))
       const observation = local.find((c) => c.id === view.check) || local[0]
       view.check = observation?.id
       const route =
@@ -853,33 +873,33 @@ export function reportClient(D: ReportData) {
       }
     }
     $('file-inspector').innerHTML =
-      `<div class="workspace-header"><div><p class="eyebrow">FILE WORKSPACE</p><h3 class="path">${e(f.path)}</h3>${state.fileHistory.length ? `<button type="button" class="text-link" data-workspace-back>← Back to ${e(state.fileHistory[state.fileHistory.length - 1])}</button>` : ''}</div><div class="workspace-totals"><strong>${n(f.tokens)} full retained tokens</strong><span>${linked.length} linked components · ${without.length} without links</span></div></div><div class="workspace-toolbar"><div class="workspace-scope" aria-label="Component scope"><button type="button" data-workspace-scope="all" aria-pressed="${view.scope === 'all'}">All (${all.length})</button><button type="button" data-workspace-scope="unlinked" aria-pressed="${view.scope === 'unlinked'}">Without links (${without.length})</button></div><fieldset class="workspace-specs"><legend>Linked to specification</legend><div class="workspace-spec-buttons">${fileSpecs.map((id) => `<button type="button" data-workspace-scope="spec:${e(id)}" aria-pressed="${view.scope === 'spec:' + id}">${e(feature(id).name)} (${all.filter((c) => c.features.includes(id)).length})</button>`).join('') || '<span class="caption">No specification links reported</span>'}</div></fieldset><p class="caption">Showing: ${e(scopeLabel)} · component costs omit file overhead; they do not partition the full ${n(f.tokens)} tokens.</p>${chargeDetail}</div><div class="workspace-grid"><div class="declaration-list"><table><thead><tr><th>Component</th><th class="num">Tokens</th><th class="num">Specs</th></tr></thead><tbody>${visible.map((c) => `<tr class="${selected?.id === c.id ? 'selected' : ''}"><td><button type="button" class="declaration-row" data-workspace-declaration="${e(c.id)}" aria-pressed="${selected?.id === c.id}">${e(componentName(c))}<small>Line ${c.line}${!c.features.length ? ' · no spec link' : ''}</small></button></td><td class="num">${n(c.tokens)}</td><td class="num">${c.features.length}</td></tr>`).join('') || '<tr><td colspan="3" class="empty-state">No components in this scope.</td></tr>'}</tbody></table></div><div class="declaration-detail">${detail}</div></div><div class="workspace-return"><button type="button" class="text-link" data-workspace-return>← Return to ${e(originLabel(state.workspaceOrigin))}</button>${selected?.features.length ? selected.features.map((id) => `<button type="button" class="text-link" data-feature="${e(id)}">Open ${e(feature(id).name)} overview ↗</button>`).join('') : ''}</div>`
+      `<div class="workspace-header"><div><p class="eyebrow">FILE WORKSPACE</p><h3 class="path">${e(f.path)}</h3>${state.fileHistory.length ? `<button type="button" class="text-link" data-workspace-back>← Back to ${e(state.fileHistory[state.fileHistory.length - 1])}</button>` : ''}</div><div class="workspace-totals"><strong>${n(f.tokens)} full retained tokens</strong><span>${linked} linked components · ${gaps} without links</span></div></div><div class="workspace-toolbar"><div class="workspace-scope" aria-label="Component scope">${scopeButton('all', 'All', count)}${scopeButton('unlinked', 'Without links', gaps)}</div><fieldset class="workspace-specs"><legend>Linked to specification</legend><div class="workspace-spec-buttons">${[...specs].map(([id, count]) => scopeButton('spec:' + id, feature(id).name, count)).join('') || '<span class="caption">No specification links reported</span>'}</div></fieldset><p class="caption">Showing: ${e(scopeLabel)} · component costs omit file overhead; they do not partition the full ${n(f.tokens)} tokens.</p>${chargeDetail}</div><div class="workspace-grid"><div class="declaration-list"><table><thead><tr><th>Component</th><th class="num">Tokens</th><th class="num">Specs</th></tr></thead><tbody>${visible.map((c) => `<tr class="${selected?.id === c.id ? 'selected' : ''}"><td><button type="button" class="declaration-row" data-workspace-declaration="${e(c.id)}" aria-pressed="${selected?.id === c.id}">${e(componentName(c))}<small>Line ${c.line}${!c.features.length ? ' · no spec link' : ''}</small></button></td><td class="num">${n(c.tokens)}</td><td class="num">${c.features.length}</td></tr>`).join('') || '<tr><td colspan="3" class="empty-state">No components in this scope.</td></tr>'}</tbody></table></div><div class="declaration-detail">${detail}</div></div><div class="workspace-return"><button type="button" class="text-link" data-workspace-return>← Return to ${e(originLabel(state.workspaceOrigin))}</button>${selected?.features.length ? selected.features.map((id) => `<button type="button" class="text-link" data-feature="${e(id)}">Open ${e(feature(id).name)} overview ↗</button>`).join('') : ''}</div>`
   }
 
   function renderFileTable() {
-    let files = D.files.filter(
+    const files = indexedFiles.filter(
       (f) =>
         f.path.toLowerCase().includes(state.query.toLowerCase()) &&
         (state.filter === 'all' ||
-          (state.filter === 'production' && sourceFile(f)) ||
-          (state.filter === 'unrooted' && naked(f).length) ||
-          (state.filter === 'shared' && roots(f).length > 1) ||
-          (state.filter === 'no-components' && !cs(f).length)),
+          (state.filter === 'production' && f.source.count) ||
+          (state.filter === 'unrooted' && f.source.gaps) ||
+          (state.filter === 'shared' && f.sourceSpecs > 1) ||
+          (state.filter === 'no-components' && !f.costs.count)),
     )
     files.sort(
       state.sort === 'path'
         ? (a, b) => a.path.localeCompare(b.path)
         : state.sort === 'unrooted'
-          ? (a, b) => sum(naked(b, 'all')) - sum(naked(a, 'all'))
+          ? (a, b) => b.costs.without - a.costs.without
           : state.sort === 'breadth'
-            ? (a, b) => associations(b).length - associations(a).length
+            ? (a, b) => b.specs.size - a.specs.size
             : (a, b) => b.tokens - a.tokens,
     )
     $('file-rows').innerHTML = files.length
       ? files
           .map(
             (f) =>
-              `<tr class="${state.file === f.path ? 'selected' : ''}"><td>${fileButton(f.path)}</td><td class="num">${n(f.tokens)}</td><td class="num">${cs(f).length ? associations(f).length : '—'}</td><td class="num">${cs(f).length ? n(sum(naked(f, 'all'))) : '—'}</td><td>${tag(fileStatus(f), naked(f, 'all').length ? 'warn' : '')}</td></tr>`,
+              `<tr class="${state.file === f.path ? 'selected' : ''}"><td>${fileButton(f.path)}</td><td class="num">${n(f.tokens)}</td><td class="num">${f.costs.count ? f.specs.size : '—'}</td><td class="num">${f.costs.count ? n(f.costs.without) : '—'}</td><td>${tag(fileStatus(f.costs), f.costs.gaps ? 'warn' : '')}</td></tr>`,
           )
           .join('')
       : '<tr><td colspan="5" class="empty-state">No maintained files match. Clear the search or choose another filter.</td></tr>'
@@ -888,60 +908,56 @@ export function reportClient(D: ReportData) {
   }
 
   function renderFeatures() {
-    const resolved = D.features
-      .filter((f) => !featureReason(f))
-      .sort((a, b) =>
-        state.featureSort === 'light'
-          ? footprint(a).tokens - footprint(b).tokens
-          : footprint(b).tokens - footprint(a).tokens,
-      )
-    const incomplete = D.features.filter((f) => featureReason(f))
-    const max = Math.max(1, ...D.features.map((f) => footprint(f).tokens))
-    const row = (f: Feature, partial: boolean) => {
-      const s = footprint(f)
-      return `<button type="button" class="feature-row ${partial ? 'partial' : ''}" data-feature="${e(f.id)}" aria-pressed="${state.feature === f.id}"><span class="feature-label"><strong>${e(f.name)}</strong><small class="path">${e(f.path)}</small></span><span class="stack-track" aria-hidden="true"><span class="exclusive" style="width:${(100 * s.exclusive) / max}%"></span><span class="shared" style="width:${(100 * s.shared) / max}%"></span></span><span class="feature-value">${partial ? (s.components.length ? n(s.tokens) + ' known' : 'Not established') : n(s.tokens)}<small>${partial ? e(featureReason(f) || 'Partial source facts') : n(s.exclusive) + ' exclusive · ' + n(s.shared) + ' shared'}</small></span></button>`
+    const resolved = [...completeFeatures].sort((a, b) =>
+      state.featureSort === 'light' ? a.tokens - b.tokens : b.tokens - a.tokens,
+    )
+    const max = Math.max(1, ...features.map((f) => f.tokens))
+    const row = (f: Feature) => {
+      const { partial, exclusive, shared } = f
+      return `<button type="button" class="feature-row ${partial ? 'partial' : ''}" data-feature="${e(f.id)}" aria-pressed="${state.feature === f.id}"><span class="feature-label"><strong>${e(f.name)}</strong><small class="path">${e(f.path)}</small></span><span class="stack-track" aria-hidden="true"><span class="exclusive" style="width:${(100 * exclusive) / max}%"></span><span class="shared" style="width:${(100 * shared) / max}%"></span></span><span class="feature-value">${footprintTokens(f)}<small>${partial ? e(partial) : n(exclusive) + ' exclusive · ' + n(shared) + ' shared'}</small></span></button>`
     }
     $('feature-chart').innerHTML =
-      resolved.map((f) => row(f, false)).join('') +
+      resolved.map(row).join('') +
       `<p class="ranking-divider">Partial footprints · known portions are not complete rankings</p>` +
-      incomplete.map((f) => row(f, true)).join('')
+      partialFeatures.map(row).join('')
     document
       .querySelectorAll<HTMLElement>('[data-feature-sort]')
       .forEach((b) =>
         b.setAttribute('aria-pressed', String(b.dataset.featureSort === state.featureSort)),
       )
     $('feature-section-summary').textContent =
-      D.features.length + ' specification files · size, sharing and exact links'
+      features.length + ' specification files · size, sharing and exact links'
     renderFeatureInspector()
     renderFeatureMap()
   }
 
   function renderFeatureMap() {
-    const complete = D.features.filter((f) => !featureReason(f))
     const w = 720,
       left = 58,
       right = 30,
       bottom = 64
     let h = 330,
       top = 90
-    const xDomain = niceDomain(Math.max(0, ...complete.map((f) => footprint(f).tokens))),
-      yDomain = niceDomain(Math.max(0, ...complete.map((f) => footprint(f).files.length)))
+    const xDomain = niceDomain(Math.max(0, ...completeFeatures.map((f) => f.tokens))),
+      yDomain = niceDomain(Math.max(0, ...completeFeatures.map((f) => f.files.length)))
     const maxX = xDomain.max,
       maxY = yDomain.max
     const x = (value: number) => left + ((w - left - right) * value) / maxX,
       y = (value: number) => h - bottom - ((h - top - bottom) * value) / maxY
-    const points = complete.map((f, i) => {
-      const st = footprint(f)
-      return { f, st, index: i + 1, x: x(st.tokens), y: y(st.files.length) }
-    })
+    const points = completeFeatures.map((f, i) => ({
+      f,
+      index: i + 1,
+      x: x(f.tokens),
+      y: y(f.files.length),
+    }))
     const groups = [],
       proximity = (64 * w) / ($('feature-scatter').clientWidth || w)
     for (const point of [...points].sort(
-      (a, b) => a.st.files.length - b.st.files.length || a.x - b.x,
+      (a, b) => a.f.files.length - b.f.files.length || a.x - b.x,
     )) {
       const group = groups[groups.length - 1],
         last = group?.[group.length - 1]
-      if (last && last.st.files.length === point.st.files.length && point.x - last.x < proximity)
+      if (last && last.f.files.length === point.f.files.length && point.x - last.x < proximity)
         group.push(point)
       else groups.push([point])
     }
@@ -950,7 +966,7 @@ export function reportClient(D: ReportData) {
     const headroom = (lanes - 1) * 36
     h += headroom
     top += headroom
-    for (const point of points) point.y = y(point.st.files.length)
+    for (const point of points) point.y = y(point.f.files.length)
     type Position = { x: number; y: number }
     const spatial = (distance: number) => {
       const cells = new Map<string, Position[]>()
@@ -1040,86 +1056,76 @@ export function reportClient(D: ReportData) {
     for (const point of points) point.y += shift
     for (const label of labels) label.position.y += shift
     const plot = labels
-      .map(({ point: { f, st, index, x: xx, y: yy }, position: { x: labelX, y: labelY } }) => {
+      .map(({ point: { f, index, x: xx, y: yy }, position: { x: labelX, y: labelY } }) => {
         const offset = labelX !== xx || labelY !== yy,
           distance = Math.hypot(xx - labelX, yy - labelY) || 1
         const edgeX = labelX + (13 * (xx - labelX)) / distance,
           edgeY = labelY + (13 * (yy - labelY)) / distance
-        return `<g class="feature-map-point scatter-point ${state.feature === f.id ? 'is-selected' : ''}" role="button" tabindex="0" data-feature="${e(f.id)}" aria-pressed="${state.feature === f.id}" aria-label="${index}. ${e(f.path)}: ${n(st.tokens)} source component tokens, ${st.files.length} distinct files">${offset ? `<polyline class="feature-point-leader" points="${xx},${yy} ${edgeX},${edgeY}"/>` : ''}<circle class="feature-source-dot" data-feature-location="${e(f.id)}" data-tokens="${st.tokens}" data-files="${st.files.length}" cx="${xx}" cy="${yy}" r="3"/><circle class="feature-point-badge" data-feature-label="${e(f.id)}" cx="${labelX}" cy="${labelY}" r="13"/><circle class="selection-ring" cx="${labelX}" cy="${labelY}" r="19"/><text class="feature-marker-number" x="${labelX}" y="${labelY}">${index}</text></g>`
+        return `<g class="feature-map-point scatter-point ${state.feature === f.id ? 'is-selected' : ''}" role="button" tabindex="0" data-feature="${e(f.id)}" aria-pressed="${state.feature === f.id}" aria-label="${index}. ${e(f.path)}: ${n(f.tokens)} source component tokens, ${f.files.length} distinct files">${offset ? `<polyline class="feature-point-leader" points="${xx},${yy} ${edgeX},${edgeY}"/>` : ''}<circle class="feature-source-dot" data-feature-location="${e(f.id)}" data-tokens="${f.tokens}" data-files="${f.files.length}" cx="${xx}" cy="${yy}" r="3"/><circle class="feature-point-badge" data-feature-label="${e(f.id)}" cx="${labelX}" cy="${labelY}" r="13"/><circle class="selection-ring" cx="${labelX}" cy="${labelY}" r="19"/><text class="feature-marker-number" x="${labelX}" y="${labelY}">${index}</text></g>`
       })
       .join('')
     $('feature-scatter').innerHTML =
       `<svg viewBox="0 0 ${w} ${h}" data-domain-x="${maxX}" data-domain-y="${maxY}" role="group" aria-label="Specification implementation size versus distinct files touched. Each numbered label selects one specification. Small dots preserve exact positions; nearby labels move for readability. Missing-handler footprints are not plotted."><text x="${left}" y="18" class="axis-title">Distinct files touched</text>${yDomain.ticks.map((i) => `<line x1="${left}" x2="${w - right}" y1="${y(i)}" y2="${y(i)}" class="grid-line"/><text x="${left - 14}" y="${y(i) + 4}" text-anchor="end">${i}</text>`).join('')}${xDomain.ticks.map((v) => `<text x="${x(v)}" y="${h - bottom + 25}" text-anchor="middle">${axisNumber(v)}</text>`).join('')}<text x="${(w + left - right) / 2}" y="${h - 8}" text-anchor="middle" class="axis-title">Reachable source component tokens</text>${plot}</svg>`
     $('feature-map-key').innerHTML = points
       .map(
-        ({ f, st, index }) =>
-          `<button type="button" class="feature-key-row" data-feature="${e(f.id)}" aria-pressed="${state.feature === f.id}"><span class="feature-key-number" aria-hidden="true">${index}</span><span><strong>${e(f.name)}</strong><span class="caption">${n(st.tokens)} component tokens · ${st.files.length} files touched</span></span></button>`,
+        ({ f, index }) =>
+          `<button type="button" class="feature-key-row" data-feature="${e(f.id)}" aria-pressed="${state.feature === f.id}"><span class="feature-key-number" aria-hidden="true">${index}</span><span><strong>${e(f.name)}</strong><span class="caption">${n(f.tokens)} component tokens · ${f.files.length} files touched</span></span></button>`,
       )
       .join('')
     $('feature-map-mobile').innerHTML =
-      `<table><caption class="sr-only">Complete specification footprints</caption><thead><tr><th>Specification</th><th>Declaration tokens</th><th>Files touched</th></tr></thead><tbody>${complete.map((f) => `<tr><td>${featureButton(f.id, f.name)}</td><td>${n(footprint(f).tokens)}</td><td>${footprint(f).files.length}</td></tr>`).join('')}</tbody></table>`
+      `<table><caption class="sr-only">Complete specification footprints</caption><thead><tr><th>Specification</th><th>Declaration tokens</th><th>Files touched</th></tr></thead><tbody>${completeFeatures.map((f) => `<tr><td>${featureButton(f.id, f.name)}</td><td>${n(f.tokens)}</td><td>${f.files.length}</td></tr>`).join('')}</tbody></table>`
     $('feature-map-incomplete').innerHTML =
-      `<strong>Partial or unspecified footprints are not plotted as complete.</strong><div class="related">${D.features
-        .filter((f) => featureReason(f))
+      `<strong>Partial or unspecified footprints are not plotted as complete.</strong><div class="related">${partialFeatures
         .map((f) =>
           featureButton(
             f.id,
-            `${f.name} · ${footprint(f).tokens ? n(footprint(f).tokens) + ' component tokens known' : 'no complete measurement'} · ${e(featureReason(f) || 'Partial footprint')}`,
+            `${f.name} · ${f.tokens ? n(f.tokens) + ' component tokens known' : 'no complete measurement'} · ${f.partial}`,
           ),
         )
         .join('')}</div>`
   }
   function renderFeatureInspector() {
-    if (!D.features.length) {
+    if (!features.length) {
       $('feature-inspector').innerHTML =
         '<p class="empty-state">No indexed specifications were recorded.</p>'
       return
     }
-    const f = feature(state.feature),
-      s = footprint(f)
-    const partial = featureReason(f)
+    const f = feature(state.feature)
+    const { partial, tokensByPath, files, exclusive, shared } = f
     $('feature-inspector').innerHTML =
-      `<p class="eyebrow">SELECTED SPECIFICATION</p><h3 class="detail-title">${e(f.name)}</h3><p class="path caption">${e(f.path)}</p>${tag(partial ? partial : 'Structural footprint resolved', partial ? 'warn' : 'good')}${stat('Reachable source component tokens', partial ? (s.components.length ? n(s.tokens) + ' known' : 'Not established') : n(s.tokens))}${stat(partial ? 'Known exclusive / shared tokens' : 'Exclusive / shared tokens', partial && !s.components.length ? 'Not established' : n(s.exclusive) + ' / ' + n(s.shared))}${stat(partial ? 'Known full cost of files touched' : 'Full cost of files touched', partial && !s.files.length ? 'Not established' : n(sum(s.files)) + ' tokens')}${stat('Actions bound', f.actions.length - s.missing.length + ' / ' + f.actions.length)}<p class="chart-note">Touched-file cost includes unrelated declarations and overhead. Component costs remain separate from complete file accounting. Neither is a verified savings estimate.</p><h4>Actions &amp; bindings</h4>${f.actions
+      `<p class="eyebrow">SELECTED SPECIFICATION</p><h3 class="detail-title">${e(f.name)}</h3><p class="path caption">${e(f.path)}</p>${tag(partial ? partial : 'Structural footprint resolved', partial ? 'warn' : 'good')}${stat('Reachable source component tokens', footprintTokens(f))}${stat(partial ? 'Known exclusive / shared tokens' : 'Exclusive / shared tokens', partial && !tokensByPath.size ? 'Not established' : n(exclusive) + ' / ' + n(shared))}${stat(partial ? 'Known full cost of files touched' : 'Full cost of files touched', partial && !files.length ? 'Not established' : n(sum(files)) + ' tokens')}${stat('Actions bound', f.actions.length - f.missing + ' / ' + f.actions.length)}<p class="chart-note">Touched-file cost includes unrelated declarations and overhead. Component costs remain separate from complete file accounting. Neither is a verified savings estimate.</p><h4>Actions &amp; bindings</h4>${f.actions
         .map((a) => {
           const b = binding(a)
           return `<div class="binding-detail"><span class="mono">${e(a)}</span>${b?.handler ? componentButton(component(b.handler)) : tag('Missing binding', 'warn')}</div>`
         })
         .join(
           '',
-        )}<h4>Files reached</h4><div class="related">${s.files.length ? s.files.map((g) => fileButton(g.path, `${g.path} · ${n(sum(s.components.filter((c) => c.file === g.path)))} component tokens`)).join('') : '<p class="caption">No complete implementation footprint is established. Inspect bindings, compiled observations and analysis findings.</p>'}</div><h4>Required observations</h4>${f.checks.map((c) => `<div class="observation"><span class="mono">${e(c.selector)}</span>${evidenceTag(statusFor(c))}<small class="caption">${e(c.action)} · line ${c.line}${resultFor(c)?.error ? ' · ' + e(resultFor(c)?.error) : ''}</small></div>`).join('')}<p class="caption">A specification link is a static connection; the observed response result is shown separately.</p>`
+        )}<h4>Files reached</h4><div class="related">${files.length ? files.map(({ path }) => fileButton(path, `${path} · ${n(tokensByPath.get(path)!)} component tokens`)).join('') : '<p class="caption">No complete implementation footprint is established. Inspect bindings, compiled observations and analysis findings.</p>'}</div><h4>Required observations</h4>${f.checks.map((c) => `<div class="observation"><span class="mono">${e(c.selector)}</span>${evidenceTag(statusFor(c))}<small class="caption">${e(c.action)} · line ${c.line}${resultFor(c)?.error ? ' · ' + e(resultFor(c)?.error) : ''}</small></div>`).join('')}<p class="caption">A specification link is a static connection; the observed response result is shown separately.</p>`
   }
   function renderMatrix() {
-    const files = D.files.filter(sourceFile)
     $('feature-matrix').innerHTML =
-      `<table><caption class="sr-only">Source component tokens reached by specification and file</caption><thead><tr><th>File with source components</th><th class="num">Full file cost</th>${D.features.map((f) => `<th>${featureButton(f.id, f.id)}</th>`).join('')}</tr></thead><tbody>${files
+      `<table><caption class="sr-only">Source component tokens reached by specification and file</caption><thead><tr><th>File with source components</th><th class="num">Full file cost</th>${features.map((f) => `<th>${featureButton(f.id, f.id)}</th>`).join('')}</tr></thead><tbody>${sourceFiles
         .map(
           (g) =>
-            `<tr><td>${fileButton(g.path)}</td><td class="num">${n(g.tokens)}</td>${D.features
+            `<tr><td>${fileButton(g.path)}</td><td class="num">${n(g.tokens)}</td>${features
               .map((f) => {
-                const linked = prod(g).filter((c) => c.features.includes(f.id)),
-                  v = sum(linked)
-                return `<td class="cell">${linked.length ? `<button type="button" data-cell-file="${e(g.path)}" data-cell-feature="${e(f.id)}" style="--cell-strength:${Math.min(0.65, 0.12 + v / 4000)}" aria-label="${e(f.name)} reaches ${n(v)} component tokens in ${e(g.path)}">${n(v)}</button>` : featureReason(f) ? '<span title="The implementation footprint is not completely established">?</span>' : '<span aria-label="No linked source components">—</span>'}</td>`
+                const v = f.tokensByPath.get(g.path)
+                return `<td class="cell">${v !== undefined ? `<button type="button" data-cell-file="${e(g.path)}" data-cell-feature="${e(f.id)}" style="--cell-strength:${Math.min(0.65, 0.12 + v / 4000)}" aria-label="${e(f.name)} reaches ${n(v)} component tokens in ${e(g.path)}">${n(v)}</button>` : f.partial ? '<span title="The implementation footprint is not completely established">?</span>' : '<span aria-label="No linked source components">—</span>'}</td>`
               })
               .join('')}</tr>`,
         )
         .join('')}</tbody></table>`
   }
   function renderUnrooted() {
-    const files = D.files
-      .map((f) => {
-        const declarations = cs(f).filter(
-          (c) => state.unrootedKind === 'all' || c.kind === state.unrootedKind,
-        )
-        const gaps = declarations.filter((c) => !c.features.length)
-        return {
-          f,
-          count: declarations.length,
-          gaps: gaps.length,
-          linked: sum(declarations.filter((c) => c.features.length)),
-          total: sum(declarations),
-          without: sum(gaps),
-        }
-      })
+    const files = indexedFiles
+      .map((f) => ({
+        f,
+        ...(state.unrootedKind === 'all'
+          ? f.costs
+          : state.unrootedKind === 'production'
+            ? f.source
+            : componentCosts(f.components.filter((c) => c.kind === state.unrootedKind))),
+      }))
       .filter((c) => c.gaps)
     const linkedShare = ({ total, linked }: (typeof files)[number]) =>
       total ? linked / total : Infinity

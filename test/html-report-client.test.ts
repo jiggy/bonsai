@@ -375,7 +375,13 @@ test('mixed files retain full costs, local exact-observation choices, and nested
 })
 
 test('gap rankings include mixed files and sort by token amount or lowest linked share', () => {
-  const ui = harness(fixture())
+  const testPath = 'test/checkout.test.ts'
+  const ui = harness(
+    fixture(false, (source) => {
+      source.files.push({ file: testPath, tokens: 70 })
+      source.components.push(component(testPath, 'old-test', 17, { kind: 'test' }))
+    }),
+  )
   const rows = () => [
     ...ui
       .get('unrooted-ranking')
@@ -387,6 +393,13 @@ test('gap rankings include mixed files and sort by token amount or lowest linked
   ui.change('unrooted-sort', 'share')
   assert.equal(rows()[0]![1], 'src/wholly-unlinked.ts')
   assert.equal(rows()[1]![1], 'src/nested/orders.ts')
+  assert.equal(rows().length, 2)
+  ui.change('unrooted-filter', 'all')
+  assert.equal(rows().length, 3)
+  ui.change('unrooted-filter', 'test')
+  assert.equal(rows().length, 1)
+  assert.equal(rows()[0]![1], testPath)
+  assert.match(plain(rows()[0]![2]!), /17 component tokens · 70 full file tokens/)
   ui.change('file-filter', 'no-components')
   assert.match(ui.text('file-rows'), /README\.md/)
   assert.doesNotMatch(ui.get('file-rows').innerHTML, /data-file="src\/nested\/orders.ts"/)
