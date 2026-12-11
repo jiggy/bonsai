@@ -152,3 +152,9 @@ Preserve both forms in [the exact records](b663ff0-verification.json).
 A [local package identity probe](local-package-identity.md) reproduces the need
 to establish the installed module's transitive source before attributing it to a
 measured package. It is an exploratory runtime observation.
+
+[Repricing the observed inventory](page-current-reprice.json) on the same draft
+weighted-v3 policy gives 724,744 cost units for PR #74 and 724,188 for the
+combined PR #75, a reduction of 556 units. Both exact archived input inventories
+matched the original fingerprints before computing fresh role facts. Keep those
+prices separate from the observed size rejections and the active raw allowance.
