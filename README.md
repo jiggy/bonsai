@@ -96,3 +96,7 @@ via `src/inventory.ts`. Compute the protected role facts on that inventory
 using the recorded source classifications, and price them with
 `src/retained-cost.ts`. These are retrospective prices for recorded facts.
 They establish a maintenance example at one surface.
+
+## Convergence review
+
+[Measured responsibilities and continuation decisions](convergence-options.md) identify large reductions to investigate and the evidence required before adopting one weighted target.
