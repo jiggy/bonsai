@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { Snapshot } from '../src/model.ts'
+import type { Decision, Snapshot } from '../src/model.ts'
 import { runCli } from './cli.ts'
 import { createProject } from './project.ts'
 
@@ -39,7 +39,8 @@ test('a reviewed One page connects an action to the maintained TSX export', (t) 
     'node_modules/react/package.json':
       '{"name":"react","exports":{"./jsx-runtime":"./jsx-runtime.d.ts"}}',
     'node_modules/react/jsx-runtime.d.ts': 'export namespace JSX { interface Element {} }',
-    'bindings.ts': 'import { open } from "./preview-action.ts"; export const actions = { open }',
+    'bindings.ts':
+      'import { open } from "./preview-action.ts"; export const actions = { open: open }',
     'preview-action.ts': 'export function open() { return { available: true } }',
     'copy.ts': 'export function PreviewTitle() { return null }',
     'routes/_layout.tsx': 'export default function Layout() { return null }',
@@ -55,11 +56,12 @@ test('a reviewed One page connects an action to the maintained TSX export', (t) 
   project.save()
   const check = () => {
     const result = runCli(['check', '--root', project.root, '--json', '--no-report'])
-    const report = JSON.parse(result.stdout) as { snapshot: Snapshot }
-    return { ...result, snapshot: report.snapshot }
+    assert.ok(result.stdout, result.stderr)
+    const report = JSON.parse(result.stdout) as { snapshot: Snapshot; decision: Decision }
+    return { status: result.status, ...report }
   }
   const connected = check()
-  assert.equal(connected.status, 0, connected.stderr || connected.stdout)
+  assert.equal(connected.status, 0, connected.decision.violations.join('\n'))
   const observation = connected.snapshot.contracts.checks[0]!.id
   assert.deepEqual(connected.snapshot.ancestry[`${file}#Preview`], [observation])
   assert.deepEqual(connected.snapshot.ancestry['routes/_layout.tsx#Layout'], [observation])
@@ -79,7 +81,7 @@ test('a reviewed One page connects an action to the maintained TSX export', (t) 
     }),
   )
   const mismatch = check()
-  assert.equal(mismatch.status, 2, mismatch.stderr || mismatch.stdout)
+  assert.equal(mismatch.status, 2, mismatch.decision.violations.join('\n'))
   assert.equal(mismatch.snapshot.ancestry[`${file}#Preview`], undefined)
   assert.equal(mismatch.snapshot.ancestry['routes/_layout.tsx#Layout'], undefined)
   assert.ok(
@@ -90,7 +92,7 @@ test('a reviewed One page connects an action to the maintained TSX export', (t) 
   project.config.maintained = project.config.maintained.filter((path) => path !== 'tsconfig.json')
   project.save()
   const missingConfig = check()
-  assert.equal(missingConfig.status, 2, missingConfig.stderr || missingConfig.stdout)
+  assert.equal(missingConfig.status, 2, missingConfig.decision.violations.join('\n'))
   assert.ok(
     missingConfig.snapshot.source.problems.some((problem) => problem.includes('tsconfig.json')),
   )

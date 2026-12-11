@@ -478,7 +478,7 @@ export function collectSourceGraph(
   }
   if (httpRoutes) checkHttpRoutes(ts, root, httpRoutes, source, program, nodes, symbols)
   if (onePages)
-    for (const { owner, target, declaration } of onePageEntries(
+    for (const { owner, target, actionNode } of onePageEntries(
       ts,
       root,
       onePages,
@@ -486,7 +486,7 @@ export function collectSourceGraph(
       program,
       nodes,
     ))
-      connect(owner, target, declaration, 'entry-point')
+      connect(owner, target, actionNode, 'entry-point')
   moduleInitialization(root, source, program, nodes, entries, runtimeUses, launches, connect)
   // Imported local modules must be inside the measured inventory.
   const included = new Set(files.map((file) => resolve(root, file)))

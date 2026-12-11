@@ -4,7 +4,7 @@ import type TypeScript from 'typescript'
 import type { Component, Source } from './model.ts'
 
 export type OnePages = { buildInfo: string; actions: Record<string, string> }
-type PageEntry = { owner: Component; target: Component; declaration: TypeScript.Node }
+type PageEntry = { owner: Component; target: Component; actionNode: TypeScript.Node }
 
 const directoryPattern = /^[A-Za-z0-9_][\w.-]*(?:\/[A-Za-z0-9_][\w.-]*)*$/
 const urlPattern = /^\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+$/
@@ -60,7 +60,7 @@ export function onePageEntries(
 ): PageEntry[] {
   const project = posix.dirname(posix.dirname(config.buildInfo))
   const maintained = new Set(source.files.map(({ file }) => file))
-  const owners = new Map([...nodes.values()].map((component) => [component.id, component]))
+  const owners = new Map([...nodes].map(([node, component]) => [component.id, { node, component }]))
   const matched: PageEntry[] = []
   let routerRoot: string | undefined
   let pages: unknown[] | undefined
@@ -101,8 +101,8 @@ export function onePageEntries(
       problem(`Build exactly one literal SPA route ${module} for this URL`)
       continue
     }
-    const owner = owners.get(source.actions[action])
-    if (!owner || owner.kind !== 'production') {
+    const handler = owners.get(source.actions[action])
+    if (handler?.component.kind !== 'production') {
       problem('Register a maintained action handler')
       continue
     }
@@ -129,7 +129,7 @@ export function onePageEntries(
         problem(`Keep one named default function export in maintained production file ${file}`)
         break
       }
-      entries.push({ owner, target, declaration })
+      entries.push({ owner: handler.component, target, actionNode: handler.node })
     }
     if (entries.length === layouts.length + 1) matched.push(...entries)
   }
