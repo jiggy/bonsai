@@ -1,0 +1,60 @@
+{
+  "name": "Bonsai matched root review",
+  "on": {
+    "push": {
+      "branches": [
+        "evidence/matched-root-032dcd9"
+      ]
+    }
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "jobs": {
+    "observation": {
+      "runs-on": "ubuntu-24.04-arm",
+      "timeout-minutes": 10,
+      "env": {
+        "BASELINE": "546d09733e37c86ba1663cabf3b4a282209f7239",
+        "REVIEW": "3ec84ccbe2dca803bcb279ba11fcb052fa8c1827",
+        "CANDIDATE": "032dcd9c1472ed4159079d09cf1b8c7e853c5e97",
+        "RAYON_NUM_THREADS": "1",
+        "NO_COLOR": "1"
+      },
+      "steps": [
+        {
+          "uses": "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "with": {
+            "ref": "032dcd9c1472ed4159079d09cf1b8c7e853c5e97",
+            "fetch-depth": 0,
+            "persist-credentials": false
+          }
+        },
+        {
+          "uses": "oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6",
+          "with": {
+            "bun-version": "1.4.4"
+          }
+        },
+        {
+          "name": "Qualify the pinned native TypeScript collector",
+          "run": "bun install --frozen-lockfile --ignore-scripts\nrustup toolchain install 1.86.0 --profile minimal --component rust-analyzer --component rust-src\nbun test --isolate --timeout 30000 test/tsrs-collector.test.ts"
+        },
+        {
+          "name": "Measure three exact trees with one checker and policy",
+          "run": "\nset -euo pipefail\nout=\"$RUNNER_TEMP/matched-root\"\nmkdir -p \"$out\"\ngit show \"$BASELINE:bonsai.json\" > \"$out/reviewed-bonsai.json\"\nfor pair in \"base:$BASELINE\" \"reviewed:$REVIEW\" \"candidate:$CANDIDATE\"; do\n  IFS=: read -r name revision <<< \"$pair\"\n  project=\"$RUNNER_TEMP/root-$name\"\n  mkdir -p \"$project\"\n  git archive \"$revision\" | tar -xf - -C \"$project\"\n  ln -s \"$PWD/node_modules\" \"$project/node_modules\"\n  git show -s --format='revision=%H%ntree=%T' \"$revision\" > \"$out/$name-tree.txt\"\n  git rev-parse \"$revision:bonsai.json\" >> \"$out/$name-tree.txt\"\n  status=0\n  (\n    cd \"$project\"\n    bun \"$GITHUB_WORKSPACE/src/cli.ts\" check --root \"$project\" \\\n      --policy \"$out/reviewed-bonsai.json\" --no-report --json\n  ) > \"$out/$name-check.json\" 2> \"$out/$name-stderr.txt\" || status=$?\n  printf '%s\n' \"$status\" > \"$out/$name-exit.txt\"\n  bun src/cli.ts history \"$out/$name-check.json\" --revision \"$revision\" --json \\\n    > \"$out/$name-checkpoint.json\"\ndone\npython3 - \"$out\" <<'PY'\nimport hashlib, json, sys\nfrom pathlib import Path\np = Path(sys.argv[1])\nchecks = {}\nfor name in (\"base\", \"reviewed\", \"candidate\"):\n    data = (p / f\"{name}-check.json\").read_bytes()\n    report = json.loads(data)\n    snapshot, decision = (report[key] for key in (\"snapshot\", \"decision\"))\n    checkpoint, = json.loads((p / f\"{name}-checkpoint.json\").read_text())[\"checkpoints\"]\n    assert checkpoint[\"reportDigest\"] == hashlib.sha256(data).hexdigest()\n    assert snapshot[\"evidence\"][\"complete\"] is True\n    assert not snapshot[\"unrooted\"]\n    assert len(decision[\"violations\"]) == 1 and decision[\"status\"] == \"reject\"\n    assert int((p / f\"{name}-exit.txt\").read_text()) == 1\n    assert decision[\"requiredReduction\"] == decision[\"retained\"] - decision[\"ceiling\"] > 0\n    feedback = report[\"timing\"][\"feedback\"]\n    assert feedback[\"elapsedMs\"] <= feedback[\"limitMs\"]\n    checks[name] = (checkpoint[\"actual\"], snapshot[\"identity\"], checkpoint[\"evidence\"])\nassert checks[\"base\"][1] == checks[\"reviewed\"][1] == checks[\"candidate\"][1]\nassert checks[\"base\"][2] == checks[\"reviewed\"][2] == checks[\"candidate\"][2]\nprint({name: known[0] for name, known in checks.items()})\nPY\n"
+        },
+        {
+          "name": "Retain exact reports and policy",
+          "if": "always()",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "matched-root",
+            "path": "${{ runner.temp }}/matched-root",
+            "retention-days": 30
+          }
+        }
+      ]
+    }
+  }
+}
