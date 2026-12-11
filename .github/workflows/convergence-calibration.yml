@@ -1,0 +1,59 @@
+{
+  "name": "Bonsai retained-cost calibration",
+  "on": {
+    "push": {
+      "branches": [
+        "evidence/convergence-calibration-2c2596e"
+      ]
+    }
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "jobs": {
+    "observation": {
+      "runs-on": "ubuntu-24.04-arm",
+      "timeout-minutes": 8,
+      "env": {
+        "CANDIDATE": "2c2596ec5aabc8c8b242989bfc755a995744de6a",
+        "DRAFT": "f1f6c73315123e439cd7598975fddcc410fc84a8",
+        "RAYON_NUM_THREADS": "1",
+        "NO_COLOR": "1"
+      },
+      "steps": [
+        {
+          "uses": "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "with": {
+            "ref": "2c2596ec5aabc8c8b242989bfc755a995744de6a",
+            "fetch-depth": 0,
+            "persist-credentials": false
+          }
+        },
+        {
+          "uses": "oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6",
+          "with": {
+            "bun-version": "1.4.4"
+          }
+        },
+        {
+          "name": "Install and qualify the same toolchain as root CI",
+          "run": "bun install --frozen-lockfile --ignore-scripts\nrustup toolchain install 1.86.0 --profile minimal --component rust-analyzer --component rust-src\nbun test --isolate --timeout 30000 test/tsrs-collector.test.ts"
+        },
+        {
+          "name": "Compare the governing and draft policy on one tree",
+          "run": "\nset -euo pipefail\nout=\"$RUNNER_TEMP/convergence\"\nmkdir -p \"$out\"\ngit --no-replace-objects status --porcelain --untracked-files=normal > \"$out/status.txt\"\ntest ! -s \"$out/status.txt\"\ngit --no-replace-objects log -1 --format='revision=%H%ntree=%T' > \"$out/tree.txt\"\ngit --no-replace-objects show \"$CANDIDATE:bonsai.json\" > \"$out/governing-bonsai.json\"\ngit --no-replace-objects show \"$DRAFT:bonsai.json\" > \"$out/draft-bonsai.json\"\n{ printf 'draft=%s\n' \"$DRAFT\"; bun --revision; python3 --version; uname -a; } > \"$out/identity.txt\"\nfor mode in raw weighted; do\n  selected=\"$CANDIDATE\"\n  if [ \"$mode\" = weighted ]; then selected=\"$DRAFT\"; fi\n  code=0\n  bun src/cli.ts check --intent-base \"$selected\" --no-report --json \\\n    > \"$out/$mode-check.json\" 2> \"$out/$mode-stderr.txt\" || code=$?\n  printf '%s\n' \"$code\" > \"$out/$mode-exit.txt\"\n  bun src/cli.ts history \"$out/$mode-check.json\" --revision \"$CANDIDATE\" --json \\\n    > \"$out/$mode-checkpoint.json\"\ndone\nbun src/cli.ts history \"$out/raw-checkpoint.json\" \"$out/weighted-checkpoint.json\" --json \\\n  > \"$out/accounting-bridge.json\"\nsha256sum \"$out/\"*.json > \"$out/digests.txt\"\npython3 - \"$out\" <<'PY'\nimport json, sys\nfrom pathlib import Path\nroot = Path(sys.argv[1])\nraw, weighted = [json.loads((root / f\"{m}-check.json\").read_text()) for m in (\"raw\", \"weighted\")]\nassert raw[\"decision\"][\"retained\"] == weighted[\"decision\"][\"retained\"]\nassert raw[\"snapshot\"][\"source\"][\"files\"] == weighted[\"snapshot\"][\"source\"][\"files\"]\nfor mode, report in ((\"raw\", raw), (\"weighted\", weighted)):\n    snapshot, decision = report[\"snapshot\"], report[\"decision\"]\n    assert snapshot[\"evidence\"][\"complete\"] is True, mode\n    assert decision[\"status\"] == \"reject\", decision\n    assert len(decision[\"violations\"]) == 1 and decision[\"requiredReduction\"] > 0, decision\n    assert (root / f\"{mode}-exit.txt\").read_text().strip() == \"1\"\nassert weighted[\"decision\"][\"retainedMeasurement\"][\"model\"] == \"weighted-v3\"\nassert sum(row[\"reason\"] == \"declared-passive-font\" for row in weighted[\"decision\"][\"retainedMeasurement\"][\"files\"]) == 3\nPY\n"
+        },
+        {
+          "name": "Save actual checks and replay inputs",
+          "if": "always()",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "convergence-calibration",
+            "path": "${{ runner.temp }}/convergence",
+            "retention-days": 30
+          }
+        }
+      ]
+    }
+  }
+}
