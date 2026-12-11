@@ -358,3 +358,18 @@ executed all 337 observations without unrooted production. The unchanged
 numerical ceiling isolates the accounting change. The archive retains the
 original reports, policy commit and replay inputs, as well as the separate
 [reconciliation record](a30fca2-v2-reconciliation.zip).
+
+### Ordered One page journey candidate
+
+The [verification record for `6969401`](6969401-verified-root.json) links the
+exact candidate, GitHub merge tree, full report and replayable checkpoint.
+Ordinary CI completed all 337 observations in 18.85 seconds with zero unrooted
+production. The unchanged raw policy rejected at 741,100 tokens against 24,371,
+down 603 from alpha.3 and 351 from the PR #74 candidate. Neither comparison is
+an integration decision. The separate pinned-policy x64 Action hit the
+20-second deadline twice and reported incomplete on both attempts. The source
+and reports are preserved under their original identities.
+
+- [Complete-root report and checkpoint](6969401-root-ci.zip)
+- [x64 Action, attempt one](6969401-root-action-first.zip)
+- [x64 Action, attempt two](6969401-root-action-second.zip)

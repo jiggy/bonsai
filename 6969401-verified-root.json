@@ -1,0 +1,165 @@
+{
+  "candidateHead": "6969401b057377895b0de8393339a338f9bcdefa",
+  "checkedMergeRevision": "e854781e82f60b8d33ceca6828385e16b36d7a90",
+  "candidateAndCheckedTree": "690f3708e24fd6058ff0d741d2b1bc8c4d635d7b",
+  "base": "546d09733e37c86ba1663cabf3b4a282209f7239",
+  "policyPath": "bonsai.json",
+  "rawChangeFromPublishedAlpha3": -603,
+  "rawChangeFromPr74Candidate": -351,
+  "comparisonAuthority": "Inventory observations under the same raw policy. Each report preserves its own checker identity. No admission or integration decision is inferred.",
+  "ordinaryCI": {
+    "workflowRun": 48856349685,
+    "workflowJob": 150235279613,
+    "attempt": 1,
+    "artifact": 16561625440,
+    "artifactSha256": "e42467861ddede147fec26674b7f51c6e0f610faf838c78835f47e40a377d13b",
+    "reportDigest": "ec8c99835b092f22bedc8c7b2e7cb31f772827fdb86be3de30e2d213a4643821",
+    "observedAt": "2026-12-11T19:17:47.166Z",
+    "fingerprint": "d1f3aa522f9a0261fea90ec8833a872bb3f4b9669a233c686cd74aa49979b1b9",
+    "execution": {
+      "schema": "bonsai-execution-v1",
+      "checker": {
+        "name": "@jigging/bonsai",
+        "version": "0.0.0-alpha.3",
+        "digest": "ad3601a352a9b9b5d8c8e4f947f3c5a0b629de90459b8d331b3047944f21d2a9"
+      },
+      "runtime": {
+        "name": "bun",
+        "version": "1.4.4",
+        "options": "95cb9b4f84ceff132cc7a875d8c192bf4997016a939ee64141c1fd628c0e8738"
+      },
+      "compiler": {
+        "name": "tsrs",
+        "version": "0.18.0-ts7.1.0-dev.20260929",
+        "digest": "c5311d51abcebda138d241d1ab5b7629a44a18129c3e66316539e008f98bc0d6"
+      }
+    },
+    "verification": {
+      "profile": "isolated-scenarios-v1",
+      "workers": 4
+    },
+    "required": 337,
+    "reportedObservations": {
+      "passed": 337
+    },
+    "unrooted": 0,
+    "feedback": {
+      "elapsedMs": 18850.656112999997,
+      "limitMs": 20000
+    },
+    "decision": {
+      "status": "reject",
+      "retained": 741100,
+      "ceiling": 24371,
+      "requiredReduction": 716729,
+      "surface": 91,
+      "violations": [
+        "Retained size exceeds ceiling by 716729 tokens"
+      ]
+    }
+  },
+  "x64Action": [
+    {
+      "workflowRun": 48856349665,
+      "workflowJob": 150235038362,
+      "attempt": 1,
+      "artifact": 16561006115,
+      "artifactSha256": "260fa0a42f3e170f921b3ae535b911dc961f3e4c3b49fefdf4372d376fbb35a4",
+      "reportDigest": "3fc108c235b5032987e907da3f12c9acc39415cb9ba02d6402b35be13e4076a7",
+      "observedAt": "2026-12-11T19:16:48.201Z",
+      "fingerprint": "d1f3aa522f9a0261fea90ec8833a872bb3f4b9669a233c686cd74aa49979b1b9",
+      "execution": {
+        "schema": "bonsai-execution-v1",
+        "checker": {
+          "name": "@jigging/bonsai",
+          "version": "0.0.0-alpha.3",
+          "digest": "ad3601a352a9b9b5d8c8e4f947f3c5a0b629de90459b8d331b3047944f21d2a9"
+        },
+        "runtime": {
+          "name": "bun",
+          "version": "1.4.4",
+          "options": "95cb9b4f84ceff132cc7a875d8c192bf4997016a939ee64141c1fd628c0e8738"
+        },
+        "compiler": {
+          "name": "tsrs",
+          "version": "0.18.0-ts7.1.0-dev.20260929",
+          "digest": "6787db85fd09b90fb23929138fba73a5a1a65574091a48357f8724d656d696ca"
+        }
+      },
+      "verification": {
+        "profile": "isolated-scenarios-v1",
+        "workers": 4
+      },
+      "required": 337,
+      "reportedObservations": {},
+      "unrooted": 0,
+      "feedback": {
+        "elapsedMs": 20034.141767999998,
+        "limitMs": 20000
+      },
+      "decision": {
+        "status": "incomplete",
+        "retained": 741100,
+        "ceiling": 24371,
+        "requiredReduction": 716729,
+        "surface": 91,
+        "violations": [
+          "Evidence collection interrupted: Error: Verification feedback deadline expired",
+          "Required evidence is missing, incomplete, or belongs to another candidate",
+          "Retained size exceeds ceiling by 716729 tokens"
+        ]
+      }
+    },
+    {
+      "workflowRun": 48856349665,
+      "workflowJob": 150236851450,
+      "attempt": 2,
+      "artifact": 16559674895,
+      "artifactSha256": "b2ec10bde19ad4668c3fad495effdbe748924749d372703a587b8446f726136a",
+      "reportDigest": "5c583c902fe171260526269cb673de5407d726bfcfe870ee3e2b09c0976c3897",
+      "observedAt": "2026-12-11T19:19:38.776Z",
+      "fingerprint": "d1f3aa522f9a0261fea90ec8833a872bb3f4b9669a233c686cd74aa49979b1b9",
+      "execution": {
+        "schema": "bonsai-execution-v1",
+        "checker": {
+          "name": "@jigging/bonsai",
+          "version": "0.0.0-alpha.3",
+          "digest": "ad3601a352a9b9b5d8c8e4f947f3c5a0b629de90459b8d331b3047944f21d2a9"
+        },
+        "runtime": {
+          "name": "bun",
+          "version": "1.4.4",
+          "options": "95cb9b4f84ceff132cc7a875d8c192bf4997016a939ee64141c1fd628c0e8738"
+        },
+        "compiler": {
+          "name": "tsrs",
+          "version": "0.18.0-ts7.1.0-dev.20260929",
+          "digest": "6787db85fd09b90fb23929138fba73a5a1a65574091a48357f8724d656d696ca"
+        }
+      },
+      "verification": {
+        "profile": "isolated-scenarios-v1",
+        "workers": 4
+      },
+      "required": 337,
+      "reportedObservations": {},
+      "unrooted": 0,
+      "feedback": {
+        "elapsedMs": 20038.424074,
+        "limitMs": 20000
+      },
+      "decision": {
+        "status": "incomplete",
+        "retained": 741100,
+        "ceiling": 24371,
+        "requiredReduction": 716729,
+        "surface": 91,
+        "violations": [
+          "Evidence collection interrupted: Error: Verification feedback deadline expired",
+          "Required evidence is missing, incomplete, or belongs to another candidate",
+          "Retained size exceeds ceiling by 716729 tokens"
+        ]
+      }
+    }
+  ]
+}
