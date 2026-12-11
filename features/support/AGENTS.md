@@ -1,69 +1,62 @@
 # Purpose
 
-Arrange isolated projects and observe Bonsai's public CLI and reusable GitHub Action for its executable specifications.
+Arrange independent projects and observe the actual Bonsai CLI and reusable GitHub Action.
 
 ## Ownership
 
-`cli.ts` owns real synchronous and asynchronous CLI launches. Its JSON-only `invoke` arrangements opt out of incidental HTML generation with `--no-report`; report examples call `runCli` with their actual default, explicit, or disabled report options. Every CLI check, analysis, application call, and observation still executes. Optional test-only `BONSAI_SPEC_TRACE` writes start/completion timing records outside maintained fixture inputs; it never changes commands, reports, or evidence. `project.ts` owns disposable fixture files and policies. Domain helpers arrange inputs and return CLI reports or independently observed filesystem/process facts. `actions.ts` binds the stable public command identities and the reusable `jiggy/bonsai` operation. It loads only the requested fixture through literal local imports, preserving source ancestry without eagerly initializing unrelated helpers in each isolated worker. `github-action.ts` runs the same action entry point used by the composite, against an independent Git consumer; it reports real exit codes and action outputs without deriving acceptance. `control-depth.ts` arranges equivalent nested and guard-clause applications under an explicit structural policy. Its real nested check explicitly uses the supported serial mode: both application observations still execute, while worker isolation remains covered by its dedicated contracts and regressions.
+- `cli.ts` launches real commands. JSON-only `invoke` arrangements use `--no-report`. Report
+  examples preserve their default, explicit and disabled output paths. `project.ts` owns disposable
+  fixtures. `actions.ts` binds public commands and loads only the selected fixture through literal
+  local imports.
+- `github-action.ts` runs the composite’s entry point against an independent Git project and returns
+  real exit codes and outputs. The trusted-budget fixture’s symlink stays outside the checkout.
+  Clean up both paths and let the CLI resolve identity.
+- `integrations.ts` arranges separate publisher deliverables, literal Jig routes and a real HTTP
+  Request/Response through a maintained bridge and named re-export. Return real CLI facts and
+  independently read context and invocation markers. Type-only Jig fixtures establish static facts.
+  Installed-framework qualification belongs in the explicit smoke.
+- `intent.ts` exercises actual Python consumers, recorded fingerprints and committed Git bases for
+  replay and independent moves. Keep withdrawal and review observations grounded in effective
+  reports and authored intent, including shared behavior, declared dependents, continuing
+  obligations, flags, and history after pruning.
 
 ## Local Contracts
 
-The history arrangement saves an actual check report, then reads it through the
-public history command with a proposed allowance. The feature owns expectations.
-
-`report.ts` arranges mixed-source, missing-binding, and valid projects; invokes real `check` commands with explicit, default, or disabled HTML output; and independently reads any saved report alongside the original JSON. The opt-out arrangement makes all project inputs and its root read-only, then restores permissions before cleanup. It does not calculate policy decisions or ancestry.
-
-`integrations.ts` arranges publisher vocabulary mapped to separate sample/materials observations and a literal Jig binding route with an explicit project directory. It returns actual check/explain reports and independently reads invocation/context or loading markers. Type-only Jig stand-ins establish static ancestry cases; installed-framework qualification belongs in the explicit network smoke check.
-The HTTP fixture uses a real Request and Response through a maintained bridge and named re-export. It arranges missing route and incorrect response variants and returns the CLI decision through the existing `check` binding.
-
-`intent.ts` checks real Python consumers under reviewed policy. It supplies recorded fingerprints for the original order plan, the proposed withdrawal, and the distinct pilot observation. Its replay and independent move examples use a committed Git base. The pickup consumer returns the real withdrawal preview with shared behavior, a declared dependent experiment, and a continuing obligation.
-
-Product review observes the commitment IDs and objective groups visible in the bounded human check. It uses passing pickup fixtures with recorded experiments and an active retirement obligation.
-The guardrail example observes the selected commitment's rendered review entry with supporting product evidence and a breached operational limit.
-Withdrawal uses authored flag references to distinguish a shared rollout control from a separate declared prerequisite.
-Objective history observes the real read-only CLI response from retained intent and decision notes, with the old variant and its executable contracts absent.
-
-- Use the real CLI and production native checker. Helpers must not calculate expected policy decisions or mark observations passed.
-- Keep fixtures independent and remove them in `finally`. Runtime logs and markers stay outside their explicit maintained input lists.
-- Keep action names aligned with public operations. Fixture names, extra cases, and helper result aliases must not manufacture product allowance.
-- Preserve product promises and regression coverage across layers. Move technical assertions into explicit tests rather than preserving them as allowance-earning selectors. Name the destinations in review.
-- Keep network installation checks in release validation, outside ordinary feature verification.
-- Do not raise the root deadline, change its coefficients, or exclude authored files to accommodate these specifications.
-
-The evidence-tamper arrangement invokes a handler that returns the wrong result and replaces its process transport to rewrite outgoing evidence. Return the actual CLI report; do not interpret a transport mutation as a test verdict.
+- Follow the root [BDD workflow](../../docs/bdd.md). Support arranges, runs and observes. Use
+  actual CLI and native analysis, and keep expectations and acceptance decisions in the features and
+  checker. Keep test modules outside acceptance imports. Prefer raw reports and independently
+  verified effects to synthesized verdicts.
+- Clean up fixtures in `finally`. Keep markers and traces outside maintained fixture inputs and
+  reports. Neither `BONSAI_SPEC_TRACE` nor `BONSAI_SPEC_CASES` changes the verdict. Trace
+  asynchronous and synchronous commands and correlate case labels by PID and time.
+- Use named imports, fixed module-relative entry points and explicit subprocess options so the
+  source adapter can trace real dependencies.
+- For JSON and execution examples, disable incidental report writes where the artifact is outside
+  the observation. Report examples run their explicit modes and read actual saved bytes. Restore
+  read-only fixture permissions before cleanup.
+- Preserve stateless serial fixture checks where selected, including Rust and control-depth.
+  Dedicated fresh-state and interruption fixtures and the outer root gate use isolated verification.
+  The interruption barrier must observe live lanes before the fixture’s 1.5-second expiry. Infer
+  waiting work from observed starts. Keep the saved root deadline and scope.
+- History saves a real rejection and asks the public history command to price it. Accounting checks
+  base and pruned revisions under the same reviewed policy. Evidence mutation returns the real check
+  report. UX fixtures preserve canonical facts across output and copied retries. Basic fixtures
+  distinguish application loading, handler execution and complete requirement order.
+- Supporting fixtures use real Bun assertions and compatible report records. The scoped-coverage
+  fixture uses actual executed-function counters and omits the selected module in the negative case.
+  Reserve installed coverage or runner qualification for the explicit pinned technical smoke.
 
 ## Work Guidance
 
-The blocked consuming project's expiry example uses a 1.5-second fixture policy;
-the live barrier must still observe all available lanes running before expiry.
-The root follows its saved feedback policy. Diagnostic command traces cover
-asynchronous interruption checks as well as synchronous CLI calls.
-Optional `BONSAI_SPEC_CASES` records bounded check fixture and case labels at
-dispatch. Correlate their worker PID and timestamp with the command trace. Keep
-these records outside maintained fixture inputs and out of verdicts and reports.
-
-`ux.ts` returns each check's own canonical report; output mode and copied retries do not create new namespaces for the same facts. Exact wrapping and timing headings remain technical observations. Product checks inherit the normal CLI environment; terminal and locale overrides are supplied by technical tests. Copied retries receive their bootstrap paths as quoted shell arguments. `basic.ts` observes application loading separately from handler calls and projects actual requirement content in canonical order without removing duplicates. `verification.ts` identifies waiting work from observed start events at a live interruption barrier; input IDs do not identify queue position. `accounting.ts` checks the base and pruned revisions separately under the same reviewed policy. Basic admission, accounting, stateless ancestry, and supporting-runner fixtures explicitly use `--serial` for their stateless application examples, preserving every required invocation and execution-log observation without paying for incidental module isolation. The outer root gate, the dedicated fresh-state examples, and the interruption fixtures keep automatic isolated verification.
-
-Use named imports, fixed module-relative CLI entry points, and explicit subprocess option properties so the current adapter can trace the specification-to-implementation connection.
-
-Admission, accounting, control-depth, counter-state, verification, ancestry, supporting-suite, Python, and saved-scope checks disable optional HTML generation because their contracts observe JSON or application execution. The machine JSON and quiet human UX cases also disable HTML because they verify the verdict and output streams. `report.ts` retains default, requested, and disabled artifacts. The recovery and reusable-Action arrangements retain their command paths.
-
-Keep technical-only fixtures and assertions in `test/`; acceptance support must not import test modules. Shared arrangements may be reused by technical tests. Prefer a raw public report over cosmetic projections, and use independent logs, byte comparisons, or process observations when the product consequence needs them. Never return an opaque scenario verdict or compute the expected policy answer.
-
-State the arranged context in feature prose, not only a fixture identifier. Keep each canonical action limited to its named public operation; another command's result must not be nested under it to create more surface.
-
-The trusted-budget example accesses its Git checkout through a symlink, exercising real root-identity validation on every host. Keep the alias outside the target tree, clean up both paths, and let the CLI resolve identity rather than canonicalizing away the example's context.
-
-`python.ts` and `rust.ts` arrange Python-only and Rust-only consuming projects with native bindings and observe the canonical check report; the Rust arrangement uses the explicitly installed pinned tools and a stateless serial check. Backend metadata and syntax permutations remain technical tests.
-
-`runners.ts` arranges a real Bun assertion and a Vitest-compatible report to distinguish configured supporting success, failure, skipped work, and stale output. It is not an installed Vitest runner; pinned framework compatibility belongs in the explicit technical smoke test. Do not manufacture passed product observations or gate decisions in this arrangement.
+Keep feature prose responsible for fixture meaning and expected outcomes. Leave syntax permutations
+and exact report layout to technical tests.
 
 ## Verification
 
-`bun run test:specs -- --scenario NAME` provides focused authored-example feedback. `bun run test:features` executes all product contracts through the full root gate and archived checker. `bun run test:spec-sensitivity` proves selected authored observations reject controlled product faults in disposable copies. See [the BDD guide](../../docs/bdd.md).
+Use `bun run test:specs -- --scenario NAME` for focused examples, `bun run test:features` for the
+complete root and archive checks, and `bun run test:spec-sensitivity` for controlled product faults.
+See the [BDD guide](../../docs/bdd.md#implement-and-verify-the-agreed-rule).
 
 ## Child DOX Index
 
-None.
-
-The scoped-coverage arrangement uses actual supporting assertions and explicit executed-function counters to emit compatible per-file coverage records. The omitted-module case deliberately narrows those records. It is not a real Vitest or coverage-engine installation; pinned technical smoke validates upstream compatibility separately.
+None. This file owns the full subtree.
