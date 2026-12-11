@@ -426,3 +426,17 @@ Reapplying the same raw measurer to the original five-file patch shows
 Both exact `7f7e5d9` bundles install byte for byte from the staged catalog.
 A separate fresh consumer installed the independent experience-design skill.
 The public catalog still mirrors the integrated release. [Catalog review](7f7e5d9-catalog-candidate-parity.md) · [Per-file installation evidence](7f7e5d9-staged-catalog-installation.json)
+
+### Complete root after the queue change
+
+The exact `8eecd0c` candidate completed all 337 observations at 19.15 seconds
+in the x64 Action and 19.37 seconds in the ARM checkout. The ARM archive
+regression passed. Both saved reports show zero unrooted production and reject
+solely on raw size at 741,166 against 24,371. The same raw measure reproduces
+all file charges across five exact saved trees. The draft is 537 raw tokens
+smaller than alpha.3 and 285 smaller than the #74 candidate. [Run record](8eecd0c-root-review.json) · [Per-revision evidence](8eecd0c-raw-review-bridge.json) · [Archive regression job](https://github.com/jiggy/bonsai/actions/runs/48863268566/job/150259745170)
+
+Fresh role proofs on the exact Git tree price it at 720,079 weighted units.
+Including the proposed policy file and both previously observed stress costs
+projects 724,956 units against the proposed 725,000. The governing raw
+verdict and each report's checker identity are preserved. [Per-file repricing](8eecd0c-weighted-source-observation.json) · [Target rationale](6969401-expanded-page-target-review.md)

@@ -1,0 +1,69 @@
+{
+  "head": "8eecd0c14b624610067a2db0af0e5b78854745e9",
+  "verifiedMergeRevision": "08c94c088c6779e5f9bc2dfcc371f7b9458ccac6",
+  "tree": "863b488862d08aa35d6be33f9a54c4602fefa474",
+  "rawReductionFromAlpha3": 537,
+  "rawReductionFromFoundationCandidate": 285,
+  "ordinaryCI": {
+    "run": 48863268566,
+    "job": 150259745170,
+    "attempt": 1,
+    "artifact": 16563567454,
+    "artifactSha256": "dc13bdc0d5e20ed2afccbbb6107f1114fe8c688639462fe1f6f56c2804ac44f4",
+    "reportDigest": "5a5049465a23bb1a4b7dda3360296a38986e4c303380e5982777fc20ed0b22d5",
+    "observedAt": "2026-12-11T19:56:37.645Z",
+    "requiredPassed": 337,
+    "unrooted": 0,
+    "feedback": {
+      "elapsedMs": 19366.589810999998,
+      "limitMs": 20000
+    },
+    "decision": {
+      "status": "reject",
+      "retained": 741166,
+      "ceiling": 24371,
+      "requiredReduction": 716795,
+      "surface": 91,
+      "violations": [
+        "Retained size exceeds ceiling by 716795 tokens"
+      ]
+    },
+    "fingerprint": "614e12f91cb44bf5853c5774d678336f67dd05455c643f275df358f0accb2d10",
+    "checker": {
+      "name": "@jigging/bonsai",
+      "version": "0.0.0-alpha.3",
+      "digest": "6e24df100484aa441ab6273fd61ab54d755c2d9d4e9744b71a2a5436f37530e3"
+    }
+  },
+  "x64Action": {
+    "run": 48863268415,
+    "job": 150259651530,
+    "attempt": 1,
+    "artifact": 16562773174,
+    "artifactSha256": "490be41e8839eeb6500794182719563d90a1f0bf03ac268a39f36388d563df4b",
+    "reportDigest": "a31804d0927dabdbae1074d883b557e834163b08b745d5f29a06bfe4ab166f95",
+    "observedAt": "2026-12-11T19:55:57.126Z",
+    "requiredPassed": 337,
+    "unrooted": 0,
+    "feedback": {
+      "elapsedMs": 19148.081944,
+      "limitMs": 20000
+    },
+    "decision": {
+      "status": "reject",
+      "retained": 741166,
+      "ceiling": 24371,
+      "requiredReduction": 716795,
+      "surface": 91,
+      "violations": [
+        "Retained size exceeds ceiling by 716795 tokens"
+      ]
+    },
+    "fingerprint": "614e12f91cb44bf5853c5774d678336f67dd05455c643f275df358f0accb2d10",
+    "checker": {
+      "name": "@jigging/bonsai",
+      "version": "0.0.0-alpha.3",
+      "digest": "6e24df100484aa441ab6273fd61ab54d755c2d9d4e9744b71a2a5436f37530e3"
+    }
+  }
+}
