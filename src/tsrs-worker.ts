@@ -55,6 +55,7 @@ async function analyze(request: Request) {
           adapter.program,
           request.httpRoutes,
           request.onePages,
+          adapter.typeModules,
         )
         if (inputs !== request.files) {
           const registry = adapter.program.getSourceFile(resolve(root, request.bindings))

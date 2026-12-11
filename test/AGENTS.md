@@ -46,7 +46,8 @@ classification requirements with the real CLI under weighted-v3.
 
 `one-pages.test.ts` checks an unimported native TSX route with the real CLI and
 explicit measured roots. Keep controls for missing or unmeasured compiler and
-Bun settings, a contradictory manifest, and a test-only production import.
+Bun settings, a contradictory manifest, a test-only production import, and
+typed JSX that does and does not depend on a maintained augmentation.
 Rendered page outcomes require independent browser verification.
 
 Use the real CLI for outputs, streams, exits, and candidate behavior. Use real

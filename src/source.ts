@@ -15,6 +15,7 @@ import { checkHttpRoutes, type HttpRoutes } from './http-routes.ts'
 import { onePageEntries, type OnePages } from './one-pages.ts'
 import { isTsxFile, isTypeScriptFile } from './typescript-files.ts'
 import { bindingIdentifiers, jsxTagReference } from './typescript-syntax.ts'
+import type { TypeModuleUses } from './jsx-augmentation.ts'
 
 export { inventory, fingerprint } from './inventory.ts'
 
@@ -111,6 +112,7 @@ export function collectSourceGraph(
   program: ts.Program,
   httpRoutes?: HttpRoutes,
   onePages?: OnePages,
+  typeModules?: TypeModuleUses,
 ): Source {
   const scriptFiles = files.filter(isTypeScriptFile)
   const hasTsx = scriptFiles.some(isTsxFile)
@@ -119,6 +121,8 @@ export function collectSourceGraph(
   const runtimeBearing = runtimeCoverageScope(root, files)
   const nodes = new Map<ts.Node, Component>()
   const symbols = new Map<ts.Symbol, Component>()
+  const measuredFiles = new Map(source.files.map((file) => [file.file, file]))
+  const componentIds = new Set(source.components.map(({ id }) => id))
   const unalias = (symbol: ts.Symbol | undefined) =>
     symbol && (symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol)
   const reference = (node: ts.Node) => ({
@@ -146,8 +150,9 @@ export function collectSourceGraph(
         `Rust checker unsupported: Remove the compiler directive from ${file} and use its tsconfig.json`,
       )
     source.controlDepth.regions.push(...measureControlDepth(ts, ast, file))
-    const measured = source.files.find((entry) => entry.file === file)!
-    measured.kind = fileKind(file, bindings)
+    const measured = measuredFiles.get(file)!
+    const kind = fileKind(file, bindings)
+    measured.kind = kind
     const executable = runtimeBearing(ast)
     if (executable === undefined) delete measured.executable
     else measured.executable = executable
@@ -173,22 +178,28 @@ export function collectSourceGraph(
           ...reference(node),
           id: `${file}#${name}`,
           name,
-          kind: fileKind(file, bindings),
+          kind,
           tokens:
             countTokens(node.getText(), !tsx) +
             (signatures?.reduce((cost, member) => cost + countTokens(member.getText(), !tsx), 0) ??
               0),
         }
-        if (named.name && !ts.isIdentifier(named.name) && !pattern)
+        const typeModule = ts.isModuleDeclaration(node) && typeModules?.has(node)
+        if (named.name && !ts.isIdentifier(named.name) && !pattern && !typeModule)
           source.problems.push(`Unsupported declaration: ${component.id}`)
-        if (source.components.some((existing) => existing.id === component.id))
+        if (componentIds.has(component.id))
           source.problems.push(
             `Duplicate or overloaded component requires an adapter: ${component.id}`,
           )
+        componentIds.add(component.id)
         nodes.set(node, component)
         if (signatures) for (const signature of signatures) nodes.set(signature, component)
         source.components.push(component)
-        const names = pattern ? bindingIdentifiers(ts, node.name) : named.name ? [named.name] : []
+        const names = pattern
+          ? bindingIdentifiers(ts, node.name)
+          : named.name && !typeModule
+            ? [named.name]
+            : []
         for (const declaration of names) {
           const symbol = unalias(checker.getSymbolAtLocation(declaration))
           if (symbol) symbols.set(symbol, component)
@@ -245,6 +256,18 @@ export function collectSourceGraph(
     }
     seen.set(key, edge)
     source.relationships.push(edge)
+  }
+  for (const [module, sites] of typeModules ?? []) {
+    const target = nodes.get(module)
+    for (const site of sites) {
+      for (let node: ts.Node | undefined = site; node; node = node.parent) {
+        const owner = nodes.get(node)
+        if (owner) {
+          connect(owner, target, site, 'reference', false)
+          break
+        }
+      }
+    }
   }
   const subprocess = createSubprocessAdapter(root, files, program)
   const jigRoute = createJigRouteAdapter(root, files, program)
@@ -340,7 +363,7 @@ export function collectSourceGraph(
         else if (selected) {
           let target = resources.get(selected.file)
           if (!target) {
-            const measured = source.files.find((entry) => entry.file === selected.file)!
+            const measured = measuredFiles.get(selected.file)!
             target = {
               file: selected.file,
               line: 1,

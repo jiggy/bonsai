@@ -8,6 +8,7 @@ import { createProject } from './project.ts'
 
 test('a reviewed One page connects an action to the maintained TSX export', (t) => {
   const file = 'routes/preview.tsx'
+  const augmentation = 'preview-types.ts#"widget"'
   const buildInfo = 'dist/buildInfo.json'
   const entry = './preview.tsx'
   const manifest = {
@@ -24,6 +25,8 @@ test('a reviewed One page connects an action to the maintained TSX export', (t) 
     },
     pathToRoute: { '/preview': entry },
   }
+  const page = (attributes = '') =>
+    `import * as Parts from "~/copy.ts"; import { Row } from "widget"; export default function Preview() { return <><Parts.title {...{}} /><Row base={1}${attributes} /></> }`
   const project = createProject({
     'package.json': '{"type":"module"}',
     'bunfig.toml': 'env = false\n',
@@ -48,6 +51,11 @@ test('a reviewed One page connects an action to the maintained TSX export', (t) 
     'node_modules/react/package.json':
       '{"name":"react","exports":{"./jsx-runtime":"./jsx-runtime.d.ts"}}',
     'node_modules/react/jsx-runtime.d.ts': 'export namespace JSX { interface Element {} }',
+    'node_modules/widget/package.json': '{"name":"widget","types":"./index.d.ts"}',
+    'node_modules/widget/index.d.ts':
+      'export interface Options {}\nexport declare function Row(props: {base: number} & { [K in keyof Options]: Options[K] }): any',
+    'preview-types.ts':
+      'export {}; declare module "widget" { interface Options { spacing: string } }',
     'bindings.ts':
       'import { open } from "./tests/preview-action.ts"; export const actions = { open: open }',
     'tests/preview-action.ts': 'export function open() { return { available: true } }',
@@ -60,8 +68,7 @@ test('a reviewed One page connects an action to the maintained TSX export', (t) 
     ].join('\n'),
     'routes/_layout.tsx':
       'import { label } from "~/label.ts"; export default function Layout() { const meta = { label }; return <>{meta.label("Preview")}</> }',
-    [file]:
-      'import * as Parts from "~/copy.ts"; export default function Preview() { return <Parts.title {...{}} /> }',
+    [file]: page(' spacing="m"'),
     'preview.feature':
       'Feature: Open preview\n Scenario: Open\n  When I invoke "open" with {}\n  Then response "available" equals true\n',
     [buildInfo]: JSON.stringify(manifest),
@@ -80,6 +87,13 @@ test('a reviewed One page connects an action to the maintained TSX export', (t) 
   const observation = connected.snapshot.contracts.checks[0]!.id
   assert.equal(connected.snapshot.source.actions.open, `${file}#Preview`)
   assert.deepEqual(connected.snapshot.ancestry[`${file}#Preview`], [observation])
+  assert.deepEqual(connected.snapshot.ancestry[augmentation], [observation])
+  assert.ok(
+    connected.snapshot.source.relationships.some(
+      (edge) =>
+        edge.from === `${file}#Preview` && edge.to === augmentation && edge.runtime === false,
+    ),
+  )
   assert.deepEqual(connected.snapshot.ancestry['tests/preview-action.ts#open'], [observation])
   assert.deepEqual(connected.snapshot.ancestry['routes/_layout.tsx#Layout'], [observation])
   assert.deepEqual(connected.snapshot.ancestry['label.ts#label'], [observation])
@@ -112,6 +126,7 @@ test('a reviewed One page connects an action to the maintained TSX export', (t) 
     true,
   )
 
+  writeFileSync(join(project.root, file), page())
   writeFileSync(join(project.root, 'unrelated.ts'), 'export function unrelated() { return true }')
   writeFileSync(
     join(project.root, 'tests/preview-action.ts'),
@@ -122,6 +137,11 @@ test('a reviewed One page connects an action to the maintained TSX export', (t) 
   const disconnected = check()
   assert.equal(disconnected.status, 1, disconnected.decision.violations.join('\n'))
   assert.ok(disconnected.snapshot.unrooted.includes('unrelated.ts#unrelated'))
+  assert.ok(disconnected.snapshot.unrooted.includes(augmentation))
+  assert.ok(
+    (disconnected.snapshot.source.files.find(({ file }) => file === 'preview-types.ts')?.tokens ??
+      0) > 0,
+  )
 
   writeFileSync(
     join(project.root, buildInfo),

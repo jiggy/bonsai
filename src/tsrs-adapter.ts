@@ -20,6 +20,7 @@ import {
   type SourceFile as NativeSourceFile,
 } from 'tsrs/unstable/ast'
 import { sourceCompilerOptions, tsxCompilerConfig } from './compiler-options.ts'
+import { jsxAugmentationUses } from './jsx-augmentation.ts'
 import { isTypeScriptFile } from './typescript-files.ts'
 import { bindingIdentifiers, jsxTagReference } from './typescript-syntax.ts'
 import { Timer } from './timing.ts'
@@ -260,7 +261,13 @@ export async function createTsrsProgram(
         typeRoots: ts.getEffectiveTypeRoots(sourceCompilerOptions, host),
       } as unknown as NativeCompilerOptions
     }
-    const nativeProgram = await api.createProgram(names, compilerOptions)
+    const baseline = appPrefix
+      ? await api.createSnapshot({ createPrograms: [{ rootFiles: names, compilerOptions }] })
+      : undefined
+    const nativeProgram = baseline
+      ? baseline.operation.createdPrograms[0]
+      : await api.createProgram(names, compilerOptions)
+    if (!nativeProgram) throw new Error('Native compiler did not create its program')
     const checker = nativeProgram.getProject().checker
 
     const localFiles = new Map<string, ts.SourceFile>()
@@ -569,6 +576,11 @@ export async function createTsrsProgram(
       requests.push(queries)
     }
 
+    const typeModules =
+      baseline && !problems.length
+        ? await jsxAugmentationUses(api, baseline, nativeProgram, localFiles.values())
+        : undefined
+
     const allFiles = allNames.map(
       (file) =>
         localFiles.get(canonical(file)) ??
@@ -874,7 +886,7 @@ export async function createTsrsProgram(
       getTypeChecker: () => semantic,
     } as unknown as ts.Program
     graphTimer.start('rules')
-    return { program, problems, close, graphTimer }
+    return { program, problems, close, graphTimer, typeModules }
   } catch (error) {
     await close().catch(() => {})
     throw error

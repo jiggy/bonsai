@@ -209,6 +209,11 @@ destructuring declaration or contiguous function overload family is one retained
 component, with all source charged. Compiler or runtime
 setting conflicts leave source analysis incomplete.
 
+Type-only package augmentations in the maintained TSX program can receive
+structural ancestry from JSX attributes that depend on them to type-check.
+Bonsai verifies those links in native compiler overlays without writing project
+files. Every augmentation stays charged, including declarations with no links.
+
 ```json
 {
   "onePages": {

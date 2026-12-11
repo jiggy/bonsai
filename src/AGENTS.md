@@ -147,6 +147,12 @@ TSX emitted-file coverage stays unknown. Share file selection in
 `typescript-files.ts`, lexical names in `typescript-syntax.ts`, and compiler-free
 Bun guards in `runtime-options.ts`.
 
+`jsx-augmentation.ts` establishes structural JSX links to maintained
+interface-only package augmentations. Compare clean native diagnostics with a
+snapshot that masks one declaration, using an exact JSX attribute location.
+Keep the original source and program for all candidate facts. Every declaration
+is fully charged. Unused augmentations acquire no ancestry.
+
 `contracts.ts` uses Gherkin's public parser/compiler API with one local incrementing ID callback per feature file, shared by its AstBuilder and pickle compiler. Preserve IDs and source locations across outline rows and split files. Avoid loading the separate Cucumber Messages schema barrel solely for its trivial ID generator; Gherkin supplies its own compatible transitive Messages dependency.
 
 `domain-steps.ts` inspects literal exported TypeScript step metadata without candidate execution. Keep its compiler import type-only, capture templates bounded, context scenario-local, canonical action identities intact, and every observation independently required. Unsupported or ambiguous definitions block rather than guess. `steps` receives ancestry only from observations using its definitions; it must not root all registered handlers.
@@ -193,7 +199,11 @@ Static identifier and quoted registry keys identify the same action names. Compu
 
 Test subject discovery may follow test-helper references to already rooted production. Discover subjects independently of support ancestry, then attach supporting tests without traversing into production. Shared assertions must not justify unrelated callers. Retained inventory cost is independent of these relationships.
 
-`retention.ts` tracks four independent runtime/production traversal flags when finding reachable components. Reuse ordered reachability for the same handler or registry within one snapshot, and for the current supporting test while attaching its observations. Record each observation's membership separately and in attachment order. Supporting-subject discovery attaches each observation once per test and may stop after all observations are attached. Preserve every individual observation, traversal state, ancestry order, and test/production boundary. Graph facts never carry across analyses.
+`retention.ts` indexes each graph for its current output and preserves the four
+runtime and production traversal states. Reuse ordered reachability within a
+snapshot while attaching each observation separately. Required Jig routes use
+runtime production paths and independent policy validation. Preserve ordered
+ancestry and the test boundary. Graph facts expire with the analysis.
 
 Explanation JSON includes shortest static `contractPaths` per obligation and
 `verificationSubjects` separating references to subjects from inherited support.
