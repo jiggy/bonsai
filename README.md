@@ -313,3 +313,14 @@ applies to both reviewed candidate lineages and is staged for the eventual
 policy transition. No final release result is inferred from patch
 applicability. The [comparative evaluation protocol](agent-effectiveness-protocol.md)
 fixes the four conditions and measurement rules before execution.
+
+### Portable reference boundary on the combined page candidate
+
+The [exact reference audit](e9629db-reference-audit.json) matches the saved
+root inventory and fingerprint. Ten distributed references match their
+canonical source bytes, including adoption, usage and verification. The
+three transformed references contain 4,184 raw tokens in total, about
+0.57 percent of the measured inventory. Their full charge remains in
+place. Prefer the strict exact-copy rule for the current bundle.
+Transformation-specific credit needs a material retained duplicate and
+independently reproducible proof of the derived bytes before reconsideration.

@@ -1,0 +1,141 @@
+{
+  "candidate": "e9629db61a87088d8538abd3e0d1515cfaff6b69",
+  "actualReportSha256": "e87be18c5f62ce85a58bf83b40d036716278a001cc610a92965180176167b0d8",
+  "measuredInventoryFingerprint": "4d4410101b3dc10ece175ef1e0d8619186d6e405cfe9c1b7b7c314f575dce954",
+  "allRawTokens": 736604,
+  "byteEqualCount": 10,
+  "transformedCount": 3,
+  "transformedRawTokens": 4184,
+  "refs": [
+    {
+      "source": "README.md",
+      "bundlePath": "skills/bonsai/reference/README.md",
+      "rawTokens": 468,
+      "authoredBytes": 1666,
+      "bundledBytes": 1808,
+      "byteEqual": false,
+      "authoredDigest": "f9d787553408be7e873e696513e42511ebda4b2a3166aaa3949c1e95c39f9c7c",
+      "bundledDigest": "2cc1e7dc9077e3f731383258fc181c6e95c3fec7573801c0e4128d8b9528403b"
+    },
+    {
+      "source": "docs/agent-workflow.md",
+      "bundlePath": "skills/bonsai/reference/agent-workflow.md",
+      "rawTokens": 2132,
+      "authoredBytes": 11180,
+      "bundledBytes": 11180,
+      "byteEqual": true,
+      "authoredDigest": "e3ad56c584c3126d6fb20c9ac0c93ebaff8f60231a2cbadcc317af62021de492",
+      "bundledDigest": "e3ad56c584c3126d6fb20c9ac0c93ebaff8f60231a2cbadcc317af62021de492"
+    },
+    {
+      "source": "docs/adoption.md",
+      "bundlePath": "skills/bonsai/reference/adoption.md",
+      "rawTokens": 4422,
+      "authoredBytes": 22596,
+      "bundledBytes": 22596,
+      "byteEqual": true,
+      "authoredDigest": "6014f6baf1d455954aba0483bd29e5df1a3fac2d2208e1787ae8dfae74a3713c",
+      "bundledDigest": "6014f6baf1d455954aba0483bd29e5df1a3fac2d2208e1787ae8dfae74a3713c"
+    },
+    {
+      "source": "docs/bdd.md",
+      "bundlePath": "skills/bonsai/reference/bdd.md",
+      "rawTokens": 3174,
+      "authoredBytes": 16987,
+      "bundledBytes": 16987,
+      "byteEqual": true,
+      "authoredDigest": "310844262f18eda3e025c52e74ca5636b3d86b3f5ac9688cf2e01910a386b90f",
+      "bundledDigest": "310844262f18eda3e025c52e74ca5636b3d86b3f5ac9688cf2e01910a386b90f"
+    },
+    {
+      "source": "docs/cli.md",
+      "bundlePath": "skills/bonsai/reference/cli.md",
+      "rawTokens": 3778,
+      "authoredBytes": 19472,
+      "bundledBytes": 19472,
+      "byteEqual": true,
+      "authoredDigest": "149b2d8cbeee7bba8b4a831ad6154943ddaf3cc3f32a7dd5c008766a4b556478",
+      "bundledDigest": "149b2d8cbeee7bba8b4a831ad6154943ddaf3cc3f32a7dd5c008766a4b556478"
+    },
+    {
+      "source": "docs/usage.md",
+      "bundlePath": "skills/bonsai/reference/usage.md",
+      "rawTokens": 9945,
+      "authoredBytes": 49752,
+      "bundledBytes": 49752,
+      "byteEqual": true,
+      "authoredDigest": "e8c834887c7b9c05ce82447fc4d57306cf707339a7edb32ee24588bc2bfc391d",
+      "bundledDigest": "e8c834887c7b9c05ce82447fc4d57306cf707339a7edb32ee24588bc2bfc391d"
+    },
+    {
+      "source": "docs/verification.md",
+      "bundlePath": "skills/bonsai/reference/verification.md",
+      "rawTokens": 1908,
+      "authoredBytes": 10063,
+      "bundledBytes": 10063,
+      "byteEqual": true,
+      "authoredDigest": "0d22b53f173294d4bf48b3c9ca8fa07878991c5207a46b86d20151551cc66487",
+      "bundledDigest": "0d22b53f173294d4bf48b3c9ca8fa07878991c5207a46b86d20151551cc66487"
+    },
+    {
+      "source": "docs/github-action.md",
+      "bundlePath": "skills/bonsai/reference/github-action.md",
+      "rawTokens": 2794,
+      "authoredBytes": 14037,
+      "bundledBytes": 14025,
+      "byteEqual": false,
+      "authoredDigest": "af1d7c66e3f7d38ad353f169830b2a904f8b6a4a52d255c766c1f3d249bd556a",
+      "bundledDigest": "b7792f6b5dc4ddf678b989f6cad46cfd117ff60a8126a8e13cedbd256f50cb72"
+    },
+    {
+      "source": "docs/native-prototype.md",
+      "bundlePath": "skills/bonsai/reference/native-prototype.md",
+      "rawTokens": 1132,
+      "authoredBytes": 5336,
+      "bundledBytes": 5336,
+      "byteEqual": true,
+      "authoredDigest": "21532e42f94df29096e0eed3f7afee5fc93e387a503d6a9b005e42af68c10afc",
+      "bundledDigest": "21532e42f94df29096e0eed3f7afee5fc93e387a503d6a9b005e42af68c10afc"
+    },
+    {
+      "source": "LICENSE.md",
+      "bundlePath": "skills/bonsai/reference/LICENSE.md",
+      "rawTokens": 5592,
+      "authoredBytes": 30975,
+      "bundledBytes": 30975,
+      "byteEqual": true,
+      "authoredDigest": "bb5ba03d41d9dffa18aa9c1de989a321e9c9f939828449dd8a7a0fb2771a571b",
+      "bundledDigest": "bb5ba03d41d9dffa18aa9c1de989a321e9c9f939828449dd8a7a0fb2771a571b"
+    },
+    {
+      "source": "LICENSES.md",
+      "bundlePath": "skills/bonsai/reference/LICENSES.md",
+      "rawTokens": 922,
+      "authoredBytes": 4188,
+      "bundledBytes": 4267,
+      "byteEqual": false,
+      "authoredDigest": "f7a9667eb5ef1b39ae1c67f4a94cd11d2ef386c0254ea9b8635651e5b0230017",
+      "bundledDigest": "c631ed7eaae882bdd77362f4b0a352a0b7f96df226690d712a3c59acd7909c1a"
+    },
+    {
+      "source": "PRICING.md",
+      "bundlePath": "skills/bonsai/reference/PRICING.md",
+      "rawTokens": 954,
+      "authoredBytes": 4954,
+      "bundledBytes": 4954,
+      "byteEqual": true,
+      "authoredDigest": "7c7d5b6919312b43cbe9a266138400c470997ae95cab6d0100aa522daef50199",
+      "bundledDigest": "7c7d5b6919312b43cbe9a266138400c470997ae95cab6d0100aa522daef50199"
+    },
+    {
+      "source": "LICENSE-ACTION",
+      "bundlePath": "skills/bonsai/reference/LICENSE-ACTION",
+      "rawTokens": 256,
+      "authoredBytes": 1340,
+      "bundledBytes": 1340,
+      "byteEqual": true,
+      "authoredDigest": "ba338bf00b49849779037ae5b5382cfd578e6999cbdc709f77ec19d90690b3ef",
+      "bundledDigest": "ba338bf00b49849779037ae5b5382cfd578e6999cbdc709f77ec19d90690b3ef"
+    }
+  ]
+}
