@@ -68,30 +68,24 @@ One package, with six principal modules:
 
 ## Standalone check reports
 
-`check` projects its already evaluated decision, snapshot, timings, and effective
-configuration into `.bonsai/report.html` by default. `--report PATH` selects another
-destination; `--no-report` skips generation, including for read-only projects.
-The options are mutually exclusive. Existing JSON, plain, and quiet output contracts
-remain unchanged. The renderer owns presentation and no
-acceptance rules; it does not recollect the project or execute handlers. Exact
-observation ancestry remains distinct from evidence and component necessity.
+`src/report/` serializes the evaluated check into the
+[offline HTML report](usage.md#save-an-offline-check-report). It uses the recorded
+verdict and recovery facts, the same effective intent and advisory product review
+as the terminal, and the same charge measurement as the decision. File graphs
+use raw tokens. Exact inventory rows display recorded charges before rounding,
+and file details show the role, reason, weight and verified canonical copy when
+available. Missing file charges stay unavailable. The overview compares the
+recorded total with the evaluated ceiling.
 
-`src/report/` owns the pure model, referenced TypeScript browser function, licensed
-text assets, standalone serializer, and atomic delivery. Browser details use the
-collected graph with runtime/production eligibility and reconstruct requested paths
-from predecessors. All authored implementation, assets, tests and documentation
-remain in maintained inventory under the effective cost policy. Generated artifacts require an explicitly unmaintained
-or effectively excluded destination; report generation never edits policy or exclusions.
+The file workspace uses the collected ancestry and exact observation IDs.
+It reconstructs static paths with the graph's runtime and production eligibility.
+Recorded observations, supporting verification and structure retain their own
+context and completeness. The renderer never recollects facts or runs handlers.
 
-Candidate integrity and policy feedback finish before HTML delivery. The command
-deadline still covers rendering and writing. Rejected and incomplete candidates
-retain their actual facts in the artifact; setup failures with no evaluated snapshot
-retain normal diagnostics. A delivery error never rewrites the gate's decision or
-replaces a previous complete report with partial bytes.
-
-Normal displayed command elapsed time ends after console report preparation.
-HTML projection, serialization, atomic writing, and path-hint delivery follow
-that measurement; the command deadline continues through all of them.
+Delivery follows candidate integrity, policy feedback and recorded command
+elapsed time. The command deadline covers rendering and the atomic write.
+Generated output requires an unmaintained or effectively excluded destination.
+Delivery failures preserve the decision and the previous complete artifact.
 
 ## Initial adapter choices
 

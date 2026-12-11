@@ -11,20 +11,20 @@ For consequential uncertainty, obtain credible evidence for the decision and
 preserve its limits. Behavioral, product, and operational findings answer
 different questions. [Agent guidance](./reference/agent-workflow.md#1-establish-product-intent)
 
-Use project-approved specialists as each decision warrants. Route consequential
-user-facing choices to experience-design guidance whenever they arise, including
-during implementation and review. For routine work with an established outcome,
-proceed directly. [Experience handoff](./reference/agent-workflow.md#shape-the-user-experience)
+Start with local project guidance and approved installed skills. Use a skill
+dealer, if the project provides one, to find focused options for a material gap.
+Route consequential user-facing choices to experience-design guidance when they
+arise during planning, implementation, or review. Proceed directly on routine
+work with an established outcome. [Experience handoff](./reference/agent-workflow.md#shape-the-user-experience)
 
 Preserve existing obligations, authorized scope, and the effective policy. Use
 one global allowance and canonical observations for shared behavior. Require
 fresh, complete evidence for the exact candidate before claiming a pass. Report
 the actual verdict and retained size separately from any change in allowance.
 
-When a capability costs disproportionately much, distinguish its inherent
-difficulty, avoidable implementation cost, extra scope, and measurement
-distortion. Use comparable history to justify any separately reviewed policy
-change. [Retained cost and policy review](./reference/usage.md#review-retained-cost)
+When a capability costs disproportionately much, decide whether to retain or
+revise the promise, simplify the implementation, prune extra scope, or present
+comparable evidence for a separate policy review. [Exceptional cost](./reference/agent-workflow.md#decide-what-to-do-about-exceptional-cost)
 
 ## References
 

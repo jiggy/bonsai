@@ -1,88 +1,278 @@
-import type { Config, Decision, Snapshot } from './model.ts'
+import { isDeepStrictEqual } from 'node:util'
+import {
+  sameExecutionIdentity,
+  validExecutionIdentity,
+  type ExecutionIdentity,
+} from './identity.ts'
+import type { Config, Decision, Policy, Snapshot } from './model.ts'
+import { ceiling, retained, validatePolicy } from './policy.ts'
+import {
+  digest,
+  projectRetainedCost,
+  replayBasis,
+  validRetainedInventory,
+  validRetainedMeasurement,
+  type RetainedInventory,
+  type RetainedMeasurement,
+} from './retained-cost.ts'
 import { validSnapshot } from './snapshot-schema.ts'
-import { ceiling } from './policy.ts'
-import { digest, replayBasis, validRetainedInventory, weightedCost } from './retained-cost.ts'
-import type { RetainedInventory } from './retained-cost.ts'
-import { validExecutionIdentity, type ExecutionIdentity } from './identity.ts'
 
+const budgetKeys = new Set([
+  'bootstrap',
+  'bootstrapSurface',
+  'perDoubling',
+  'hardLimit',
+  'retainedCost',
+])
+type RetainedBudget = Omit<Policy, 'maxFeedbackMs' | 'structural'>
+type BudgetReplay = { mode: 'budget-only'; budget: RetainedBudget }
+type PolicyReference = { revision: string; path: string }
+type Actual = Pick<
+  Decision,
+  | 'status'
+  | 'surface'
+  | 'retained'
+  | 'ceiling'
+  | 'requiredReduction'
+  | 'allowanceUnit'
+  | 'retainedCost'
+>
 type Checkpoint = {
   fingerprint: string
   revision?: string
+  sourceTree?: string
+  policyReference?: PolicyReference
   reportDigest: string
   inventory?: RetainedInventory
   inventorySource?: 'archived-reclassification'
   identity?: ExecutionIdentity
-  actual: Pick<
-    Decision,
-    | 'status'
-    | 'surface'
-    | 'retained'
-    | 'ceiling'
-    | 'requiredReduction'
-    | 'allowanceUnit'
-    | 'retainedCost'
-  >
+  measurementIdentity?: { schema: 'bonsai-measurement-identity-v1'; lexical: string }
+  measurement?: RetainedMeasurement
+  verification?: {
+    profile?: NonNullable<Snapshot['verification']>['profile']
+    workers?: number
+    obligations: string
+    evidenceSchema?: 'bonsai-evidence-v2'
+  }
+  authorization?: { mode: 'none' | 'review' | 'enforce'; plan: string }
+  actual: Actual
   analysisComplete: boolean
   evidence: { complete: boolean; passed: number; required: number }
   feedbackMs: number | null
 }
 
-const schema = 'bonsai-history-v1'
-const count = (value: unknown) =>
+const schema = 'bonsai-history-v2'
+const measurementSchema = 'bonsai-measurement-identity-v1'
+const count = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
 const hash = (value: unknown) => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value)
 const gitRevision = (value: unknown) =>
   typeof value === 'string' && /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(value)
-function actualDecision(value: Checkpoint['actual']) {
+const factsDigest = (value: unknown) => digest(JSON.stringify(value))
+const lexicalIdentity = ({ compiler }: ExecutionIdentity) =>
+  factsDigest([measurementSchema, compiler.name, compiler.version, compiler.digest])
+const elapsed = (value: unknown) =>
+  typeof value === 'number' && Number.isFinite(value) && value >= 0
+
+// Use the shared curve and coefficient validation. Replay has no feedback gate.
+function policyForBudget(budget: RetainedBudget): Policy {
+  if (
+    !budget ||
+    typeof budget !== 'object' ||
+    Array.isArray(budget) ||
+    Object.keys(budget).some((key) => !budgetKeys.has(key))
+  )
+    throw new Error('Expected only the ceiling coefficients and optional retainedCost')
+  const policy = { ...budget, maxFeedbackMs: 1 }
+  validatePolicy(policy)
+  return policy
+}
+
+export function readRetainedBudget(input: string): RetainedBudget {
+  const budget = JSON.parse(input) as RetainedBudget
+  policyForBudget(budget)
+  return budget
+}
+
+function validPolicyReference(reference: PolicyReference) {
   return (
-    value &&
-    ['pass', 'reject', 'incomplete'].includes(value.status) &&
-    count(value.surface) &&
-    count(value.retained) &&
-    count(value.ceiling) &&
-    count(value.requiredReduction) &&
-    (value.allowanceUnit === undefined || value.allowanceUnit === 'cost-units') &&
-    (value.retainedCost === undefined ||
-      (value.allowanceUnit === 'cost-units' &&
-        value.retainedCost.model === 'weighted-v1' &&
-        count(value.retainedCost.units) &&
-        count(value.retainedCost.derivedTokens)))
+    reference &&
+    gitRevision(reference.revision) &&
+    typeof reference.path === 'string' &&
+    !/[\\:\x00-\x1f\x7f]/.test(reference.path) &&
+    reference.path.split('/').every((part) => part && part !== '.' && part !== '..')
+  )
+}
+
+function actualDecision(value: Actual) {
+  if (
+    !value ||
+    !['pass', 'reject', 'incomplete'].includes(value.status) ||
+    !count(value.surface) ||
+    !count(value.retained) ||
+    !count(value.ceiling) ||
+    !count(value.requiredReduction) ||
+    (value.allowanceUnit !== undefined && value.allowanceUnit !== 'cost-units')
+  )
+    return false
+  const cost = value.retainedCost
+  if (
+    cost !== undefined &&
+    (!cost ||
+      value.allowanceUnit !== 'cost-units' ||
+      !['weighted-v1', 'weighted-v2'].includes(cost.model) ||
+      !count(cost.units) ||
+      !count(cost.derivedTokens) ||
+      cost.derivedTokens > value.retained)
+  )
+    return false
+  const charged = value.allowanceUnit ? cost?.units : value.retained
+  const reduction = charged === undefined ? 0 : Math.max(0, charged - value.ceiling)
+  return (
+    (charged !== undefined || value.status === 'incomplete') &&
+    value.requiredReduction === reduction &&
+    (value.status !== 'pass' || reduction === 0)
   )
 }
 
 function validCheckpoint(value: Checkpoint) {
-  return (
-    value &&
-    hash(value.fingerprint) &&
-    hash(value.reportDigest) &&
-    (value.revision === undefined || gitRevision(value.revision)) &&
-    (value.inventory === undefined || validRetainedInventory(value.inventory)) &&
-    (value.inventorySource === undefined ||
-      (value.inventorySource === 'archived-reclassification' &&
-        value.revision !== undefined &&
-        value.inventory !== undefined)) &&
-    actualDecision(value.actual) &&
-    (value.identity === undefined || validExecutionIdentity(value.identity)) &&
-    (!value.inventory ||
-      Object.values(value.inventory.tokens).reduce((total, amount) => total + amount, 0) ===
-        value.actual.retained) &&
-    typeof value.analysisComplete === 'boolean' &&
-    value.evidence &&
-    typeof value.evidence.complete === 'boolean' &&
-    count(value.evidence.passed) &&
-    count(value.evidence.required) &&
-    value.evidence.passed <= value.evidence.required &&
-    (value.feedbackMs === null ||
-      (typeof value.feedbackMs === 'number' &&
-        Number.isFinite(value.feedbackMs) &&
-        value.feedbackMs >= 0))
+  if (
+    !value ||
+    !hash(value.fingerprint) ||
+    !hash(value.reportDigest) ||
+    (value.revision !== undefined && !gitRevision(value.revision)) ||
+    (value.sourceTree !== undefined && !gitRevision(value.sourceTree)) ||
+    (value.policyReference !== undefined && !validPolicyReference(value.policyReference)) ||
+    !actualDecision(value.actual) ||
+    (value.identity !== undefined && !validExecutionIdentity(value.identity)) ||
+    (value.inventory !== undefined && !validRetainedInventory(value.inventory)) ||
+    (value.inventorySource !== undefined &&
+      (value.inventorySource !== 'archived-reclassification' ||
+        !value.revision ||
+        !value.inventory)) ||
+    typeof value.analysisComplete !== 'boolean' ||
+    !value.evidence ||
+    typeof value.evidence.complete !== 'boolean' ||
+    !count(value.evidence.passed) ||
+    !count(value.evidence.required) ||
+    value.evidence.passed > value.evidence.required ||
+    (value.actual.status === 'pass' &&
+      (!value.evidence.complete || value.evidence.passed !== value.evidence.required)) ||
+    (value.feedbackMs !== null && !elapsed(value.feedbackMs))
   )
+    return false
+  const {
+    inventory,
+    measurementIdentity,
+    identity,
+    measurement,
+    actual,
+    verification,
+    authorization,
+  } = value
+  const inventoryTokens =
+    inventory && Object.values(inventory.tokens).reduce((total, amount) => total + amount, 0)
+  if (
+    (inventoryTokens !== undefined && inventoryTokens !== actual.retained) ||
+    (measurementIdentity !== undefined &&
+      (!measurementIdentity ||
+        measurementIdentity.schema !== measurementSchema ||
+        !identity ||
+        !inventory ||
+        measurementIdentity.lexical !== lexicalIdentity(identity))) ||
+    (verification !== undefined &&
+      (!verification ||
+        !hash(verification.obligations) ||
+        (verification.profile !== undefined &&
+          !['isolated-scenarios-v1', 'in-process-v1'].includes(verification.profile)) ||
+        (verification.profile === undefined
+          ? verification.workers !== undefined
+          : !count(verification.workers) ||
+            verification.workers < 1 ||
+            (verification.profile === 'in-process-v1' && verification.workers !== 1)) ||
+        (verification.evidenceSchema !== undefined &&
+          verification.evidenceSchema !== 'bonsai-evidence-v2'))) ||
+    (authorization !== undefined &&
+      (!authorization ||
+        !['none', 'review', 'enforce'].includes(authorization.mode) ||
+        !hash(authorization.plan)))
+  )
+    return false
+  return (
+    measurement === undefined ||
+    (inventory?.schema === 'retained-inventory-v2' &&
+      validRetainedMeasurement(measurement, inventory) &&
+      measurement.rawTokens === actual.retained &&
+      measurement.model === (actual.retainedCost?.model ?? 'raw-v1') &&
+      (!actual.retainedCost ||
+        (measurement.units === actual.retainedCost.units &&
+          measurement.derivedTokens === actual.retainedCost.derivedTokens)))
+  )
+}
+
+function observedEvidence(snapshot: Snapshot): Checkpoint['evidence'] {
+  const { evidence, contracts } = snapshot
+  const required = contracts.checks.length
+  if (
+    !evidence ||
+    evidence.fingerprint !== snapshot.fingerprint ||
+    !sameExecutionIdentity(evidence.identity, snapshot.identity) ||
+    evidence.profile !== (snapshot.verification?.profile ?? 'isolated-scenarios-v1')
+  )
+    return { complete: false, passed: 0, required }
+  const checkIds = new Set(contracts.checks.map(({ id }) => id))
+  let passed = 0
+  for (const result of evidence.checks) {
+    if (!checkIds.delete(result.id)) return { complete: false, passed: 0, required }
+    if (result.status === 'passed') passed++
+  }
+  return {
+    complete:
+      evidence.complete &&
+      evidence.checks.length === required &&
+      checkIds.size === 0 &&
+      evidence.checks.every(({ status }) => status !== 'missing'),
+    passed,
+    required,
+  }
+}
+
+function observeAuthorization({ intent, contracts }: Snapshot): Checkpoint['authorization'] {
+  if (intent?.mode !== 'enforce') {
+    return { mode: intent?.mode ?? 'none', plan: factsDigest(contracts.pairs) }
+  }
+  return {
+    mode: intent.mode,
+    plan: factsDigest([
+      intent.pairs,
+      intent.enduringPairs,
+      intent.cases
+        .filter(({ authorized }) => authorized)
+        .map(({ fingerprint, commitments }) => [fingerprint, commitments]),
+    ]),
+  }
+}
+
+function completeSupportingEvidence(snapshot: Snapshot) {
+  const runners = new Map((snapshot.runners ?? []).map(({ id, adapter }) => [id, adapter]))
+  for (const result of snapshot.runnerEvidence ?? []) {
+    if (
+      result.adapter !== runners.get(result.id) ||
+      result.status !== 'passed' ||
+      !result.complete ||
+      result.fingerprint !== snapshot.fingerprint ||
+      !sameExecutionIdentity(result.identity, snapshot.identity)
+    )
+      return false
+    runners.delete(result.id)
+  }
+  return runners.size === 0
 }
 
 export function readCheckpoints(input: string, revision?: string): Checkpoint[] {
   const report = JSON.parse(input)
-  if (report?.schema === schema) {
-    if (revision) throw new Error('Use --revision with a saved check report')
+  if (report?.schema === schema || report?.schema === 'bonsai-history-v1') {
+    if (revision !== undefined) throw new Error('Use --revision with a saved check report')
     if (
       Array.isArray(report.checkpoints) &&
       report.checkpoints.length &&
@@ -97,53 +287,199 @@ export function readCheckpoints(input: string, revision?: string): Checkpoint[] 
     throw new Error('Expected a saved check report or a retained-cost checkpoint')
   const snapshot: Snapshot = report.snapshot
   const decision: Decision = report.decision
-  const { status, surface, retained, ceiling, requiredReduction, allowanceUnit, retainedCost } =
+  const { status, surface, ceiling, requiredReduction, allowanceUnit, retainedCost, violations } =
     decision
-  const evidence = snapshot.evidence
-  const checkpoint = {
+  const {
+    identity,
+    intent,
+    retainedInventory: inventory,
+    verification,
+    contracts,
+    runners,
+  } = snapshot
+  const evidence = observedEvidence(snapshot)
+  const analysisProblems = snapshot.source.problems.length || contracts.problems.length
+  const analysisComplete = snapshot.analysis?.status === 'complete' && !analysisProblems
+  const observedSurface = (intent?.mode === 'enforce' ? intent.pairs : contracts.pairs).length
+  if (
+    retained(snapshot) !== decision.retained ||
+    !Array.isArray(violations) ||
+    !violations.every((violation) => typeof violation === 'string') ||
+    (status !== 'incomplete' && observedSurface !== surface) ||
+    (status === 'reject' && !violations.length) ||
+    (status === 'pass' &&
+      (violations.length ||
+        analysisProblems ||
+        snapshot.analysis?.status === 'unsupported' ||
+        snapshot.unrooted.length ||
+        (intent?.mode === 'enforce' && (intent.problems.length || intent.violations.length)) ||
+        !completeSupportingEvidence(snapshot)))
+  )
+    throw new Error('Saved check measurements disagree')
+  const checkpoint: Checkpoint = {
     fingerprint: snapshot.fingerprint,
-    ...(revision && { revision }),
+    ...(revision !== undefined && { revision }),
+    ...(report.sourceTree !== undefined && { sourceTree: report.sourceTree }),
+    ...(report.policyReference !== undefined && { policyReference: report.policyReference }),
     reportDigest: digest(input),
-    ...(snapshot.retainedInventory && { inventory: snapshot.retainedInventory }),
-    ...(snapshot.identity && { identity: snapshot.identity }),
-    actual: { status, surface, retained, ceiling, requiredReduction, allowanceUnit, retainedCost },
-    analysisComplete:
-      snapshot.analysis?.status === 'complete' &&
-      !snapshot.source.problems.length &&
-      !snapshot.contracts.problems.length,
-    evidence: {
-      complete: evidence?.complete === true && evidence.fingerprint === snapshot.fingerprint,
-      passed: evidence?.checks.filter((check) => check.status === 'passed').length ?? 0,
-      required: snapshot.contracts.checks.length,
+    ...(inventory && { inventory }),
+    ...(identity && { identity }),
+    ...(inventory &&
+      identity && {
+        measurementIdentity: { schema: measurementSchema, lexical: lexicalIdentity(identity) },
+      }),
+    ...(decision.retainedMeasurement !== undefined && {
+      measurement: decision.retainedMeasurement,
+    }),
+    actual: {
+      status,
+      surface,
+      retained: decision.retained,
+      ceiling,
+      requiredReduction,
+      allowanceUnit,
+      retainedCost,
     },
+    analysisComplete: analysisComplete && observedSurface === surface,
+    evidence,
+    verification: {
+      ...verification,
+      obligations: factsDigest([contracts.cases, contracts.checks, runners]),
+      evidenceSchema: snapshot.evidence?.schema,
+    },
+    authorization: observeAuthorization(snapshot),
     feedbackMs: snapshot.timing?.feedback?.elapsedMs ?? null,
   }
   if (!validCheckpoint(checkpoint)) throw new Error('Saved check measurements disagree')
   return [checkpoint]
 }
 
-export function retainedHistory(checkpoints: Checkpoint[], proposed?: Config) {
-  const comparison = proposed && {
-    policy: digest(JSON.stringify(proposed)),
+const continuity = (previous: unknown, current: unknown) =>
+  previous === undefined || current === undefined
+    ? 'unknown'
+    : isDeepStrictEqual(previous, current)
+      ? 'same'
+      : 'changed'
+
+function knownLexical({ measurementIdentity, inventory, identity }: Checkpoint) {
+  return (
+    measurementIdentity ??
+    (inventory?.schema === 'retained-inventory-v1' && identity
+      ? { schema: 'legacy', lexical: lexicalIdentity(identity) }
+      : undefined)
+  )
+}
+
+function compareCheckpoints(previous: Checkpoint, current: Checkpoint) {
+  const sameTree =
+    current.sourceTree && previous.sourceTree
+      ? current.sourceTree === previous.sourceTree
+      : current.revision !== undefined && current.revision === previous.revision
+        ? true
+        : undefined
+  const continuityByDimension = {
+    analysis: previous.analysisComplete && current.analysisComplete ? 'same' : 'unknown',
+    scope: continuity(previous.inventory?.scope, current.inventory?.scope),
+    metric: continuity(knownLexical(previous), knownLexical(current)),
+    classification: continuity(previous.inventory?.schema, current.inventory?.schema),
+    classificationSource: continuity(
+      previous.inventory && (previous.inventorySource ?? 'recorded'),
+      current.inventory && (current.inventorySource ?? 'recorded'),
+    ),
+    policy: continuity(previous.inventory?.policy, current.inventory?.policy),
+    budgetPolicy: continuity(previous.inventory?.budgetPolicy, current.inventory?.budgetPolicy),
+    nonBudgetConfig: continuity(previous.inventory?.replayBasis, current.inventory?.replayBasis),
+    policyReference: continuity(previous.policyReference, current.policyReference),
+    verification: continuity(previous.verification, current.verification),
+    execution: continuity(previous.identity, current.identity),
+    authorization: continuity(previous.authorization, current.authorization),
+  }
+  const sameScope = continuityByDimension.scope === 'same'
+  const sameMetric = continuityByDimension.metric === 'same'
+  const sameBudgetPolicy = continuityByDimension.budgetPolicy === 'same'
+  const comparable = sameScope && sameMetric && continuityByDimension.analysis === 'same'
+  const rawTokenChange = comparable ? current.actual.retained - previous.actual.retained : undefined
+  const changeKind = sameTree
+    ? 'same-tree-accounting'
+    : rawTokenChange === undefined
+      ? 'discontinuity'
+      : sameTree === false
+        ? 'different-tree-measurement'
+        : 'tree-unconfirmed'
+  return {
+    from: previous.reportDigest,
+    to: current.reportDigest,
+    sameScope,
+    sameMetric,
+    sameBudgetPolicy,
+    sameTree,
+    changeKind,
+    discontinuities: Object.entries(continuityByDimension)
+      .filter(([, status]) => status !== 'same')
+      .map(([dimension, status]) => ({ dimension, status })),
+    surfaceChange: current.actual.surface - previous.actual.surface,
+    rawTokenChange,
+    ...(comparable &&
+      sameBudgetPolicy && {
+        allowanceChange: current.actual.ceiling - previous.actual.ceiling,
+        ...(continuityByDimension.classification === 'same' &&
+          current.actual.status !== 'incomplete' &&
+          previous.actual.status !== 'incomplete' &&
+          current.actual.retainedCost &&
+          previous.actual.retainedCost &&
+          current.actual.retainedCost.model === previous.actual.retainedCost.model && {
+            weightedCostChange:
+              current.actual.retainedCost.units - previous.actual.retainedCost.units,
+          }),
+      }),
+  }
+}
+
+export function retainedHistory(checkpoints: Checkpoint[], proposed?: Config | BudgetReplay) {
+  const replay =
+    proposed &&
+    ('policy' in proposed
+      ? {
+          mode: 'full-config',
+          policy: proposed.policy,
+          digest: factsDigest(proposed),
+          fixed: replayBasis(proposed),
+        }
+      : {
+          mode: proposed.mode,
+          policy: policyForBudget(proposed.budget),
+          digest: factsDigest(proposed.budget),
+        })
+  if (replay?.mode === 'full-config') validatePolicy(replay.policy)
+  const comparison = replay && {
+    mode: replay.mode,
+    policy: replay.digest,
     records: checkpoints.map(
-      ({ inventory, fingerprint, reportDigest, actual, analysisComplete }) => {
+      ({ inventory, inventorySource, fingerprint, reportDigest, actual, analysisComplete }) => {
         const subject = { fingerprint, reportDigest }
         if (!analysisComplete)
           return { ...subject, unavailable: 'The saved report has incomplete analysis' }
-        if (!inventory || inventory.replayBasis !== replayBasis(proposed))
+        if (!inventory)
+          return {
+            ...subject,
+            unavailable: 'The saved record lacks retained inventory. Collect a fresh report',
+          }
+        if (replay.fixed !== undefined && inventory.replayBasis !== replay.fixed)
           return {
             ...subject,
             unavailable: 'Inventory or non-budget policy changed. Collect a fresh report',
           }
-        const policy = proposed.policy
-        const cost = policy.retainedCost && weightedCost(inventory, policy.retainedCost)
-        if (cost && cost.problems.length)
-          return { ...subject, unavailable: cost.problems.join('\n') }
+        const { cost, problems } = projectRetainedCost(inventory, replay.policy.retainedCost)
+        if (problems.length) return { ...subject, unavailable: problems.join('\n') }
         const units = cost ? 'cost-units' : 'tokens'
         const retained = cost?.units ?? actual.retained
-        const allowance = ceiling(actual.surface, policy)
+        const allowance = ceiling(actual.surface, replay.policy)
         return {
           ...subject,
+          surface: actual.surface,
+          scope: inventory.scope,
+          classification: inventory.schema,
+          ...(inventorySource && { inventorySource }),
           units,
           retained,
           allowance,
@@ -153,36 +489,14 @@ export function retainedHistory(checkpoints: Checkpoint[], proposed?: Config) {
       },
     ),
   }
-  const changes = checkpoints.slice(1).map((current, index) => {
-    const previous = checkpoints[index]!
-    const sameScope = !!current.inventory && current.inventory.scope === previous.inventory?.scope
-    const sameMetric =
-      !!current.inventory &&
-      current.inventory.schema === previous.inventory?.schema &&
-      current.identity?.compiler.name === previous.identity?.compiler.name &&
-      current.identity?.compiler.version === previous.identity?.compiler.version
-    const sameBudgetPolicy =
-      !!current.inventory && current.inventory.budgetPolicy === previous.inventory?.budgetPolicy
-    const comparable =
-      sameScope && sameMetric && current.analysisComplete && previous.analysisComplete
-    return {
-      from: previous.reportDigest,
-      to: current.reportDigest,
-      sameScope,
-      sameMetric,
-      sameBudgetPolicy,
-      surfaceChange: current.actual.surface - previous.actual.surface,
-      ...(comparable && { rawTokenChange: current.actual.retained - previous.actual.retained }),
-      ...(comparable &&
-        sameBudgetPolicy && {
-          allowanceChange: current.actual.ceiling - previous.actual.ceiling,
-          ...(current.actual.retainedCost &&
-            previous.actual.retainedCost && {
-              weightedCostChange:
-                current.actual.retainedCost.units - previous.actual.retainedCost.units,
-            }),
-        }),
-    }
-  })
-  return { schema, checkpoints, changes, ...(comparison && { comparison }) }
+  const changes = checkpoints
+    .slice(1)
+    .map((current, index) => compareCheckpoints(checkpoints[index]!, current))
+  return {
+    schema,
+    authority: 'advisory' as const,
+    checkpoints,
+    changes,
+    ...(comparison && { comparison }),
+  }
 }

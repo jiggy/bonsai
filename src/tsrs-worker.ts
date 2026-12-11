@@ -8,8 +8,16 @@ import { Timer } from './timing.ts'
 import ts from 'typescript'
 import { withBinding } from './inventory.ts'
 import { isDeclarativeRegistry, registryScopeProblem } from './binding-registry.ts'
+import type { HttpRoutes } from './http-routes.ts'
 
-type Request = { protocol: 2; root: string; files: string[]; bindings: string; cwd: string }
+type Request = {
+  protocol: 2
+  root: string
+  files: string[]
+  bindings: string
+  cwd: string
+  httpRoutes?: HttpRoutes
+}
 
 const cancellation = new AbortController()
 const stop = () => cancellation.abort()
@@ -28,7 +36,14 @@ async function analyze(request: Request) {
     try {
       source.problems.push(...adapter.problems)
       if (adapter.program) {
-        collectSourceGraph(root, inputs, request.bindings, source, adapter.program)
+        collectSourceGraph(
+          root,
+          inputs,
+          request.bindings,
+          source,
+          adapter.program,
+          request.httpRoutes,
+        )
         if (inputs !== request.files) {
           const registry = adapter.program.getSourceFile(resolve(root, request.bindings))
           if (registry && isDeclarativeRegistry(ts, registry))

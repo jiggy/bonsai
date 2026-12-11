@@ -8,30 +8,35 @@ GitHub Action adoption (`github-action.md`), design baseline, BDD workflow (`bdd
 
 `usage.md` owns command behavior, configuration, contract and binding examples, and adapter limits. Its optional structural-policy section defines `control-depth-v1` counting and limit semantics. Keep configured enforcement distinct from additive source diagnostics and retained-token accounting.
 It also owns governed inventory boundaries, weighted cost policy, and saved
-checkpoint replay. Label observed verdicts independently of projected fit.
-Keep the calibration checkpoints with the performance record, and identify
-archive-derived classifications separately from measurements recorded at check time.
+checkpoint replay. Document raw and weighted measurement facts and distinguish
+full-config from budget-only replay. Label observed verdicts independently of
+projected fit.
+`retained-history.md` owns the history operator procedure, the unactivated
+root non-growth review, and the draft weighted proposal. Keep saved
+checkpoints with the performance record. Identify archive-derived
+classification and distinguish same-tree accounting from retained reductions.
+Compact checkpoints are advisory. Root transition review uses full reports
+bound to the actual integration tree and protected policy.
 
-Document grouped human Product review entries, optional shared objectives, UTC dates, and retirement guidance against the effective policy, with advisory review distinct from gate acceptance.
-Document recorded operational guardrail findings alongside product evidence and the release owner's decision.
-Document objective history lookup from effective intent, including stored guardrails, and how linked trial records keep findings discoverable after pruning an experiment.
+Document human and JSON Product review entries, optional shared objectives, UTC dates, and retirement guidance against the effective policy. Show recorded product findings, limits, and operational guardrails with or without grouping. Document declared upstream facts without inferring readiness and keep advisory review distinct from gate acceptance.
+Document objective lookup of terminal history and current experimental or retiring commitments from effective intent. Keep individual trials in their linked decision records so findings remain discoverable after pruning or revising an experiment.
 Document direct declared dependents separately from shared ancestry in the withdrawal preview. Show the recorded migration plan beside the obligation.
 Document optional rollout flag references and shared declarations as review inputs for the existing release workflow.
 
 `maintainers.md` owns checkout verification, source builds, contribution terms, and the verified release archive workflow. Keep ordinary npm setup in the README and source-preview instructions in the maintainer guide.
 
 `product.md` owns Bonsai's purpose, audience, use cases, links to executable contracts, and the maintainer comparison's measure, decision rule, and evidence. Distinguish the agent rehearsal from the maintainer comparison.
-`agent-workflow.md` owns the consuming agent's request entry, recurring experience-design handoff, delivery, experiment decisions, and gate operation. Distinguish requirements from working methods. Keep specialist selection with the consuming project and use linked references for tool mechanics.
-`adoption.md` owns first-time project setup, intent review and enforcement, the lifecycle walkthrough, withdrawal preview, protected transitions, and rejection/recovery checks.
+`agent-workflow.md` owns the consuming agent's request entry, recurring experience-design handoff, delivery, trial decisions, exceptional-cost choices, and gate operation. Distinguish requirements from working methods. Use local guidance first, keep specialist selection with the consuming project, and use linked references for tool mechanics.
+`adoption.md` owns first-time project setup, intent review and enforcement, the lifecycle walkthrough, withdrawal preview, protected transitions, and rejection/recovery checks. Document exact scope comparison with the explicit reviewed base and matching execution profile as input to protected review.
 The agent workflow, adoption guide, and other selected public references are canonical inputs to the installed Bonsai skill. Update them before synchronizing references.
 
 `rust-adapter.md` owns the development-only Cargo/semantic-backend probe. Distinguish its experimental results from the bounded standalone binding adapter documented in `standalone-rust.md`.
 
 `verification.md` owns concrete supporting-runner configuration, exercised format/runtime versions, quality-floor semantics, snapshot/evidence identities, and their authentication limits.
 
-`releases.md` owns Changesets and release PR setup, npm Trusted Publishing, qualification of the tested archive, and recovery of official release records.
+`releases.md` owns Changesets and release PR setup, npm Trusted Publishing, qualification of the tested archive and advisory checkpoint, and write-once official release record recovery.
 
-`integrations.md` owns literal domain-step definitions and the bounded Jig binding adapter. Keep independent observations, canonical action identities, contributing definition provenance, static ancestry, and approved-package freshness distinct. Document supported syntax and qualified runtime versions without promising general Cucumber callbacks or arbitrary framework dispatch.
+`integrations.md` owns literal domain-step definitions, literal file-based HTTP route connections, and the bounded Jig binding adapter. Keep independent observations, canonical action identities, contributing definition provenance, static ancestry, and approved-package freshness distinct. Document the explicit HTTP root, suffix, named export, and maintained action function. Keep direct handler execution distinct from deployed framework routing, middleware, and context.
 
 `standalone-rust.md` owns the experimental standalone binding syntax, pinned optional toolchain, incomplete boundaries and native process lifecycle. Keep ordinary Cargo workspace support explicitly outside this initial slice.
 
@@ -40,6 +45,14 @@ The agent workflow, adoption guide, and other selected public references are can
 Document actual commands, defaults, streams, and exit codes. Keep unsupported adapters and admission guarantees explicit. Distinguish the internal validated binding-loader boundary from general computed imports, and development oracle comparisons from native full-root admission checks under the saved deadline.
 
 GitHub Action adoption requires an independently protected required-workflow definition and fresh delegated code-owner approval for protected policy changes. Include disposable probes for same-name workflow replacement and unapproved policy edits. The Action cannot configure or attest organization rulesets. Keep trusted-owner workflow review explicitly weaker than automatic required-workflow enforcement.
+
+`github-trusted-review.md` owns operation of the opt-in GitHub reference,
+including exact scope review, protected image and policy selection, observational
+container limits, signed exact-tree publication, and qualification gaps. Describe
+the observer's output as diagnostic until the independent verifier, durable
+publisher, and GitHub rules are qualified for the deployment. Document the
+Bonsai-root condition, its signed full-report inputs, and the separate expiring
+integration disposition at that boundary.
 
 Keep the Action adapter's MIT grant distinct from the Bread-licensed checker.
 For company purchases, use the full commit identified by a covered official
@@ -76,7 +89,10 @@ Document native analysis as the default and `--engine rust` as a compatibility s
 
 Document prebuilt platform coverage and source-checkout versus installed-package repairs. Use normal npm installation and short `bonsai` commands in adoption examples. Do not ask users to compile a missing published platform package. Unpublished targets may use an explicit local build matching the pinned SDK through `BONSAI_NATIVE_BINARY`; distinguish this from prebuilt package support and automatic installation.
 
-Document saved HTML reports as projections of the evaluated invocation, including offline operation, partial facts, unchanged machine output, the default `.bonsai/report.html`, explicit destinations, the `--no-report` opt-out, and atomic delivery. Keep delivery errors separate from the gate verdict and generated output outside effective maintained scope; never add exclusions automatically.
+`usage.md` documents offline report destinations, opt-out and delivery. Keep the
+evaluated verdict distinct from delivery, advisory review and structural ancestry.
+`design.md` describes how HTML projects the recorded facts, including raw chart
+tokens and measured file charges.
 
 ## Work Guidance
 

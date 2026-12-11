@@ -7,6 +7,7 @@ import type { Timer } from './timing.ts'
 import { requestNativeSession, SessionInterrupted, spawnNativeWorker } from './native-session.ts'
 import { nativeBinary, nativeRepair, NativeInstallError } from './native-install.ts'
 import { withBinding } from './inventory.ts'
+import type { HttpRoutes } from './http-routes.ts'
 
 type Collection = {
   source: Source
@@ -265,6 +266,7 @@ async function nativeSource(
   bindings: string,
   signal?: AbortSignal,
   timeoutMs?: number,
+  httpRoutes?: HttpRoutes,
 ): Promise<NativeResponse> {
   const began = performance.now()
   if (signal?.aborted) throw new CollectorInterrupted('Command interrupted')
@@ -276,7 +278,14 @@ async function nativeSource(
     if (error instanceof NativeInstallError) throw new CollectorError(error.message, error.run)
     throw error
   }
-  const request = JSON.stringify({ protocol: 2, root, files, bindings, cwd: process.cwd() })
+  const request = JSON.stringify({
+    protocol: 2,
+    root,
+    files,
+    bindings,
+    cwd: process.cwd(),
+    httpRoutes,
+  })
   const inputs = withBinding(files, bindings)
   try {
     const shared = await requestNativeSession(request, signal, timeoutMs, (output) => {
@@ -394,11 +403,12 @@ export async function collectRustSource(
   signal?: AbortSignal,
   timeoutMs?: number,
   timer?: Timer,
+  httpRoutes?: HttpRoutes,
 ): Promise<Collection> {
   let timing: Timing = { elapsedMs: 0, stages: [] }
   timer?.start('native', { report: () => timing })
   try {
-    const native = await nativeSource(root, files, bindings, signal, timeoutMs)
+    const native = await nativeSource(root, files, bindings, signal, timeoutMs, httpRoutes)
     timing = native.timing
     timer?.finishWith(timing.stages)
     return {

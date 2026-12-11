@@ -9,6 +9,8 @@ import {
 import type { ContractCase, Contracts, Snapshot, Verification } from './model.ts'
 import { pairKey } from './surface.ts'
 
+export { objectiveHistory } from './product-review.ts'
+
 const states = ['experimental', 'established', 'retiring', 'retired'] as const
 type CommitmentState = (typeof states)[number]
 
@@ -159,12 +161,121 @@ function footprints(contracts: Contracts): IntentCase[] {
   })
 }
 
-function matches(cases: IntentCase[], plan: string[], ordered: boolean) {
-  if (cases.length !== plan.length) return false
-  const actual = cases.map(({ fingerprint }) => fingerprint)
+// Render the compiled values rather than their raw JSON serialization, which
+// would turn negative zero into zero and omit undefined object members.
+function reviewString(value: string): string {
+  return JSON.stringify(value).replace(
+    /[\u007f-\u009f\u2028\u2029\p{Cf}]/gu,
+    (character) => `\\u{${character.codePointAt(0)!.toString(16)}}`,
+  )
+}
+
+function reviewValue(value: unknown): string {
+  if (typeof value === 'number') return Object.is(value, -0) ? '-0' : String(value)
+  if (typeof value === 'string') return reviewString(value)
+  if (value === undefined) return 'undefined'
+  if (Array.isArray(value)) return `[${value.map(reviewValue).join(', ')}]`
+  if (object(value))
+    return `{${Object.entries(value)
+      .map(([key, member]) => `${reviewString(key)}: ${reviewValue(member)}`)
+      .join(', ')}}`
+  return JSON.stringify(value)
+}
+
+/** Review the same compiled occurrences used by approval, without granting it. */
+export function reviewIntentPlan(
+  base: Contracts,
+  candidate: Contracts,
+  profile: Verification['profile'],
+) {
+  if (base.problems.length || candidate.problems.length)
+    return {
+      status: 'incomplete' as const,
+      problems: { base: base.problems, candidate: candidate.problems },
+    }
+
+  const before = footprints(base)
+  const after = footprints(candidate)
+  const describe = (
+    { id, name, fingerprint, commitments }: IntentCase,
+    steps: ContractCase['steps'],
+    index: number,
+  ) => ({
+    position: index + 1,
+    id,
+    name,
+    fingerprint,
+    commitments,
+    steps: steps.map((step) =>
+      step.kind === 'action'
+        ? { kind: step.kind, action: step.action, input: reviewValue(step.input) }
+        : {
+            kind: step.kind,
+            action: step.check.action,
+            selector: step.check.selector,
+            expected: reviewValue(step.check.expected),
+          },
+    ),
+  })
+  const positions = new Map<string, { indices: number[]; used: number }>()
+  for (const [index, entry] of before.entries()) {
+    const previous = positions.get(entry.fingerprint)
+    if (previous) previous.indices.push(index)
+    else positions.set(entry.fingerprint, { indices: [index], used: 0 })
+  }
+  const matched = new Set<number>()
+  const order: { base: number; candidate: number }[] = []
+  const added = after.flatMap((entry, index) => {
+    const previous = positions.get(entry.fingerprint)
+    if (previous && previous.used < previous.indices.length) {
+      const base = previous.indices[previous.used++]!
+      matched.add(base)
+      order.push({ base, candidate: index })
+      return []
+    }
+    return [describe(entry, candidate.cases[index]!.steps, index)]
+  })
+  const removed = before.flatMap((entry, index) =>
+    matched.has(index) ? [] : [describe(entry, base.cases[index]!.steps, index)],
+  )
+  const priorOrder = [...matched].sort((a, b) => a - b)
+  const reordered =
+    profile === 'in-process-v1'
+      ? order.flatMap(({ base, candidate }, index) => {
+          if (base === priorOrder[index]) return []
+          const { id, name, fingerprint } = after[candidate]!
+          return [{ id, name, fingerprint, from: base + 1, to: candidate + 1 }]
+        })
+      : []
+  return {
+    status: 'complete' as const,
+    profile,
+    before: before.map(({ fingerprint }) => fingerprint),
+    after: after.map(({ fingerprint }) => fingerprint),
+    removed,
+    added,
+    reordered,
+  }
+}
+
+function matches(actual: string[], plan: string[], ordered: boolean) {
+  if (actual.length !== plan.length) return false
   const expected = ordered ? plan : [...plan].sort()
-  if (!ordered) actual.sort()
-  return actual.every((fingerprint, index) => fingerprint === expected[index])
+  return (ordered ? actual : [...actual].sort()).every(
+    (fingerprint, index) => fingerprint === expected[index],
+  )
+}
+
+export function matchesReviewedBase(
+  config: Extract<IntentConfig, { mode: 'enforce' }>,
+  fingerprints: string[],
+  profile: Verification['profile'],
+) {
+  const ordered = profile === 'in-process-v1'
+  return (
+    matches(fingerprints, config.approved, ordered) ||
+    (config.transition !== undefined && matches(fingerprints, config.transition, ordered))
+  )
 }
 
 function commitmentFor(config: IntentConfig, tag: string) {
@@ -203,7 +314,8 @@ export function assessIntent(
   }
   if (config.mode === 'review') return result
 
-  const historical = base ? footprints(base) : undefined
+  const historical = base && footprints(base).map(({ fingerprint }) => fingerprint)
+  const actual = cases.map(({ fingerprint }) => fingerprint)
   const ordered = profile === 'in-process-v1'
   let plan = config.approved
   if (historical) {
@@ -211,7 +323,7 @@ export function assessIntent(
       plan = config.transition
     else if (!matches(historical, config.approved, ordered)) {
       result.problems.push('The selected base matches neither reviewed intent plan')
-    } else if (config.transition && matches(cases, config.transition, ordered))
+    } else if (config.transition && matches(actual, config.transition, ordered))
       plan = config.transition
   }
 
@@ -234,7 +346,7 @@ export function assessIntent(
     result.violations.push(
       `${missing} approved scenario${missing === 1 ? ' is' : 's are'} missing or changed`,
     )
-  else if (ordered && cases.length === plan.length && !matches(cases, plan, ordered))
+  else if (ordered && cases.length === plan.length && !matches(actual, plan, ordered))
     result.violations.push('Scenario execution order differs from the reviewed intent plan')
 
   const covered = new Set<string>()
@@ -273,20 +385,6 @@ export function assessIntent(
 
 export function authorizedChecks(intent: IntentAssessment) {
   return new Set(intent.cases.flatMap((entry) => (entry.authorized ? entry.checks : [])))
-}
-
-export function objectiveHistory(intent: IntentConfig | undefined, id: string) {
-  if (!intent?.objectives || !Object.hasOwn(intent.objectives, id)) return
-  const { outcome, metric } = intent.objectives[id]!
-  const experiments = Object.keys(intent.commitments)
-    .sort()
-    .flatMap((commitment) => {
-      const { objective, title, state, bet } = intent.commitments[commitment]!
-      if (objective !== id || !bet || (state !== 'established' && state !== 'retired')) return []
-      const { hypothesis, review, evidence, guardrail } = bet
-      return [{ id: commitment, title, state, hypothesis, review, evidence, guardrail }]
-    })
-  return { objective: { id, outcome, metric }, experiments }
 }
 
 export function withdrawalImpact(config: IntentConfig, snapshot: Snapshot, id: string) {

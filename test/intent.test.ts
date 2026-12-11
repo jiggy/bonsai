@@ -70,6 +70,60 @@ test('footprints protect concrete outcomes and serial order independently of fil
   assert.equal(repeated.violations.length, 1)
 })
 
+test('scope plan comparison shows exact changed values and matches duplicates in both profiles', (t) => {
+  const { root, dispose } = project({
+    'orders.feature': ordering + accept + reject + accept,
+    'orders.ts': 'export function order() { return { items: [{ price: 10 }, { price: 0 }] } }\n',
+    'bindings.ts':
+      'import { order } from "./orders.ts"\nexport const actions = {"place-order": order}\n',
+  })
+  t.after(dispose)
+  history(root)
+  const exact = accept
+    .replace('"quantity": 1', '"quantity": 1.25')
+    .replace('equals 10', 'equals 12.5')
+  write(root, 'orders.feature', ordering + reject + accept + exact)
+  for (const profile of ['isolated', 'serial']) {
+    const result = runCli([
+      'explain',
+      '--scope-plan',
+      profile,
+      '--intent-base',
+      'HEAD',
+      '--root',
+      root,
+      '--json',
+    ])
+    assert.equal(result.status, 0, result.stderr || result.stdout)
+    const plan = JSON.parse(result.stdout)
+    assert.match(plan.base, /^[a-f0-9]{40}$/)
+    assert.equal(plan.status, 'complete')
+    assert.deepEqual(plan.before, [plan.after[1], plan.after[0], plan.after[1]])
+    assert.notEqual(plan.after[2], plan.after[1])
+    assert.deepEqual(
+      plan.removed.map(({ position }: { position: number }) => position),
+      [3],
+    )
+    assert.deepEqual(
+      plan.added.map(({ position }: { position: number }) => position),
+      [3],
+    )
+    assert.deepEqual(plan.added[0].steps, [
+      { kind: 'action', action: 'place-order', input: '{"quantity": 1.25}' },
+      { kind: 'observation', action: 'place-order', selector: 'items[0].price', expected: '12.5' },
+    ])
+    assert.deepEqual(
+      plan.reordered.map(({ from, to }: { from: number; to: number }) => [from, to]),
+      profile === 'serial'
+        ? [
+            [2, 1],
+            [1, 2],
+          ]
+        : [],
+    )
+  }
+})
+
 test('a protected transition only accepts the reviewed replacement and cannot replay the old plan', () => {
   const previous = contracts(accept + reject)
   const replacement = contracts(accept)
@@ -513,6 +567,14 @@ test('objective grouping uses reviewed guardrails and preserves approved verific
         (check: { status: string }) => check.status === 'passed',
       ),
     )
+    assert.equal(grouped.productReview.mode, 'enforce')
+    const pickup = grouped.productReview.entries.find(
+      ({ id }: { id: string }) => id === 'alternate-pickup',
+    )
+    assert.equal(pickup.objective.id, 'pickup-completion')
+    assert.equal(pickup.evidence.status, 'supported')
+    assert.deepEqual(pickup.guardrail, reviewed.commitments['alternate-pickup'].bet.guardrail)
+    assert.deepEqual(grouped.productReview.problems, [])
   } finally {
     dispose()
   }

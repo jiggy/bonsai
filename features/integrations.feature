@@ -33,6 +33,19 @@ Feature: Keep requirements connected across domain language and command routes
     And response "invocationCount" equals 1
     And response "inputValues" equals ["daily practice"]
 
+  Scenario Outline: An order check distinguishes a disconnected route from an incorrect response
+    An application maintainer tests POST /orders through the bridge to the application's
+    file-based route. The order must return 201 when it is created. If the route is
+    absent the maintainer has no evidence about it. A connected route returning 200
+    instead yields a completed check with a failed requirement.
+    When I invoke "check" with {"fixture": "integrations", "case": "http-route", "route": "<route>"}
+    Then response "decision.status" equals "<decision>"
+    Examples:
+      | route          | decision   |
+      | creates-order  | pass       |
+      | absent         | incomplete |
+      | replies-ok     | reject     |
+
   Scenario: A maintainer distinguishes selected and unrelated code without running the application
     The contracted pilot wrapper invokes Jig's binding:pilot route in its explicit project directory.
     The reviewed binding selects a pilot flow whose method creates practice materials through a helper.

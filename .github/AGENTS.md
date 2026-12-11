@@ -19,8 +19,11 @@ When the reviewed configuration enforces product intent, the adapter passes the 
 ## Local Contracts
 
 The reusable Action preserves raw retained tokens and reports weighted cost
-and allowance units when the effective reviewed policy selects that model.
-Summaries and annotations use the active allowance unit.
+and allowance units under the selected reviewed model. Validate the decision's
+retained measurement against the snapshot inventory and reported totals.
+Keep per-file facts in the saved JSON and expose the model in `retained-model`.
+Summaries and annotations use the active allowance unit. Summarize the shared,
+advisory product review with bounded, escaped findings.
 
 The PR template requires change classification before acceptance examples, distinguishing new or changed product rules, missing meaningful examples, and technical regressions. Refactors can preserve existing promises without adding BDD scenarios. Require explicit destinations for moved assertions, meaningful failure evidence, and separate contract-surface, ceiling, retained-size, and gate-verdict reporting. Link scope approval and protected policy reviews where applicable. Record the exact integrated candidate SHA, its check result, and the reviewed base SHA for protected checks. These prompts support human review.
 
@@ -49,7 +52,7 @@ Formatting covers Biome-managed files. Read-only validation installs the pinned 
 
 `release.test.sh` exercises real Changesets generation and verification in a disposable Git repository. Keep coverage for multiple entries, multiline notes, and preserved release history.
 
-`ci.yml` supplies the exact tested tarball for a main push. `npm-publish.yml` accepts only a successful current main push of that workflow and downloads the archive from its exact run and attempt. Check the version and integrity before requesting npm OIDC. Recheck main, CI, and the archive after queueing. Publish without a candidate checkout or lifecycle scripts. The record job polls for public registry metadata within its own deadline. Require the registry digest to match before recording the source commit, digest, and first-publication time in the GitHub release. Keep registry publication and repository writes in separate jobs. See [npm release setup](../docs/releases.md).
+`ci.yml` supplies the exact tested tarball and root checkpoint inputs for a main push. `npm-publish.yml` accepts only a successful current main push and downloads both artifacts from the same run and attempt. Qualify the archive version and integrity and match the advisory checkpoint's full revision and report digest before requesting npm OIDC. Recheck main, CI, and the archive after queueing. Publish without a candidate checkout or lifecycle scripts. The record job confirms registry integrity and first-publication time, checks the qualified checkpoint bytes, and attaches `bonsai-checkpoint.json` before making the GitHub release public. Retry only the matching release record and asset. Preserve existing tags, assets, and published notes. Keep registry publication and repository writes in separate jobs. See [npm release setup](../docs/releases.md).
 
 `runner-adapters` separately runs `test:runners` with Bun and Node 24 in a read-only job. Its disposable consumer installs pinned framework versions and verifies actual Vitest/Cucumber/Stryker reports, coverage, and skipped-work rejection. Preserve formatted-commit validation and include this job in the reported formatting-commit conclusion. The ordinary suite remains network-free.
 
@@ -74,8 +77,9 @@ The browser job enables `BONSAI_BROWSER_PREVIEWS=1` only for its fictional consu
 The native platform job also runs `test/cli-base-paths.test.ts` on both macOS architectures. Preserve coverage of physical and symlinked Git roots, worktrees, read-only inspection, invocation-relative policy paths, and rejection of actual subdirectories. Its real native checks use the same selected compiler override as installation regressions.
 
 The dedicated full-root feedback step sets `BONSAI_SELF_CHECK_REPORT` to the runner's temporary directory. The native root regression saves its actual decision, snapshot, and command timings before assertions. Always upload that report as `bonsai-self-check` when available, retaining failures as well as successes for 14 days. This records existing verification, without another full check or changed deadline.
-Attach the compact checkpoint from that same report and the checked-out
-revision. Maintainers can retain selected checkpoints beyond artifact expiry.
+Project the compact checkpoint from that same report and the checked-out
+revision. Keep the diagnostic artifact available on failed runs and use a
+separate run-and-attempt artifact for an exact main push's release inputs.
 
 Root regression jobs also summarize optional `BONSAI_SPEC_TRACE` nested-command timings, including unfinished commands, from the same measured run; diagnostic records carry no evidence authority. CI emits a compact actual root verdict, observation completion, ancestry count, and timing summary from the already-saved self-check report before archiving it. This is measured diagnostic output, not another verification run or a changed feedback deadline.
 
@@ -85,7 +89,7 @@ CI archives the root nested-command trace and the `BONSAI_SPEC_CASES` fixture la
 
 `python-contract` is a read-only focused feedback job using pinned CPython 3.12, the genuine Python-team contract, and native Python technical regressions. It verifies the formatted merge candidate and contributes to the formatting-commit conclusion. The required `python-arm` job retains the same technical regressions on ARM64. The normal verify job also sets up that interpreter for Python-consuming CLI and feature fixtures. This CI setup does not install interpreters during product checks or require Python for TypeScript consumers.
 
-`integration-contracts` gives read-only focused feedback on the publisher vocabulary and selected named-route requirements through real CLI invocations on Linux x64 with Bun 1.4.3. It validates the formatting commit and contributes to its reported conclusion. This does not replace complete root verification or installed Jig qualification.
+`integration-contracts` gives read-only focused feedback on the publisher vocabulary, selected named routes, and literal HTTP connections through real CLI invocations on Linux x64 with Bun 1.4.3. It validates the formatting commit and contributes to its reported conclusion. Complete root verification and installed Jig qualification remain separate jobs.
 
 `rust-backend.yml` is a separate read-only feasibility check. It installs the pinned optional Rust 1.86.0 rust-analyzer/rust-src components and runs a disposable Cargo/LSP probe. It does not expand supported Rust analysis or change the ordinary package's toolchain requirements; standalone binding compatibility uses the separate Rust 1.86.0 job. Keep candidate execution credential-free and bound the probe's requests, output, and process cleanup.
 
@@ -94,6 +98,8 @@ CI archives the root nested-command trace and the `BONSAI_SPEC_CASES` fixture la
 CI and the reusable action pin Bun 1.4.4, which fixes Linux cgroup resource-limit
 handling and ARM64 startup issues. Keep the reference runner, saved feedback
 policy, inventory and obligations fixed when validating runtime upgrades.
+The separate Action development measurement also installs the pinned Rust
+components and bounds the native compiler thread pool with `RAYON_NUM_THREADS=1`.
 
 After a failed Action/root regression, a bounded diagnostic-only run may use a temporary 60-second policy outside maintained inventory to observe the complete workload. Preserve the failure under the saved deadline. Label and archive the diagnostic separately. Its verdict carries no acceptance authority, and the actual self-check report remains authoritative. No checked-in policy or inventory changes for this profile.
 
@@ -105,6 +111,6 @@ Workflow lint and GitHub Actions. Website changes also require `bun run website:
 
 ## Child DOX Index
 
-None. This file owns the full subtree.
+- [trusted-review/AGENTS.md](trusted-review/AGENTS.md) owns the opt-in observational workflow template and separate exact-tree publisher reference. Active repository CI and the reusable Action retain the contracts above.
 
 The read-only verification job validates both portable skills using the catalog's commit-pinned generic validator after the local freshness check. The formatting patch covers both generated reference directories. Optional main-only `notify-skills.yml` calls the catalog notifier without checkout or repository-token authority; missing `SKILLS_DISPATCH_TOKEN` leaves hourly reconciliation available.

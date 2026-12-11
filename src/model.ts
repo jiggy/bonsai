@@ -2,9 +2,15 @@ import type { StructuralPolicy, ControlDepthFacts } from './control-depth.ts'
 import type { ExecutionIdentity } from './identity.ts'
 import type { RunnerRequirement, RunnerEvidence } from './runners.ts'
 import type { DomainStepDefinition } from './domain-steps.ts'
+import type { HttpRoutes } from './http-routes.ts'
 import type { JigRouteFact, JigRouteReceipt } from './jig-evidence.ts'
 import type { IntentAssessment, IntentConfig } from './intent.ts'
-import type { RetainedCostPolicy, RetainedInventory } from './retained-cost.ts'
+import type {
+  RetainedCostPolicy,
+  RetainedInventory,
+  RetainedMeasurement,
+  WeightedRetainedCost,
+} from './retained-cost.ts'
 
 export type Reference = { file: string; line: number }
 export type Component = Reference & {
@@ -69,6 +75,7 @@ export type Config = {
   maintained: string[]
   exclude?: string[]
   bindings: string
+  httpRoutes?: HttpRoutes
   policy: Policy
   runners?: RunnerRequirement[]
   intent?: IntentConfig
@@ -140,7 +147,8 @@ export type Decision = {
   status: 'pass' | 'reject' | 'incomplete'
   retained: number
   allowanceUnit?: 'cost-units'
-  retainedCost?: { model: 'weighted-v1'; units: number; derivedTokens: number }
+  retainedCost?: WeightedRetainedCost
+  retainedMeasurement?: RetainedMeasurement
   ceiling: number
   requiredReduction: number
   surface: number

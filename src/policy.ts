@@ -7,9 +7,10 @@ import { runtimeJigRoutes } from './retention.ts'
 import { isDeepStrictEqual } from 'node:util'
 import {
   digest,
+  projectRetainedCost,
+  retainedInventoryMatchesSource,
   validRetainedInventory,
   validateRetainedCostPolicy,
-  weightedCost,
 } from './retained-cost.ts'
 import {
   assessIntent,
@@ -105,22 +106,23 @@ export function ceiling(surface: number, policy: Policy): number {
 export const retained = (snapshot: Snapshot) =>
   snapshot.source.files.reduce((total, file) => total + file.tokens, 0)
 
-export function measureRetainedCost(snapshot: Snapshot, policy: Policy) {
-  if (!policy.retainedCost) return { problems: [] as string[] }
+export function measureRetainedCost(
+  snapshot: Snapshot,
+  policy: Policy,
+): ReturnType<typeof projectRetainedCost> {
   const inventory = snapshot.retainedInventory
+  if (!policy.retainedCost && inventory?.schema !== 'retained-inventory-v2') return { problems: [] }
   if (
     !validRetainedInventory(inventory) ||
-    inventory.budgetPolicy !== digest(JSON.stringify(policy)) ||
-    Object.values(inventory.tokens).reduce((total, count) => total + count, 0) !==
-      retained(snapshot)
+    (policy.retainedCost && inventory.budgetPolicy !== digest(JSON.stringify(policy))) ||
+    !retainedInventoryMatchesSource(inventory, snapshot.source)
   )
-    return { problems: ['Required weighted retained inventory is missing or incomplete'] }
-  try {
-    const { problems, ...cost } = weightedCost(inventory, policy.retainedCost)
-    return { cost, problems }
-  } catch (error) {
-    return { problems: [error instanceof Error ? error.message : String(error)] }
-  }
+    return {
+      problems: [
+        `Required ${policy.retainedCost ? 'weighted ' : ''}retained inventory is missing or incomplete`,
+      ],
+    }
+  return projectRetainedCost(inventory, policy.retainedCost)
 }
 
 export function unboundActionProblems({ contracts, source }: Snapshot): string[] {
@@ -159,7 +161,6 @@ export function evaluate(
       ? assessIntent(intentConfig, base.contracts, base.contracts, asOf, profile).pairs.length
       : base.contracts.pairs.length)
   const surface = intent?.pairs.length ?? candidate.contracts.pairs.length
-  const size = retained(candidate)
   const budget = ceiling(surface, policy)
   const enduringSurface = intent?.enduringPairs.length
   const enduringCeiling =
@@ -172,6 +173,8 @@ export function evaluate(
   }
   const measured = measureRetainedCost(candidate, policy)
   const baseMeasured = base && measureRetainedCost(base, policy)
+  const size = measured.measurement?.rawTokens ?? retained(candidate)
+  const baseSize = base && (baseMeasured?.measurement?.rawTokens ?? retained(base))
   for (const problem of measured.problems) missing(problem)
   for (const problem of baseMeasured?.problems ?? []) missing(`Base inventory · ${problem}`)
   if (intent) {
@@ -302,6 +305,7 @@ export function evaluate(
     retained: size,
     ...(policy.retainedCost && { allowanceUnit: 'cost-units' as const }),
     ...(measured.cost && { retainedCost: measured.cost }),
+    ...(measured.measurement && { retainedMeasurement: measured.measurement }),
     ceiling: budget,
     requiredReduction: reduction,
     surface,
@@ -314,13 +318,13 @@ export function evaluate(
           temporaryAllowance: budget - enduringCeiling,
         },
       }),
-    ...(base &&
+    ...(baseSize !== undefined &&
       baseSurface !== undefined && {
         base: {
-          retained: retained(base),
+          retained: baseSize,
           surface: baseSurface,
           additionalCapacity: budget - ceiling(baseSurface, policy),
-          retainedChange: size - retained(base),
+          retainedChange: size - baseSize,
           ...(measured.cost &&
             baseMeasured?.cost && {
               costChange: measured.cost.units - baseMeasured.cost.units,

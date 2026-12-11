@@ -1,7 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { history as commitBase } from '../features/support/ancestry.ts'
 import type { Config } from '../src/model.ts'
 import { cliEnvironment, runCli } from './cli.ts'
 import { createProject } from './project.ts'
@@ -14,8 +16,9 @@ test('one reviewed accounting model prices the same inventory in checks and chec
       'order.feature':
         'Feature: Accept an order\n Scenario: Submit\n  When I invoke "order" with {}\n  Then response "accepted" equals true\n',
       'AGENTS.md': 'Preserve the accepted order.\n',
-      'guide.md': 'Read the pickup directions before leaving home.\n'.repeat(20),
-      'guide-copy.md': 'Read the pickup directions before leaving home.\n'.repeat(20),
+      'guide.md': '# Pickup directions\nRead the directions before leaving home.\n',
+      'guide-copy.md': '# Pickup directions\nRead the directions before leaving home.\n',
+      'order.spec.md': '# Verification notes\nCheck the order response.\n',
     },
     { bootstrap: 1, hardLimit: 1 },
   )
@@ -24,6 +27,7 @@ test('one reviewed accounting model prices the same inventory in checks and chec
   const config = JSON.parse(readFileSync(file('bonsai.json'), 'utf8')) as Config
   config.bindings = 'bindings.py'
   writeFileSync(file('bonsai.json'), JSON.stringify(config))
+  commitBase(project.root)
   const proposed = {
     ...config,
     policy: {
@@ -48,10 +52,14 @@ test('one reviewed accounting model prices the same inventory in checks and chec
   assert.match(settings.stdout, /"model":"weighted-v1"/)
   assert.doesNotMatch(settings.stdout, /\[object Object\]/)
   const check = ['check', '--root', project.root, '--no-report', '--serial']
-  const baseline = runCli([...check, '--json'])
+  const baseline = runCli([...check, '--base', 'HEAD', '--json'])
   assert.equal(baseline.status, 1, baseline.stderr || baseline.stdout)
   const legacy = JSON.parse(baseline.stdout)
   assert.equal(legacy.decision.retainedCost, undefined)
+  assert.equal(legacy.decision.retainedMeasurement.model, 'raw-v1')
+  assert.equal(legacy.decision.retainedMeasurement.units, legacy.decision.retained)
+  assert.match(legacy.policyReference.revision, /^[a-f0-9]{40}$/)
+  assert.equal(legacy.policyReference.path, 'bonsai.json')
   writeFileSync(file('observed.json'), baseline.stdout)
   const compare = runCli([
     'history',
@@ -62,8 +70,15 @@ test('one reviewed accounting model prices the same inventory in checks and chec
   ])
   assert.equal(compare.status, 0, compare.stderr)
   const history = JSON.parse(compare.stdout)
+  assert.equal(history.authority, 'advisory')
+  assert.equal(history.comparison.mode, 'full-config')
   assert.equal(history.checkpoints[0].actual.status, 'reject')
   assert.equal(history.checkpoints[0].actual.retained, legacy.decision.retained)
+  assert.deepEqual(history.checkpoints[0].policyReference, legacy.policyReference)
+  assert.equal(
+    history.checkpoints[0].reportDigest,
+    createHash('sha256').update(baseline.stdout).digest('hex'),
+  )
   assert.equal(history.checkpoints[0].evidence.passed, 1)
   assert.equal(history.comparison.records[0].fits, true)
   const weighted = runCli([...check, '--policy', file('proposed.json'), '--json'])
@@ -98,6 +113,105 @@ test('one reviewed accounting model prices the same inventory in checks and chec
     JSON.parse(mismatch.stdout).comparison.records[0].unavailable,
     /Collect a fresh report/,
   )
+
+  const { maxFeedbackMs: _feedback, ...proposedBudget } = proposed.policy
+  const protectedCost = {
+    ...proposedBudget.retainedCost,
+    model: 'weighted-v2',
+    roles: { instructions: ['AGENTS.md'], content: ['guide.md', 'guide-copy.md'] },
+  }
+  const budget = { ...proposedBudget, retainedCost: protectedCost }
+  const budgetReplay = (checkpoint: string) => {
+    const result = runCli(['history', checkpoint, '--budget', '-', '--json'], {
+      input: JSON.stringify(budget),
+    })
+    assert.equal(result.status, 0, result.stderr || result.stdout)
+    const replay = JSON.parse(result.stdout)
+    assert.equal(replay.comparison.mode, 'budget-only')
+    assert.equal(replay.checkpoints[0].actual.status, 'reject')
+    return replay.comparison.records[0]
+  }
+  const projection = budgetReplay(file('checkpoint.json'))
+  assert.equal(projection.fits, true)
+  const archive = structuredClone(history.checkpoints[0])
+  delete archive.inventory.files
+  archive.inventory.schema = 'retained-inventory-v1'
+  delete archive.measurement
+  writeFileSync(
+    file('legacy.json'),
+    JSON.stringify({ schema: 'bonsai-history-v1', checkpoints: [archive] }),
+  )
+  assert.match(budgetReplay(file('legacy.json')).unavailable, /lacks protected role facts/)
+  const old = runCli(['history', file('legacy.json'), '--policy', file('proposed.json'), '--json'])
+  assert.equal(old.status, 0, old.stderr || old.stdout)
+  assert.deepEqual(JSON.parse(old.stdout).checkpoints[0].actual, archive.actual)
+  assert.equal(
+    JSON.parse(old.stdout).comparison.records[0].retained,
+    report.decision.retainedCost.units,
+  )
+
+  const protectedPath = file('protected.json')
+  const protectedPolicy = (cost: typeof protectedCost, args = check) => {
+    writeFileSync(
+      protectedPath,
+      JSON.stringify({
+        ...proposed,
+        policy: { ...proposed.policy, retainedCost: cost },
+      }),
+    )
+    return runCli([...args, '--policy', protectedPath, '--json'])
+  }
+  const protectedRun = protectedPolicy(protectedCost, [
+    'check',
+    '--root',
+    project.root,
+    '--serial',
+    '--report',
+    'cost.html',
+  ])
+  assert.equal(protectedRun.status, 0, protectedRun.stderr || protectedRun.stdout)
+  const protectedReport = JSON.parse(protectedRun.stdout)
+  const measurement = protectedReport.decision.retainedMeasurement
+  assert.equal(measurement.units, projection.retained)
+  assert.equal(measurement.rawTokens, legacy.decision.retained)
+  const charge = (path: string) =>
+    measurement.files.find((row: { path: string }) => row.path === path)
+  assert.equal(charge('AGENTS.md').reason, 'declared-instructions')
+  assert.equal(charge('order.spec.md').reason, 'required-verification')
+  assert.equal(charge('order.spec.md').chargedThousandths, charge('order.spec.md').rawTokens * 1000)
+  assert.equal(charge('guide-copy.md').chargedThousandths, 0)
+  assert.deepEqual(charge('guide-copy.md').canonical, {
+    path: 'guide.md',
+    digest: createHash('sha256')
+      .update(readFileSync(file('guide.md')))
+      .digest('hex'),
+  })
+  const html = readFileSync(file('cost.html'), 'utf8')
+  const embedded = /<script[^>]+id="bonsai-report-data"[^>]*>([\s\S]*?)<\/script>/.exec(html)
+  assert.ok(embedded)
+  const offline = JSON.parse(embedded[1]!)
+  assert.deepEqual(offline.decision.retainedMeasurement, measurement)
+  assert.deepEqual(
+    offline.files.map(({ path }: { path: string }) => path),
+    measurement.files.map(({ path }: { path: string }) => path),
+  )
+  assert.doesNotMatch(html, /<(script|link)\b[^>]+(?:src|href)=["']https?:/i)
+  const unsupportedRole = protectedPolicy({
+    ...protectedCost,
+    roles: { ...protectedCost.roles, content: [...protectedCost.roles.content, 'order.spec.md'] },
+  })
+  assert.equal(unsupportedRole.status, 2, unsupportedRole.stderr || unsupportedRole.stdout)
+  const roleDecision = JSON.parse(unsupportedRole.stdout).decision
+  assert.ok(
+    roleDecision.violations.includes("Can't verify passive retained content at order.spec.md"),
+  )
+  assert.deepEqual(
+    roleDecision.retainedMeasurement.files.find(
+      (row: { path: string }) => row.path === 'order.spec.md',
+    ),
+    charge('order.spec.md'),
+  )
+
   writeFileSync(file('guide-copy.md'), 'Independent material\n')
   const stale = runCli([...check, '--policy', file('proposed.json'), '--json'])
   assert.equal(stale.status, 2, stale.stderr)

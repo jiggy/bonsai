@@ -10,12 +10,30 @@ Implement Bonsai’s CLI and contract-rooted budget gate.
 
 `inventory.ts` owns filesystem scope and content fingerprints without loading the TypeScript compiler. Verification workers use this lean boundary; `source.ts` reexports its existing inventory API for compatibility. Inventory resolves the root once per synchronous walk while individually checking every maintained path and freshly hashing all selected bytes; no cross-walk fingerprint cache is allowed.
 
-`retained-cost.ts` classifies raw inventory and prices an explicit reviewed
-weighted policy. Keep executable material at full weight and validate the
-canonical bytes of direct copies against the measured inventory. The snapshot
-keeps scope and policy identity; the verdict uses one active allowance.
-`history.ts` extracts observed checkpoints and reuses the cost calculation
-for compatible budget projections without executing historical inputs.
+`retained-cost.ts` owns versioned file facts and the evaluator's per-file cost
+measurement. Keep raw tokens, role and reason, weight, exact thousandths, and
+the canonical digest for each verified direct copy. Sum charges before rounding
+once for the single active allowance. `retained-inventory-v2` preserves frozen
+v1 aggregates and records per-file eligibility for replay. `weighted-v2`
+requires reviewed exact Markdown paths for mandatory instructions or passive
+content. Require passive bytes and protect known executable, verification, and
+code-owned files. Use the collector's explicit executability fact where it
+classifies all files by scope. Keep undeclared material at full weight. Fingerprint Markdown
+role facts with the bytes for `weighted-v2`. Archive projections use captured
+eligibility, and a v1 aggregate alone cannot establish it.
+`history.ts` preserves v1 checkpoints and extracts v2 checkpoints with
+versioned retained measurement, verification and authorization identities.
+Keep observed verdicts, including archive-derived classifications, separate
+from advisory budget fit. Full-config replay matches the saved non-budget
+configuration. Budget-only replay prices each record's own surface, scope,
+inventory and role evidence. Keep metric, scope, classification, policy and
+verification changes visible. Only carry immutable Git provenance when known.
+The history CLI keeps `--policy` for full-config replay and accepts a separate
+`--budget` file for budget-only replay. A check can identify the pinned
+`bonsai.json` blob it read through `--base` or `--intent-base` with Git replacement disabled. A live candidate checkout
+has no immutable tree identity in this report.
+Change the history measurement identity when lexical accounting changes.
+Compact history cannot supply admission evidence.
 
 The configured TypeScript registry may be outside the maintained paths. Keep it
 in analysis and every fingerprint. Only a declarative registry earns zero file
@@ -47,6 +65,8 @@ Keep project orchestration independent of eager compiler and Gherkin imports. St
 `contracts.ts` uses Gherkin's public parser/compiler API with one local incrementing ID callback per feature file, shared by its AstBuilder and pickle compiler. Preserve IDs and source locations across outline rows and split files. Avoid loading the separate Cucumber Messages schema barrel solely for its trivial ID generator; Gherkin supplies its own compatible transitive Messages dependency.
 
 `domain-steps.ts` inspects literal exported TypeScript step metadata without candidate execution. Keep its compiler import type-only, capture templates bounded, context scenario-local, canonical action identities intact, and every observation independently required. Unsupported or ambiguous definitions block rather than guess. `steps` receives ancestry only from observations using its definitions; it must not root all registered handlers.
+
+`http-routes.ts` checks opt-in literal method and path actions against one effective route root and file suffix. Require a unique named method export in the expected maintained production file. Match the maintained action function's direct awaited call to a named import from that exact file, using native symbol resolution through re-exports. Failed connections make source incomplete and remove that action's root. The ordinary registry and graph retain execution, observations, and ancestry. Framework routing and middleware remain separate verification boundaries.
 
 `jig-routes.ts` recognizes the literal local Jig binding subset by imported symbol identity and explicit project cwd. Connect only selected package startup and reviewed configuration declarations; unrelated packages remain unrooted. `jig-evidence.ts` computes the official FLOW-Package/0 digest over complete maintained package bytes and reads installed Jig approval before application import and after all verification. Require matching selected package/settings/digest and stable approval/revision under the existing deadline. Never run review, use editable lock metadata as approval evidence, or run Jig during explain. Runtime eligibility determines required route receipts; type-only ancestry and test support cannot activate routes. These receipts establish freshness and selection, not hostile-executable authenticity or runtime coverage.
 
@@ -90,13 +110,21 @@ An optional `bet.flag` supplies one authored flag reference for `impact`. Match 
 
 Every explicit obligation needs an authorized scenario with its tag while the obligation is active. Show supported experiments awaiting a decision and unresolved dependency conditions alongside scheduled reviews. `policy.ts` calculates the enduring allowance from the union of pairs rooted in established commitments, retiring commitments, or obligations. Temporary allowance is the difference from the same capped policy applied to the full authorized surface. Shared pairs contribute once, so this explanation of the ceiling creates no second budget.
 
-The human Product review section selects commitments under `--limit` before grouping them by optional objective and shows the assessment UTC date. Use the effective configuration for objectives, retirement plans, and obligations. Keep unknown objective references advisory. Expose metric references as authored text and leave measurement to its source. Use the same context in withdrawal previews. Keep objective grouping and reminders outside snapshot validation and gate evaluation.
+`product-review.ts` projects advisory review facts from effective intent and the available lifecycle assessment. Reuse it for check JSON, the human check report, and the Action summary. Preserve recorded sources, limits, and guardrails for ungrouped commitments. Show direct upstream lifecycle states and findings as recorded and leave readiness to the decision owner. Keep the legacy snapshot assessment intact and the projection outside snapshot validation and gate evaluation. Check JSON also carries the evaluator's per-file `Decision.retainedMeasurement` when available. Keep machine facts complete and preserve check and objective plain columns.
 
-Product review reads the optional operational guardrail for experimental commitments from effective intent. Breached and inconclusive guardrails give the next review prompt while keeping product findings visible in the same entry. Gate evaluation and machine check reports remain independent of this presentation.
+The human Product review section selects commitments under `--limit` before grouping them by optional objective and shows the assessment UTC date when available. Keep unknown objective references advisory. Breached and inconclusive guardrails give a review prompt while keeping product findings visible in the same entry. Expose metric references as authored text and leave measurement to its source. Use the same effective policy context in withdrawal previews.
 
-`explain objective <id>` reads established and retired experiments with bets from effective intent before source collection. Human and JSON output include recorded product and operational findings. Preserve existing plain records, bound only the human entries with `--limit`, and report an unknown objective with exit 4. Product review links to the lookup with the same policy context.
+`explain objective <id>` reads terminal experiment history and current experimental or retiring commitments from effective intent before source collection. Human and JSON output include recorded product and operational findings. Preserve terminal history and existing plain records, bound only the human entries with `--limit`, and report an unknown objective with exit 4. Product review links to the lookup with the same policy context.
 
 `historical-contracts.ts` compiles the protected Git revision’s maintained features and literal binding metadata for `--intent-base`. Apply the live inventory's exclusion checks at each directory before descending. Keep archived project dependency installation and handler execution out of this path. The current candidate still requires full analysis and independent evidence. Existing `--base` retains its source and budget comparison semantics.
+
+`explain --scope-plan` requires an explicit `--intent-base` and the protected
+check's isolated or serial profile. Use canonical historical compilation,
+current source analysis, and `intent.ts`'s authorization fingerprints. Preserve
+duplicates, exact compiled values, step order, commitment links, and relative
+order changes in the serial profile. In enforce mode the base must match a
+reviewed plan in that profile. Incomplete source or contracts produce exit 2.
+This read-only comparison grants no approval and runs no handlers.
 
 Initialization never executes project code or overwrites existing files. Capture root/nested Gitignore rules, standard generated/lock/cache exclusions, symlinks, and nested project boundaries in optional `config.exclude`; report skipped paths. Keep directories as inventory entries so future authored files count. Runtime inventory uses the effective configuration's exclusions, never mutable candidate ignore files or newly added project markers. Required starters must not be excluded. Starter contracts remain commented and draft policy defaults require calibration; initialization never manufactures passing evidence.
 

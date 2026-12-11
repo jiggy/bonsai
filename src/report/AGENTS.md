@@ -4,34 +4,28 @@ Render the standalone Bonsai check dashboard from the evaluated invocation.
 
 ## Ownership
 
-`model.ts` projects collected facts and effective configuration. `client.ts` owns browser interaction. `template.html`, `styles.css`, and `assets/` preserve the reviewed Bonsai identity. `render.ts` embeds local assets and escaped data. `output.ts` validates destinations and writes atomically. CLI orchestration remains in `../cli.ts`.
+`model.ts` projects check facts. `client.ts` owns charts and interaction.
+`render.ts` embeds the template, stylesheet, licensed assets, escaped private data
+and serialized TypeScript client. `output.ts` owns destination safety and atomic delivery.
 
 ## Local Contracts
 
-- Consume the existing decision, snapshot, timing, and effective configuration without rerunning analysis or handlers. Preserve raw verdicts, exact observation ancestry, evidence absence, supporting verification, structural facts, and policy provenance.
-- Show effective intent with settings. Use the collected assessment for authorization counts and lifecycle findings, render enduring and temporary allowance from the existing decision, and label review-mode findings as advisory.
-- Count every maintained file once at full cost. Specification reach and supporting tests never grant discounts or allowance.
-- Keep file graphs in raw tokens. Label an explicitly weighted allowance and
-  retained total in cost units and show unavailable cost as incomplete.
-- Put the recorded blocker and a copyable rerun next to an incomplete verdict
-  when the invocation can be reproduced. Mark its budget arithmetic provisional.
-  Lead a size-only rejection to the existing inventory view.
-- Keep the reviewed order: file cost versus specification reach, nested retained inventory, then components without links. Show mixed files explicitly and distinguish declaration cost from resource and module-startup components.
-- Ratios use recorded component tokens in the selected role, never whole-file cost or runtime coverage. Keep unknown measurements distinct from zero.
-- Preserve exact source points, individual numbered callouts, and keyboard/table alternatives. Keep one file workspace with local filters and an explicit return path.
-- Normalize maintained-entry membership against collected files without reinspection. Evidence context matching is distinct from completeness and acceptance; preserve raw records and unknown classifications.
-- Keep all assets offline, licensed, measured, and packaged. Serialize the referenced TypeScript client function rather than adding unsupported authored JavaScript or a runtime build.
-- Escape candidate-controlled strings in HTML and embedded JSON. The private data script is `bonsai-report-data`; it does not replace the public check JSON.
-- Validate final and temporary output destinations against effective inventory and canonical filesystem paths. Protect the configured binding and dependency lockfiles even when outside retained inventory. Never narrow policy to make room for output. Write after candidate integrity, under the command deadline and outside candidate feedback; interrupted writes preserve the previous complete report.
-- Resolve absent maintained paths without misclassifying them as report-output failures; inventory owns missing-input diagnostics. Report destinations still reject non-directory parents before execution.
+- Project the evaluated decision, timings, evidence and configuration. Context compatibility, evidence completeness and acceptance each have their own facts.
+- Put the recorded blocker and reproducible rerun beside an incomplete verdict. Mark its budget figures provisional. Lead a size-only rejection to inventory.
+- Show file cost versus reach, then nested inventory, then components without links. Keep file charts in raw tokens and component ratios in their selected role. Use `Decision.retainedMeasurement` for charges, weights, roles, reasons and canonical copy identities. Display missing charges as unavailable and use the recorded global total.
+- Use the collected intent assessment for scope and `projectProductReview` for advisory findings. Use the decision for enduring and temporary contributions to the one ceiling.
+- Keep exact source points, numbered callouts, exact observation ancestry, keyboard and table access, and one workspace with local filters and a return path. Distinguish mixed files, declarations, resources, module startup and unknown facts.
+- Normalize maintained-entry membership from indexed paths. Preserve supporting verification, structural facts and effective policy provenance.
+- Keep assets offline, licensed, measured and packaged. Escape candidate text in HTML and `bonsai-report-data`. Serialize the referenced TypeScript client without a runtime build.
+- Validate canonical final and temporary destinations against effective inventory and protect bindings and lockfiles. Inventory reports missing maintained inputs. Reject non-directory output parents before execution. Write after candidate integrity under the command deadline and preserve the previous complete artifact on failure.
 
 ## Work Guidance
 
-Use the approved white canvas, OpenRunde typography, lavender palette, and tree mark. Keep code syntax highlighting local. Review semantics and interactions independently.
+Preserve the white canvas, OpenRunde, lavender palette, tree mark and local syntax highlighting.
 
 ## Verification
 
-Use the report's focused technical tests and executable report examples, then the repository checks. Browser appearance is a separate check; do not describe DOM stand-ins as visual verification.
+Use focused report regressions, executable report examples and repository checks. Review real browser captures for layout and appearance.
 
 ## Child DOX Index
 

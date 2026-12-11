@@ -81,12 +81,6 @@ export function reportClient(D: ReportData) {
   const sum = (xs: { tokens: number }[]) => xs.reduce((a, x) => a + x.tokens, 0)
   const uniq = <T>(xs: T[]): T[] => [...new Set(xs)]
   const componentsById = new Map(D.components.map((c) => [c.id, c]))
-  const componentsByFile = new Map<string, Component[]>()
-  for (const c of D.components) {
-    const list = componentsByFile.get(c.file) || []
-    list.push(c)
-    componentsByFile.set(c.file, list)
-  }
   const filesByPath = new Map(D.files.map((f) => [f.path, f]))
   const featuresById = new Map(D.features.map((f) => [f.id, f]))
   const bindingsByAction = new Map(D.bindings.map((b) => [b.action, b]))
@@ -94,7 +88,8 @@ export function reportClient(D: ReportData) {
   const feature = (id: string) => featuresById.get(id)!
   const file = (path?: string) => (path === undefined ? undefined : filesByPath.get(path))!
   const binding = (action: string) => bindingsByAction.get(action)
-  const cs = (f: File) => componentsByFile.get(f.path) || []
+  const componentsByFile = new Map(D.files.map((f) => [f.path, f.components.map(component)]))
+  const cs = (f: File) => componentsByFile.get(f.path)!
   const prod = (f: File) => cs(f).filter((c) => c.kind === 'production')
   const roots = (f: File) => uniq(prod(f).flatMap((c) => c.features))
   const naked = (f: File, kind: string = 'production') =>
@@ -103,16 +98,23 @@ export function reportClient(D: ReportData) {
     const paths = new Set(D.maintainedEntries.find((item) => item.entry === entry)?.files ?? [])
     return D.files.filter((f) => paths.has(f.path))
   }
-  const retained = D.decision.retained
-  const budgetUnit = D.decision.allowanceUnit ? 'cost units' : 'tokens'
-  const charged = D.decision.allowanceUnit ? D.decision.retainedCost?.units : retained
+  const { retained, retainedMeasurement, allowanceUnit, retainedCost, ceiling } = D.decision
+  const budgetUnit = allowanceUnit ? 'cost units' : 'tokens'
+  const charged = retainedMeasurement?.units ?? (allowanceUnit ? retainedCost?.units : retained)
+  const charges = new Map(retainedMeasurement?.files.map((entry) => [entry.path, entry]))
+  const exactCharge = (value: number) => {
+    const fraction = String(value % 1000)
+      .padStart(3, '0')
+      .replace(/0+$/, '')
+    return n(Math.trunc(value / 1000)) + (fraction ? '.' + fraction : '')
+  }
   const policy = D.config.policy
-  const ceiling = D.decision.ceiling
   const allChecks = D.features.flatMap((f) => f.checks)
-  const resultFor = (check: Check) =>
-    D.evidenceState === 'matched'
-      ? D.evidence?.checks.find((result) => result.id === check.id)
-      : undefined
+  const results = new Map<string, NonNullable<ReportData['evidence']>['checks'][number]>()
+  if (D.evidenceState === 'matched')
+    for (const result of D.evidence?.checks ?? [])
+      if (!results.has(result.id)) results.set(result.id, result)
+  const resultFor = (check: Check) => results.get(check.id)
   const statusFor = (check: Check) => resultFor(check)?.status || 'unavailable'
   const associations = (f: File) => uniq(cs(f).flatMap((c) => c.features))
   const sourceFile = (f: File) => prod(f).length > 0
@@ -126,20 +128,26 @@ export function reportClient(D: ReportData) {
           : 'Some components lack links'
   const unrooted = D.components.filter((c) => !c.features.length)
   const unresolved = (f: Feature) => f.actions.filter((a) => !binding(a)?.handler)
-  const footprint = (f: Feature) => {
-    const components = D.components.filter(
-      (c) => c.kind === 'production' && c.features.includes(f.id),
-    )
-    const paths = uniq(components.map((c) => c.file))
-    return {
-      components,
-      tokens: sum(components),
-      exclusive: sum(components.filter((c) => c.features.length === 1)),
-      shared: sum(components.filter((c) => c.features.length > 1)),
-      files: D.files.filter((g) => paths.includes(g.path)),
-      missing: unresolved(f),
-    }
-  }
+  const footprints = new Map(
+    D.features.map((f) => {
+      const components = D.components.filter(
+        (c) => c.kind === 'production' && c.features.includes(f.id),
+      )
+      const paths = new Set(components.map((c) => c.file))
+      return [
+        f.id,
+        {
+          components,
+          tokens: sum(components),
+          exclusive: sum(components.filter((c) => c.features.length === 1)),
+          shared: sum(components.filter((c) => c.features.length > 1)),
+          files: D.files.filter((g) => paths.has(g.path)),
+          missing: unresolved(f),
+        },
+      ]
+    }),
+  )
+  const footprint = (f: Feature) => footprints.get(f.id)!
   const initialFile =
     [...D.files].sort((a, b) => sum(naked(b)) - sum(naked(a)) || b.tokens - a.tokens)[0]?.path || ''
   const state = {
@@ -311,36 +319,34 @@ export function reportClient(D: ReportData) {
           '',
         )}<text class="axis-title" x="${(w + left - right) / 2}" y="${h - 7}" text-anchor="middle">Unique action–observation pairs</text></svg>`
   }
-  function inventoryChildren(path: string) {
-    const prefix = path ? path + '/' : ''
-    const files = D.files.filter((f) => f.path.startsWith(prefix))
-    const groups = new Map()
+  type InventoryItem = {
+    path: string
+    name: string
+    folder: boolean
+    tokens: number
+    count: number
+  }
+  function inventoryChildren(files: File[], prefix: string) {
+    const groups = new Map<string, InventoryItem>()
     for (const f of files) {
-      const rest = f.path.slice(prefix.length),
-        parts = rest.split('/'),
+      const parts = f.path.slice(prefix.length).split('/'),
         folder = parts.length > 1,
-        key = prefix + parts[0]
-      if (!groups.has(key))
-        groups.set(key, { path: key, name: parts[0], folder, tokens: 0, files: [] })
-      const g = groups.get(key)
-      g.tokens += f.tokens
-      g.files.push(f)
+        name = parts[0]!,
+        path = prefix + name
+      const group = groups.get(path) ?? { path, name, folder, tokens: 0, count: 0 }
+      group.tokens += f.tokens
+      group.count++
+      groups.set(path, group)
     }
     return [...groups.values()].sort((a, b) => b.tokens - a.tokens || a.path.localeCompare(b.path))
   }
   function tileRects(
-    items: { path: string; name: string; folder: boolean; tokens: number; files: File[] }[],
+    items: InventoryItem[],
     x: number,
     y: number,
     w: number,
     h: number,
-  ): {
-    item: { path: string; name: string; folder: boolean; tokens: number; files: File[] }
-    x: number
-    y: number
-    w: number
-    h: number
-  }[] {
+  ): { item: InventoryItem; x: number; y: number; w: number; h: number }[] {
     if (!items.length || sum(items) <= 0) return []
     if (items.length === 1) return [{ item: items[0], x, y, w, h }]
     const total = sum(items)
@@ -369,9 +375,9 @@ export function reportClient(D: ReportData) {
         ]
   }
   function renderInventory() {
-    const items = inventoryChildren(state.inventoryPath),
-      prefix = state.inventoryPath ? state.inventoryPath + '/' : ''
+    const prefix = state.inventoryPath ? state.inventoryPath + '/' : ''
     const files = D.files.filter((f) => f.path.startsWith(prefix)),
+      items = inventoryChildren(files, prefix),
       amount = sum(files)
     const crumbs = [{ label: 'All files', path: '' }]
     let cursor = ''
@@ -395,14 +401,14 @@ export function reportClient(D: ReportData) {
             .map((r, i) => {
               const g = r.item,
                 gaps = !g.folder && naked(file(g.path), 'all').length
-              return `<button type="button" class="inventory-tile ${g.folder ? 'is-folder' : ''} ${gaps ? 'has-gaps' : ''}" ${g.folder ? 'data-inventory-path' : 'data-file'}="${e(g.path)}" aria-label="${e(g.path)}${g.folder ? '/' : ''}, ${n(g.tokens)} full retained tokens, ${g.files.length} file${g.files.length === 1 ? '' : 's'}. ${g.folder ? 'Open folder' : 'Inspect file'}." aria-pressed="${!g.folder && state.file === g.path}" style="left:${(100 * r.x) / width}%;top:${(100 * r.y) / height}%;width:${(100 * r.w) / width}%;height:${(100 * r.h) / height}%;background:${colors[i % colors.length]}"><span class="tile-name">${e(g.name)}${g.folder ? '/' : ''}</span>${r.w > 75 && r.h > 70 ? `<span class="tile-value">${n(g.tokens)}</span>` : ''}${r.w > 110 && r.h > 105 ? `<span class="tile-meta">${e(share(g.tokens, retained))} of global · ${g.files.length} file${g.files.length === 1 ? '' : 's'}</span>` : ''}</button>`
+              return `<button type="button" class="inventory-tile ${g.folder ? 'is-folder' : ''} ${gaps ? 'has-gaps' : ''}" ${g.folder ? 'data-inventory-path' : 'data-file'}="${e(g.path)}" aria-label="${e(g.path)}${g.folder ? '/' : ''}, ${n(g.tokens)} full retained tokens, ${g.count} file${g.count === 1 ? '' : 's'}. ${g.folder ? 'Open folder' : 'Inspect file'}." aria-pressed="${!g.folder && state.file === g.path}" style="left:${(100 * r.x) / width}%;top:${(100 * r.y) / height}%;width:${(100 * r.w) / width}%;height:${(100 * r.h) / height}%;background:${colors[i % colors.length]}"><span class="tile-name">${e(g.name)}${g.folder ? '/' : ''}</span>${r.w > 75 && r.h > 70 ? `<span class="tile-value">${n(g.tokens)}</span>` : ''}${r.w > 110 && r.h > 105 ? `<span class="tile-meta">${e(share(g.tokens, retained))} of global · ${g.count} file${g.count === 1 ? '' : 's'}</span>` : ''}</button>`
             })
             .join('')
         : '<p class="empty-state">No positive retained-token area is available. Inspect the exact file list for zero-cost or empty inventory.</p>'
     $('inventory-ranked').innerHTML = items
       .map(
         (g) =>
-          `<button type="button" class="inventory-ranked-row" ${g.folder ? 'data-inventory-path' : 'data-file'}="${e(g.path)}"><span class="path">${e(g.name)}${g.folder ? '/' : ''}</span><strong>${n(g.tokens)}</strong><span class="rank-track"><i style="width:${(100 * g.tokens) / (items[0]?.tokens || 1)}%"></i></span><small>${g.files.length} file${g.files.length === 1 ? '' : 's'}</small></button>`,
+          `<button type="button" class="inventory-ranked-row" ${g.folder ? 'data-inventory-path' : 'data-file'}="${e(g.path)}"><span class="path">${e(g.name)}${g.folder ? '/' : ''}</span><strong>${n(g.tokens)}</strong><span class="rank-track"><i style="width:${(100 * g.tokens) / (items[0]?.tokens || 1)}%"></i></span><small>${g.count} file${g.count === 1 ? '' : 's'}</small></button>`,
       )
       .join('')
     $('inventory-map').hidden = state.inventoryView !== 'tree'
@@ -414,15 +420,16 @@ export function reportClient(D: ReportData) {
       )
     $('inventory-view-total').textContent =
       `${files.length} files · ${n(amount)} tokens in ${state.inventoryPath || 'the complete inventory'}. Global raw inventory stays ${n(retained)} tokens; ceiling stays ${n(ceiling)} ${budgetUnit}.`
-    const largest = [...files].sort((a, b) => b.tokens - a.tokens)[0]
+    const ranked = [...files].sort((a, b) => b.tokens - a.tokens)
+    const largest = ranked[0]
     $('inventory-summary').innerHTML =
-      `<p class="eyebrow">CURRENT FOLDER</p><h3 class="path">${e(state.inventoryPath ? state.inventoryPath + '/' : 'All maintained files')}</h3>${stat('Retained cost', n(amount) + ' tokens')}${stat('Unique files', files.length)}${stat('Share of global inventory', share(amount, retained))}<p class="caption">Whole files, counted once. Documentation, tests, specifications, settings, and files without declarations remain included.</p>${largest ? `<h4>Largest file here</h4>${fileButton(largest.path)}<p class="caption">${n(largest.tokens)} full retained tokens</p>` : ''}`
-    $('inventory-rows').innerHTML = [...files]
-      .sort((a, b) => b.tokens - a.tokens)
-      .map(
-        (f) =>
-          `<tr><td>${fileButton(f.path)}</td><td class="num">${n(f.tokens)}</td><td class="num">${e(share(f.tokens, retained))}</td></tr>`,
-      )
+      `<p class="eyebrow">CURRENT FOLDER</p><h3 class="path">${e(state.inventoryPath ? state.inventoryPath + '/' : 'All maintained files')}</h3>${stat('Raw inventory', n(amount) + ' tokens')}${stat('Unique files', files.length)}${stat('Share of raw inventory', share(amount, retained))}<p class="caption">Whole files, counted once. Documentation, tests, specifications, settings, and files without declarations remain included.</p>${largest ? `<h4>Largest file here</h4>${fileButton(largest.path)}<p class="caption">${n(largest.tokens)} full retained tokens</p>` : ''}`
+    $('inventory-cost-heading').textContent = 'Charged cost (' + budgetUnit + ')'
+    $('inventory-rows').innerHTML = ranked
+      .map((f) => {
+        const charge = charges.get(f.path)
+        return `<tr><td>${fileButton(f.path)}</td><td class="num">${n(charge?.rawTokens ?? f.tokens)}</td><td class="num">${charge ? exactCharge(charge.chargedThousandths) : 'Unavailable'}</td><td class="num">${e(share(f.tokens, retained))}</td></tr>`
+      })
       .join('')
   }
   function renderOverview() {
@@ -523,75 +530,33 @@ export function reportClient(D: ReportData) {
           )
           .join('')
       : '<p class="caption">No recorded gate findings. The decision above remains authoritative.</p>'
-    const passed = allChecks.filter((check) => statusFor(check) === 'passed').length
     const percent = (value: number, max: number) =>
       Math.max(0, Math.min(100, (100 * value) / Math.max(1, max)))
     const current = (value: number, max: number) =>
-      '<i class="indicator-current" style="left:' +
-      percent(value, max) +
-      '%" aria-hidden="true"></i>'
-    const track = (value: number, max: number, limit: number, label: string, fill = '') =>
-      '<div class="indicator-track" role="img" aria-label="' +
-      e(label) +
-      '"><span class="indicator-fill ' +
-      fill +
-      '" style="width:' +
-      percent(value, max) +
-      '%"></span>' +
-      current(value, max) +
-      (value > limit
-        ? '<i class="indicator-limit" style="left:' +
-          percent(limit, max) +
-          '%" aria-hidden="true"></i>'
-        : '') +
-      '</div>'
+      `<i class="indicator-current" style="left:${percent(value, max)}%" aria-hidden="true"></i>`
     const indicator = (name: string, value: string, visual: string, labels: string, note: string) =>
-      '<div class="gate-indicator"><div class="indicator-heading"><h3>' +
-      name +
-      '</h3><strong>' +
-      value +
-      '</strong></div>' +
-      visual +
-      '<div class="indicator-labels">' +
-      labels +
-      '</div><p class="indicator-note">' +
-      note +
-      '</p></div>'
+      `<div class="gate-indicator"><div class="indicator-heading"><h3>${name}</h3><strong>${value}</strong></div>${visual}<div class="indicator-labels">${labels}</div><p class="indicator-note">${note}</p></div>`
+    const segment = (style: string, count: number, total: number) =>
+      `<span class="indicator-segment ${style}" style="width:${percent(count, total)}%"></span>`
     const linked = D.components.length - unrooted.length
     const linkTrack = D.components.length
-      ? '<div class="indicator-track" role="img" aria-label="' +
-        linked +
-        ' of ' +
-        D.components.length +
-        ' components have specification links"><span class="indicator-segment good" style="width:' +
-        percent(linked, D.components.length) +
-        '%"></span><span class="indicator-segment failed" style="width:' +
-        percent(unrooted.length, D.components.length) +
-        '%"></span>' +
-        current(linked, D.components.length) +
-        '</div>'
+      ? `<div class="indicator-track" role="img" aria-label="${linked} of ${D.components.length} components have specification links">${segment('good', linked, D.components.length)}${segment('failed', unrooted.length, D.components.length)}${current(linked, D.components.length)}</div>`
       : tag('No components recorded', 'muted')
-    const statuses = ['passed', 'failed', 'missing', 'unavailable']
+    const counts = { passed: 0, failed: 0, missing: 0, unavailable: 0 }
+    for (const check of allChecks) counts[statusFor(check)]++
+    const outcomes = Object.entries(counts).map(([status, count]) => count + ' ' + status)
     const resultTrack = allChecks.length
-      ? '<div class="indicator-track" role="img" aria-label="' +
-        e(
-          statuses
-            .map((status) => allChecks.filter((c) => statusFor(c) === status).length + ' ' + status)
-            .join(', '),
-        ) +
-        '">' +
-        statuses
-          .map(
-            (status) =>
-              '<span class="indicator-segment ' +
-              (status === 'passed' ? 'good' : status === 'unavailable' ? 'not-run' : status) +
-              '" style="width:' +
-              percent(allChecks.filter((c) => statusFor(c) === status).length, allChecks.length) +
-              '%"></span>',
+      ? `<div class="indicator-track" role="img" aria-label="${outcomes.join(', ')}">${Object.entries(
+          counts,
+        )
+          .map(([status, count]) =>
+            segment(
+              status === 'passed' ? 'good' : status === 'unavailable' ? 'not-run' : status,
+              count,
+              allChecks.length,
+            ),
           )
-          .join('') +
-        current(passed, allChecks.length) +
-        '</div>'
+          .join('')}${current(counts.passed, allChecks.length)}</div>`
       : tag('No observations compiled', 'muted')
     const elapsed = D.feedbackMs,
       timeMax = Math.max(policy.maxFeedbackMs, elapsed ?? 0, 1)
@@ -607,12 +572,10 @@ export function reportClient(D: ReportData) {
       ) +
       indicator(
         'Recorded observations passed',
-        passed + ' / ' + allChecks.length,
+        counts.passed + ' / ' + allChecks.length,
         resultTrack,
         '0<span>Required: all ' + allChecks.length + '</span>',
-        statuses
-          .map((status) => allChecks.filter((c) => statusFor(c) === status).length + ' ' + status)
-          .join(' · ') +
+        outcomes.join(' · ') +
           (D.evidenceState !== 'matched'
             ? ' · Current evidence unavailable'
             : D.evidence?.complete
@@ -626,13 +589,7 @@ export function reportClient(D: ReportData) {
           : (elapsed / 1000).toFixed(2) + 's / ' + (policy.maxFeedbackMs / 1000).toFixed(2) + 's',
         elapsed === null
           ? ''
-          : track(
-              elapsed,
-              timeMax,
-              policy.maxFeedbackMs,
-              'Candidate feedback time versus saved deadline',
-              elapsed <= policy.maxFeedbackMs ? 'good' : 'failed',
-            ),
+          : `<div class="indicator-track" role="img" aria-label="Candidate feedback time versus saved deadline"><span class="indicator-fill ${elapsed <= policy.maxFeedbackMs ? 'good' : 'failed'}" style="width:${percent(elapsed, timeMax)}%"></span>${current(elapsed, timeMax)}${elapsed > policy.maxFeedbackMs ? `<i class="indicator-limit" style="left:${percent(policy.maxFeedbackMs, timeMax)}%" aria-hidden="true"></i>` : ''}</div>`,
         '0<span>' + n(timeMax) + 'ms scale</span>',
         elapsed === null
           ? 'No recorded feedback measurement.'
@@ -770,6 +727,8 @@ export function reportClient(D: ReportData) {
       $('mobile-file-plot').innerHTML = ''
       return
     }
+    const largest = [...files].sort((a, b) => b.tokens - a.tokens).slice(0, 5)
+    const labels = new Set(largest.slice(0, 4))
     const w = 720,
       h = 345,
       left = 58,
@@ -792,18 +751,13 @@ export function reportClient(D: ReportData) {
             bad = naked(f).length
           const label = f.path.split('/').pop()
           return `<g role="button" tabindex="0" data-file="${e(f.path)}" aria-label="${e(f.path)}, ${n(f.tokens)} full tokens, ${roots(f).length} specifications, ${n(sum(naked(f)))} tokens in components without links" aria-pressed="${state.file === f.path}" class="scatter-point ${bad ? 'has-unrooted' : ''} ${state.file === f.path ? 'is-selected' : ''}"><circle cx="${xx}" cy="${yy}" r="9"/><circle class="selection-ring" cx="${xx}" cy="${yy}" r="15"/>${
-            [...files]
-              .sort((a, b) => b.tokens - a.tokens)
-              .slice(0, 4)
-              .some((g) => g.path === f.path)
+            labels.has(f)
               ? `<text x="${xx + (xx > w - 150 ? -14 : 14)}" y="${yy - 14}" text-anchor="${xx > w - 150 ? 'end' : 'start'}">${e(label)}</text>`
               : ''
           }<title>${e(f.path)}</title></g>`
         })
         .join('')}</svg>`
-    $('mobile-file-plot').innerHTML = [...files]
-      .sort((a, b) => b.tokens - a.tokens)
-      .slice(0, 5)
+    $('mobile-file-plot').innerHTML = largest
       .map(
         (f) =>
           `<button type="button" class="root-row" data-file="${e(f.path)}" aria-pressed="${state.file === f.path}"><span class="path">${e(f.path)}</span><strong>${n(f.tokens)}</strong><span class="caption">${roots(f).length} specifications · ${n(sum(naked(f)))} tokens without spec links</span></button>`,
@@ -821,6 +775,13 @@ export function reportClient(D: ReportData) {
       linked = all.filter((c) => c.features.length),
       without = naked(f, 'all'),
       fileSpecs = associations(f)
+    const charge = charges.get(f.path)
+    const chargeDetail = charge
+      ? `<p class="caption"><strong>${exactCharge(charge.chargedThousandths)} ${budgetUnit} charged</strong> · ${e(charge.role)} · ${e(charge.reason.replaceAll('-', ' '))} · weight ${n(charge.weight)} thousandths per token</p>` +
+        (charge.canonical
+          ? `<p class="caption">Exact copy of ${fileButton(charge.canonical.path)} · SHA-256 <code class="path">${e(charge.canonical.digest)}</code></p>`
+          : '')
+      : '<p class="caption">File charge unavailable in this measurement.</p>'
     const visible = all
       .filter(
         (c) =>
@@ -841,7 +802,7 @@ export function reportClient(D: ReportData) {
       `${f.path} · ${n(f.tokens)} full tokens · ${all.length ? linked.length + '/' + all.length + ' components linked' : 'no components reported'}`
     let detail = all.length
       ? '<div class="empty-state">No components match this scope. Choose All or another specification.</div>'
-      : '<div class="empty-state">No components are reported for this file. This does not mean analysis failed or the file is unused. Its whole-file cost remains charged.</div>'
+      : '<div class="empty-state">No components are reported for this file. Its recorded charge is shown with the file inventory.</div>'
     if (selected) {
       const related = D.features.filter((g) => selected.features.includes(g.id))
       const exact = new Set(D.ancestry[selected.id] || [])
@@ -887,7 +848,7 @@ export function reportClient(D: ReportData) {
       }
     }
     $('file-inspector').innerHTML =
-      `<div class="workspace-header"><div><p class="eyebrow">FILE WORKSPACE</p><h3 class="path">${e(f.path)}</h3>${state.fileHistory.length ? `<button type="button" class="text-link" data-workspace-back>← Back to ${e(state.fileHistory[state.fileHistory.length - 1])}</button>` : ''}</div><div class="workspace-totals"><strong>${n(f.tokens)} full retained tokens</strong><span>${linked.length} linked components · ${without.length} without links</span></div></div><div class="workspace-toolbar"><div class="workspace-scope" aria-label="Component scope"><button type="button" data-workspace-scope="all" aria-pressed="${view.scope === 'all'}">All (${all.length})</button><button type="button" data-workspace-scope="unlinked" aria-pressed="${view.scope === 'unlinked'}">Without links (${without.length})</button></div><fieldset class="workspace-specs"><legend>Linked to specification</legend><div class="workspace-spec-buttons">${fileSpecs.map((id) => `<button type="button" data-workspace-scope="spec:${e(id)}" aria-pressed="${view.scope === 'spec:' + id}">${e(feature(id).name)} (${all.filter((c) => c.features.includes(id)).length})</button>`).join('') || '<span class="caption">No specification links reported</span>'}</div></fieldset><p class="caption">Showing: ${e(scopeLabel)} · component costs omit file overhead; they do not partition the full ${n(f.tokens)} tokens.</p></div><div class="workspace-grid"><div class="declaration-list"><table><thead><tr><th>Component</th><th class="num">Tokens</th><th class="num">Specs</th></tr></thead><tbody>${visible.map((c) => `<tr class="${selected?.id === c.id ? 'selected' : ''}"><td><button type="button" class="declaration-row" data-workspace-declaration="${e(c.id)}" aria-pressed="${selected?.id === c.id}">${e(componentName(c))}<small>Line ${c.line}${!c.features.length ? ' · no spec link' : ''}</small></button></td><td class="num">${n(c.tokens)}</td><td class="num">${c.features.length}</td></tr>`).join('') || '<tr><td colspan="3" class="empty-state">No components in this scope.</td></tr>'}</tbody></table></div><div class="declaration-detail">${detail}</div></div><div class="workspace-return"><button type="button" class="text-link" data-workspace-return>← Return to ${e(originLabel(state.workspaceOrigin))}</button>${selected?.features.length ? selected.features.map((id) => `<button type="button" class="text-link" data-feature="${e(id)}">Open ${e(feature(id).name)} overview ↗</button>`).join('') : ''}</div>`
+      `<div class="workspace-header"><div><p class="eyebrow">FILE WORKSPACE</p><h3 class="path">${e(f.path)}</h3>${state.fileHistory.length ? `<button type="button" class="text-link" data-workspace-back>← Back to ${e(state.fileHistory[state.fileHistory.length - 1])}</button>` : ''}</div><div class="workspace-totals"><strong>${n(f.tokens)} full retained tokens</strong><span>${linked.length} linked components · ${without.length} without links</span></div></div><div class="workspace-toolbar"><div class="workspace-scope" aria-label="Component scope"><button type="button" data-workspace-scope="all" aria-pressed="${view.scope === 'all'}">All (${all.length})</button><button type="button" data-workspace-scope="unlinked" aria-pressed="${view.scope === 'unlinked'}">Without links (${without.length})</button></div><fieldset class="workspace-specs"><legend>Linked to specification</legend><div class="workspace-spec-buttons">${fileSpecs.map((id) => `<button type="button" data-workspace-scope="spec:${e(id)}" aria-pressed="${view.scope === 'spec:' + id}">${e(feature(id).name)} (${all.filter((c) => c.features.includes(id)).length})</button>`).join('') || '<span class="caption">No specification links reported</span>'}</div></fieldset><p class="caption">Showing: ${e(scopeLabel)} · component costs omit file overhead; they do not partition the full ${n(f.tokens)} tokens.</p>${chargeDetail}</div><div class="workspace-grid"><div class="declaration-list"><table><thead><tr><th>Component</th><th class="num">Tokens</th><th class="num">Specs</th></tr></thead><tbody>${visible.map((c) => `<tr class="${selected?.id === c.id ? 'selected' : ''}"><td><button type="button" class="declaration-row" data-workspace-declaration="${e(c.id)}" aria-pressed="${selected?.id === c.id}">${e(componentName(c))}<small>Line ${c.line}${!c.features.length ? ' · no spec link' : ''}</small></button></td><td class="num">${n(c.tokens)}</td><td class="num">${c.features.length}</td></tr>`).join('') || '<tr><td colspan="3" class="empty-state">No components in this scope.</td></tr>'}</tbody></table></div><div class="declaration-detail">${detail}</div></div><div class="workspace-return"><button type="button" class="text-link" data-workspace-return>← Return to ${e(originLabel(state.workspaceOrigin))}</button>${selected?.features.length ? selected.features.map((id) => `<button type="button" class="text-link" data-feature="${e(id)}">Open ${e(feature(id).name)} overview ↗</button>`).join('') : ''}</div>`
   }
 
   function renderFileTable() {
@@ -1139,47 +1100,46 @@ export function reportClient(D: ReportData) {
         .join('')}</tbody></table>`
   }
   function renderUnrooted() {
-    const costs = (f: File) => {
-      const declarations = cs(f).filter(
-        (c) => state.unrootedKind === 'all' || c.kind === state.unrootedKind,
-      )
-      return {
-        declarations,
-        linked: sum(declarations.filter((c) => c.features.length)),
-        without: sum(declarations.filter((c) => !c.features.length)),
-        total: sum(declarations),
-      }
-    }
     const files = D.files
-      .filter((f) => naked(f, state.unrootedKind).length > 0)
-      .sort((a, b) => {
-        const x = costs(a),
-          y = costs(b)
-        return (
-          (state.unrootedSort === 'share'
-            ? (x.total ? x.linked / x.total : Infinity) - (y.total ? y.linked / y.total : Infinity)
-            : 0) ||
-          y.without - x.without ||
-          a.path.localeCompare(b.path)
+      .map((f) => {
+        const declarations = cs(f).filter(
+          (c) => state.unrootedKind === 'all' || c.kind === state.unrootedKind,
         )
+        const gaps = declarations.filter((c) => !c.features.length)
+        return {
+          f,
+          count: declarations.length,
+          gaps: gaps.length,
+          linked: sum(declarations.filter((c) => c.features.length)),
+          total: sum(declarations),
+          without: sum(gaps),
+        }
       })
-    const total = files.reduce((a, f) => a + costs(f).without, 0),
-      count = files.reduce((a, f) => a + naked(f, state.unrootedKind).length, 0)
+      .filter((c) => c.gaps)
+    const linkedShare = ({ total, linked }: (typeof files)[number]) =>
+      total ? linked / total : Infinity
+    files.sort(
+      (a, b) =>
+        (state.unrootedSort === 'share' ? linkedShare(a) - linkedShare(b) : 0) ||
+        b.without - a.without ||
+        a.f.path.localeCompare(b.f.path),
+    )
+    const total = files.reduce((total, c) => total + c.without, 0)
+    const count = files.reduce((total, c) => total + c.gaps, 0)
     $('unrooted-total').textContent =
       `${n(total)} tokens without links · ${count} components across ${files.length} files`
-    if (!files.some((f) => f.path === state.unrootedFile)) state.unrootedFile = files[0]?.path || ''
+    const selected = files.find(({ f }) => f.path === state.unrootedFile) ?? files[0]
+    state.unrootedFile = selected?.f.path || ''
     $('unrooted-ranking').innerHTML = files.length
       ? files
-          .map((f, i) => {
-            const c = costs(f),
-              missing = naked(f, state.unrootedKind).length
-            return `<button type="button" class="root-row unlinked-file-row" data-unrooted-file="${e(f.path)}" aria-pressed="${state.unrootedFile === f.path}"><span class="rank-index">${String(i + 1).padStart(2, '0')}</span><span class="path">${e(f.path)}</span><strong>${n(c.without)}<small>without links</small></strong><span class="declaration-link-track" role="img" aria-label="${e(f.path)}: ${n(c.linked)} linked and ${n(c.without)} without links, out of ${n(c.total)} recorded component tokens in the selected role."><i class="linked" style="width:${c.total ? (100 * c.linked) / c.total : 0}%"></i><i class="unlinked" style="width:${c.total ? (100 * c.without) / c.total : 0}%"></i></span><span class="unlinked-row-meta"><span>Linked ${n(c.linked)} (${e(share(c.linked, c.total))}) · Without links ${n(c.without)} (${e(share(c.without, c.total))})</span><span>${missing} of ${c.declarations.length} components lack links · ${n(c.total)} component tokens · ${n(f.tokens)} full file tokens</span></span></button>`
-          })
+          .map(
+            ({ f, count, gaps, linked, total, without }, i) =>
+              `<button type="button" class="root-row unlinked-file-row" data-unrooted-file="${e(f.path)}" aria-pressed="${state.unrootedFile === f.path}"><span class="rank-index">${String(i + 1).padStart(2, '0')}</span><span class="path">${e(f.path)}</span><strong>${n(without)}<small>without links</small></strong><span class="declaration-link-track" role="img" aria-label="${e(f.path)}: ${n(linked)} linked and ${n(without)} without links, out of ${n(total)} recorded component tokens in the selected role."><i class="linked" style="width:${total ? (100 * linked) / total : 0}%"></i><i class="unlinked" style="width:${total ? (100 * without) / total : 0}%"></i></span><span class="unlinked-row-meta"><span>Linked ${n(linked)} (${e(share(linked, total))}) · Without links ${n(without)} (${e(share(without, total))})</span><span>${gaps} of ${count} components lack links · ${n(total)} component tokens · ${n(f.tokens)} full file tokens</span></span></button>`,
+          )
           .join('')
-      : '<div class="empty-state">No components in this role have measured tokens without specification links. Files without reported components have no link ratio; their full cost remains charged.</div>'
-    const f = file(state.unrootedFile)
-    $('unrooted-inspector').textContent = f
-      ? `${f.path}: ${naked(f, state.unrootedKind).length} components without links · ${n(costs(f).without)} component tokens. Select a row to review those components; this file can also contain linked components.`
+      : '<div class="empty-state">No components in this role have measured tokens without specification links. Find files without reported components in the retained inventory.</div>'
+    $('unrooted-inspector').textContent = selected
+      ? `${selected.f.path}: ${selected.gaps} components without links · ${n(selected.without)} component tokens. Select a row to review those components; this file can also contain linked components.`
       : 'No recorded component gaps in this role.'
   }
   function renderSettings() {
@@ -1245,30 +1205,38 @@ export function reportClient(D: ReportData) {
       ' · base: ' +
       (D.provenance.base || 'none')
     if (intent) {
-      const facts = assessment
-        ? [
-            ...(intent.mode === 'enforce'
-              ? [`${assessment.authorized} of ${assessment.cases} authored scenarios authorized`]
-              : []),
-            ...(capacity
-              ? [
-                  `Enduring surface · ${n(capacity.enduringSurface)} pairs`,
-                  `Enduring allowance · ${n(capacity.enduringCeiling)} ${budgetUnit}`,
-                  `Temporary allowance · ${n(capacity.temporaryAllowance)} ${budgetUnit}`,
-                ]
-              : []),
-            ...assessment.problems.map(
-              (problem) =>
-                `${intent.mode === 'enforce' ? 'Approval finding' : 'Review advisory'} · ${problem}`,
-            ),
-            ...assessment.violations.map((violation) => `Scope rejection · ${violation}`),
-            ...assessment.lifecycle,
-          ]
-        : ['Intent assessment unavailable']
+      const facts =
+        assessment?.cases !== undefined
+          ? [
+              ...(intent.mode === 'enforce'
+                ? [`${assessment.authorized} of ${assessment.cases} authored scenarios authorized`]
+                : []),
+              ...(capacity
+                ? [
+                    `Enduring surface · ${n(capacity.enduringSurface)} pairs`,
+                    `Enduring allowance · ${n(capacity.enduringCeiling)} ${budgetUnit}`,
+                    `Temporary allowance · ${n(capacity.temporaryAllowance)} ${budgetUnit}`,
+                  ]
+                : []),
+              ...assessment.problems.map(
+                (problem) =>
+                  `${intent.mode === 'enforce' ? 'Approval finding' : 'Review advisory'} · ${problem}`,
+              ),
+              ...assessment.violations.map((violation) => `Scope rejection · ${violation}`),
+            ]
+          : ['Intent assessment unavailable']
+      const list = (items: string[]) =>
+        items.length ? `<ul>${items.map((item) => `<li>${e(item)}</li>`).join('')}</ul>` : ''
       $('intent-assessment').innerHTML =
         `<h3>Product intent</h3><p>${e(intent.purpose)}</p>` +
-        (assessment ? `<p class="caption">Assessed as of ${e(assessment.asOf)} UTC</p>` : '') +
-        (facts.length ? `<ul>${facts.map((fact) => `<li>${e(fact)}</li>`).join('')}</ul>` : '')
+        (assessment?.asOf
+          ? `<p class="caption">Assessed as of ${e(assessment.asOf)} UTC</p>`
+          : '') +
+        list(facts) +
+        (assessment?.lifecycle.length
+          ? '<h4>Product review</h4><p class="caption">Advisory findings from the effective intent.</p>' +
+            list(assessment.lifecycle)
+          : '')
     }
     $('exclusion-rules').innerHTML = (D.config.exclude ?? [])
       .map((rule) => `<div class="excluded-row"><code>${e(rule)}</code></div>`)

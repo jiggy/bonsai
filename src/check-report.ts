@@ -1,9 +1,10 @@
 import type { CheckTiming, Decision, Snapshot, TimingStage } from './model.ts'
 import type { HumanLine } from './cli-interface.ts'
-import type { IntentAssessment, IntentConfig } from './intent.ts'
+import type { IntentConfig } from './intent.ts'
 import type { LifecycleFinding, OperationalGuardrail } from './intent-lifecycle.ts'
 import { checkDiagnostics, type CheckDiagnostic } from './check-diagnostics.ts'
 import { retainedOverage } from './policy.ts'
+import { projectProductReview, type ProductReview } from './product-review.ts'
 
 type Options = {
   bindings: string
@@ -11,6 +12,7 @@ type Options = {
   limit: number
   invocation: (words: string[]) => string
   intent?: IntentConfig
+  productReview?: ProductReview
 }
 const line = (text: string, role: Exclude<HumanLine, string>['role'] = 'text'): HumanLine => ({
   text,
@@ -26,6 +28,36 @@ export function guardrailLine(guardrail: OperationalGuardrail, indent: string) {
 
 export function guardrailMessage(guardrail: OperationalGuardrail) {
   return `Operational guardrail ${guardrail.status} · ${guardrail.summary} · ${guardrail.source}`
+}
+
+export function productEvidenceLines(
+  evidence: ProductReview['entries'][number]['evidence'],
+  indent: string,
+  findingShown = false,
+): HumanLine[] {
+  if (!evidence) return []
+  return [
+    ...(findingShown
+      ? []
+      : [line(`${indent}Evidence ${evidence.status} · ${evidence.source}`, 'detail')]),
+    ...(evidence.limitations
+      ? [line(`${indent}Evidence limits · ${evidence.limitations}`, 'detail')]
+      : []),
+  ]
+}
+
+export function upstreamReviewLines(
+  upstream: ProductReview['entries'][number]['upstream'],
+  indent: string,
+): HumanLine[] {
+  return upstream.flatMap(({ id, state, evidence, guardrail }) => [
+    line(
+      `${indent}Upstream commitment ${id} · ${state ?? 'unknown'}`,
+      state ? 'detail' : 'warning',
+    ),
+    ...productEvidenceLines(evidence, indent + '  '),
+    ...(guardrail ? [guardrailLine(guardrail, indent + '  ')] : []),
+  ])
 }
 
 const bounded = <T>(items: T[], limit: number) => (limit ? items.slice(0, limit) : items)
@@ -54,44 +86,51 @@ export function lifecycleMessage(finding: LifecycleFinding) {
     case 'dependency-scope':
       return `Declared dependencies · ${finding.dependsOn.join(', ')} · See the trial record for what each must provide`
     case 'dependency-open':
-      return `Review unsettled dependencies · ${finding.dependsOn.join(', ')}`
+      return `Review declared dependencies · ${finding.dependsOn.join(', ')}`
   }
 }
 
-function productReviewLines(assessment: IntentAssessment, options: Options): HumanLine[] {
-  const { limit, verbose, intent } = options
-  const objectives = new Map(Object.entries(intent?.objectives ?? {}))
-  const actionable: { objective?: string; lines: HumanLine[] }[] =
-    assessment.mode === 'review'
-      ? assessment.problems.map((problem) => ({ lines: [line(`  △ ${problem}`, 'warning')] }))
+function productReviewLines(review: ProductReview, options: Options): HumanLine[] {
+  const { limit, verbose } = options
+  const actionable: {
+    objective?: ProductReview['entries'][number]['objective']
+    lines: HumanLine[]
+  }[] =
+    review.mode === 'review'
+      ? review.problems.map((problem) => ({ lines: [line(`  △ ${problem}`, 'warning')] }))
       : []
   const details: typeof actionable = []
   const actions = [
     ['contradicted', 'Review whether to revise or withdraw'],
-    ['dependency-open', 'Check dependencies before deciding'],
     ['supported', 'Review whether to establish the commitment'],
     ['due', 'Review the experiment and collect any missing evidence'],
   ] as const
-  for (const [id, findings] of Object.entries(assessment.review)) {
-    const commitment = intent?.commitments[id]
-    const retiring = commitment?.state === 'retiring' ? commitment : undefined
-    const guardrail = commitment?.state === 'experimental' ? commitment.bet?.guardrail : undefined
+  for (const entry of review.entries) {
+    const { id, state, findings, objective, unknownObjective, evidence, guardrail, upstream } =
+      entry
+    const retiring = state === 'retiring'
     const needsGuardrailReview = guardrail && guardrail.status !== 'met'
-    const reference = commitment?.objective
-    const objective = reference && objectives.has(reference) ? reference : undefined
-    const unknownObjective = reference && !objective && commitment?.state !== 'retired'
-    const showPending = objective !== undefined || guardrail !== undefined
-    const shown = findings.filter(
-      (item) =>
-        verbose || (item.status === 'pending' ? showPending : item.status !== 'dependency-scope'),
+    const showPending = Boolean(objective || guardrail || evidence || upstream.length)
+    const shown = findings.filter((item) => verbose || item.status !== 'pending' || showPending)
+    if (
+      !retiring &&
+      !shown.length &&
+      !unknownObjective &&
+      !evidence &&
+      !guardrail &&
+      !upstream.length
     )
-    if (!retiring && !shown.length && !unknownObjective && !guardrail) continue
+      continue
     const action = retiring
       ? 'Review the retirement plan'
       : needsGuardrailReview
         ? 'Review the operational guardrail before deciding'
         : (actions.find(([status]) => findings.some((item) => item.status === status))?.[1] ??
-          (unknownObjective ? 'Review the objective link' : undefined))
+          (unknownObjective
+            ? 'Review the objective link'
+            : state === 'experimental' && upstream.length
+              ? 'Review declared dependencies'
+              : undefined))
     const indent = objective ? '    ' : '  '
     const detail = indent + '  '
     const pending = showPending && shown.some((item) => item.status === 'pending')
@@ -102,26 +141,23 @@ function productReviewLines(assessment: IntentAssessment, options: Options): Hum
       ),
       ...shown.map((item) => line(`${detail}${lifecycleMessage(item)}`, 'detail')),
     ]
-    if (unknownObjective) lines.push(line(`${detail}Unknown objective · ${reference}`, 'warning'))
-    const evidence = commitment?.bet?.evidence
-    if (showPending && evidence?.status === 'inconclusive')
-      lines.push(line(`${detail}Evidence inconclusive · ${evidence.source}`, 'detail'))
-    if (
-      evidence?.limitations &&
-      (showPending || shown.some((item) => item.status === evidence.status))
-    )
-      lines.push(line(`${detail}Evidence limits · ${evidence.limitations}`, 'detail'))
+    if (unknownObjective)
+      lines.push(line(`${detail}Unknown objective · ${unknownObjective}`, 'warning'))
+    if (entry.review && !shown.some((item) => 'review' in item))
+      lines.push(line(`${detail}Review · ${entry.review}`, 'detail'))
+    const findingShown = shown.some((item) => item.status === evidence?.status)
+    lines.push(...productEvidenceLines(evidence, detail, findingShown))
     if (guardrail) lines.push(guardrailLine(guardrail, detail))
+    lines.push(...upstreamReviewLines(upstream, detail))
     if (retiring) {
-      if (retiring.obligation)
-        lines.push(line(`${detail}Active obligation · ${retiring.obligation}`, 'warning'))
-      if (retiring.retirement)
-        lines.push(line(`${detail}Migration plan · ${retiring.retirement}`, 'detail'))
+      if (entry.obligation)
+        lines.push(line(`${detail}Active obligation · ${entry.obligation}`, 'warning'))
+      if (entry.retirement)
+        lines.push(line(`${detail}Migration plan · ${entry.retirement}`, 'detail'))
       lines.push(line(`${detail}Next → ${options.invocation(['impact', id])}`, 'command'))
     }
-    const entry = { objective, lines }
-    if (action) actionable.push(entry)
-    else details.push(entry)
+    if (action) actionable.push({ objective, lines })
+    else details.push({ objective, lines })
   }
   const entries = [...actionable, ...details]
   if (!entries.length) return []
@@ -133,15 +169,15 @@ function productReviewLines(assessment: IntentAssessment, options: Options): Hum
       sections.push(lines)
       continue
     }
-    let group = groups.get(objective)
+    const { id, outcome, metric } = objective
+    let group = groups.get(id)
     if (!group) {
-      const { outcome, metric } = objectives.get(objective)!
       group = [
-        line(`  Objective ${objective} · ${outcome}`),
+        line(`  Objective ${id} · ${outcome}`),
         line(`    Metric definition · ${metric}`, 'detail'),
-        line(`    Next → ${options.invocation(['explain', 'objective', objective])}`, 'command'),
+        line(`    Next → ${options.invocation(['explain', 'objective', id])}`, 'command'),
       ]
-      groups.set(objective, group)
+      groups.set(id, group)
       sections.push(group)
     }
     group.push(...lines)
@@ -149,7 +185,7 @@ function productReviewLines(assessment: IntentAssessment, options: Options): Hum
   return [
     '',
     line('Product review', 'heading'),
-    line(`  Assessed as of ${assessment.asOf} UTC`, 'detail'),
+    ...(review.asOf ? [line(`  Assessed as of ${review.asOf} UTC`, 'detail')] : []),
     ...sections.flat(),
     ...(hidden > 0
       ? [
@@ -419,7 +455,8 @@ export function checkReport(candidate: Snapshot, decision: Decision, options: Op
         : []),
     ]),
   )
-  if (candidate.intent) lines.push(...productReviewLines(candidate.intent, options))
+  const review = options.productReview ?? projectProductReview(options.intent, candidate.intent)
+  if (review) lines.push(...productReviewLines(review, options))
   if (incomplete && (candidate.unrooted.length || decision.requiredReduction)) {
     lines.push('', line('△ Budget and ancestry findings are provisional', 'warning'))
     if (decision.requiredReduction)

@@ -158,9 +158,10 @@ jobs:
           DIAGNOSTIC_STATUS="$diagnostic_status" bun -e '
             const report = JSON.parse(await Bun.file(process.env.RUNNER_TEMP + "/bonsai-diagnostic-report.json").text());
             const snapshot = report.snapshot;
+            const { retainedMeasurement, ...decision } = report.decision;
             const acceptanceLimitMs = (await Bun.file("bonsai.json").json()).policy.maxFeedbackMs;
             console.log(JSON.stringify({diagnosticOnly: true, acceptanceLimitMs,
-              exitCode: process.env.DIAGNOSTIC_STATUS, decision: report.decision,
+              exitCode: process.env.DIAGNOSTIC_STATUS, decision, retainedModel: retainedMeasurement?.model,
               required: snapshot.contracts.checks.length, recorded: snapshot.evidence?.checks.length,
               complete: snapshot.evidence?.complete, timing: snapshot.timing}));
             const trace = (await Bun.file(process.env.BONSAI_SPEC_TRACE).text()).trim().split("\n").filter(Boolean).map(JSON.parse);
@@ -218,10 +219,14 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Install pinned Rust for the complete authored contracts
+        run: rustup toolchain install 1.86.0 --profile minimal --component rust-analyzer --component rust-src
       - name: Measure the actual root verdict
         id: bonsai
         continue-on-error: true
         uses: ./
+        env:
+          RAYON_NUM_THREADS: '1'
         with:
           base: ${{ github.event.pull_request.base.sha || github.sha }}
       - name: Save the root action report

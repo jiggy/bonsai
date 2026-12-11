@@ -19,14 +19,11 @@ policy. Require every configured observation and no unrooted production. At
 that transition, update the stabilization regression to require actual acceptance.
 Verify the packed consumer separately as part of release qualification.
 
-For inherited overage, review a temporary non-growth condition against the
-latest integrated checkpoint under a comparable policy and inventory. Keep
-the sustainable target and actual rejection visible. Require complete
-evidence and resolve any other blockers before proceeding. Advance the
-checkpoint after reviewed integration so reclaimed cost stays reclaimed.
-Record an owner and expiry, and end this condition at expiry or a true pass.
-Use [saved checkpoints](usage.md#save-checkpoints-and-compare-a-policy) to
-review the trajectory and any separately proposed calibration.
+For inherited overage, review the proposed temporary root non-growth condition
+against the latest integrated tree using full comparable reports. Keep the
+sustainable target and actual rejection visible. Use compact checkpoints to
+review the trajectory and separately proposed calibration. [Root transition
+review and retained history](retained-history.md)
 
 Bonsai's configured core inventory covers checker, contracts, verification,
 guidance, and distribution tooling. The website and independent examples are
@@ -122,6 +119,10 @@ configuration; adding a candidate-controlled workflow cannot supply those trust
 anchors.
 
 Done when a candidate cannot alter its own acceptance rules or bypass combined-tree evaluation.
+
+The [GitHub review reference](github-trusted-review.md) provides the observer
+template and a signed-verdict publisher adapter. The qualification requirements
+above still govern promotion to a required check.
 
 ## 4. Expand only from concrete demand
 

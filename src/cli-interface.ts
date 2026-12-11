@@ -28,6 +28,12 @@ export const flags = {
     completion: 'file',
     scope: ['check', 'explain', 'impact', 'config', 'history'],
   },
+  budget: {
+    type: 'string',
+    description: 'budget-only replay input, or - for piped JSON',
+    completion: 'file',
+    scope: ['history'],
+  },
   revision: {
     type: 'string',
     description: 'full Git commit associated with one saved check report',
@@ -43,6 +49,12 @@ export const flags = {
     type: 'boolean',
     description: 'use the ordered shared-state verification profile',
     scope: ['check', 'impact'],
+  },
+  'scope-plan': {
+    type: 'string',
+    description: 'compare scenario plans with isolated or serial execution',
+    choices: ['isolated', 'serial'],
+    scope: ['explain'],
   },
   report: {
     type: 'string',
@@ -128,10 +140,11 @@ export const commands = {
     ],
   },
   explain: {
-    summary: 'Explain retained code or review past experiments',
-    usage: 'bonsai explain <file-or-component> [flags]\n  bonsai explain objective <id> [flags]',
+    summary: 'Inspect retained code, product objectives, or scenario plans',
+    usage:
+      'bonsai explain <file-or-component> [flags]\n  bonsai explain objective <id> [flags]\n  bonsai explain --scope-plan <isolated|serial> --intent-base <revision> [flags]',
     description:
-      'Inspects ancestry and relationships without running handlers. Shows paths to product commitments and jobs when intent is configured. Use - to read one file or component target per line from stdin. Explain an objective to read established and retired experiment findings from the effective intent.',
+      'Inspects ancestry and relationships without running handlers. Shows paths to product commitments and jobs when intent is configured. Use - to read one file or component target per line from stdin. Inspect an objective for active commitments and past experiment findings. Use --scope-plan for an exact comparison with a reviewed base. Choose isolated for the default check profile or serial for check --serial.',
     examples: [
       'bonsai explain src/checkout.ts --root examples/checkout',
       'bonsai explain objective pickup-completion --json',
@@ -162,10 +175,11 @@ export const commands = {
     summary: 'Save and compare retained-cost checkpoints',
     usage: 'bonsai history <report-or-checkpoint>... [flags]',
     description:
-      'Reads saved check reports or compact checkpoints. Use --json to save checkpoints and --policy to project budget fit under another policy. Use - for one piped input. Never runs historical handlers.',
+      'Reads saved check reports or compact checkpoints. Use --json to save checkpoints, --policy to replay a full configuration, or --budget to replay only the budget. Use - for one piped input. Never runs historical handlers.',
     examples: [
       'bonsai history root-check.json --revision "$REVISION" --json > checkpoint.json',
       'bonsai history baseline.json checkpoint.json --policy proposed-bonsai.json',
+      'bonsai history baseline.json checkpoint.json --budget proposed-budget.json',
     ],
   },
   completion: {

@@ -24,6 +24,7 @@ import { inventory } from '../src/inventory.ts'
 import { canonicalSource } from './native/client.ts'
 import { materializeFixture } from './native/fixtures.ts'
 import { buildSnapshot } from '../src/retention.ts'
+import { retainedInventory } from '../src/retained-cost.ts'
 import { evaluate } from '../src/policy.ts'
 import { snapshot } from '../src/project.ts'
 import { runEvidence } from '../src/evidence.ts'
@@ -466,7 +467,11 @@ test('native checks preserve real evidence and reject invalid behavior, ancestry
       const reference = buildSnapshot(
         native.fingerprint,
         native.contracts,
-        analyzeSource(project.root, project.files, project.config.bindings),
+        analyzeSource(
+          project.root,
+          inventory(project.root, project.config.maintained),
+          project.config.bindings,
+        ),
       )
       if (!reference.source.problems.length && !reference.contracts.problems.length)
         reference.evidence = await runEvidence(
@@ -479,6 +484,7 @@ test('native checks preserve real evidence and reject invalid behavior, ancestry
       // This development comparison uses the real verification context with
       // oracle source facts; it does not attest those facts as native analysis.
       reference.identity = reference.evidence?.identity
+      reference.retainedInventory = retainedInventory(reference.source, project.config, new Map())
       rmSync(marker, { force: true })
       const repeated = await snapshot(project.root, project.config, true)
       assert.deepEqual(canonicalSource(native.source), canonicalSource(reference.source))

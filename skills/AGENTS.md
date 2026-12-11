@@ -2,7 +2,8 @@
 
 `bonsai/SKILL.md` states the governing principles and routes to reference
 sections as decisions arise. Keep verification and authorization binding and
-the working methods proportional. Canonical guidance lives in
+the working methods proportional. Consult local guidance first and use optional
+skill discovery for a material gap. Canonical guidance lives in
 `docs/agent-workflow.md` and `docs/adoption.md`.
 
 `experience-design/SKILL.md` is independently usable and optional for Bonsai

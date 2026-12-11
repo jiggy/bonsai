@@ -1,14 +1,12 @@
-# Domain requirements and named Jig routes
+# TypeScript integrations
 
 Bonsai can connect publisher-facing Gherkin to its existing action and
-observation model. A separate bounded adapter follows a literal Jig binding
-route from a command wrapper into the selected local TypeScript Flow. Both
-integrations keep the ordinary maintained-code ledger and policy.
+observation model, verify a connection to a literal file-based HTTP route, and
+follow a literal Jig binding into the selected local TypeScript Flow.
 
 Use the normal [installation and initialization](../README.md#in-your-project)
-steps. These integrations add no configuration switch or alternate acceptance
-command. The [BDD guide](bdd.md) owns the review of product rules and which
-observations qualify for allowance.
+steps and run `bonsai check` with the project's maintained scope and policy. The
+[BDD guide](bdd.md) explains how to review product rules and observations for allowance.
 
 ## Keep domain language and individual obligations
 
@@ -136,6 +134,60 @@ does not decide whether a phrase describes meaningful product behavior.
 An optional Cucumber supporting runner can contribute its configured supporting
 evidence. It does not replace these individual product obligations or establish
 their action/source ancestry. See [supporting verification](verification.md).
+
+## Connect a literal file-based HTTP route
+
+When a TypeScript framework registers handlers by filename, add `httpRoutes`
+to the effective `bonsai.json` to declare the exact method and path the examples
+exercise.
+
+```json
+{
+  "httpRoutes": {
+    "root": "src/routes",
+    "suffix": "+api.ts",
+    "actions": ["POST /orders"]
+  }
+}
+```
+
+This maps `POST /orders` to the named `POST` export of
+`src/routes/orders+api.ts`. The file can declare the method directly or use a
+named re-export, such as `export { createOrder as POST } from '../orders.ts'`.
+Keep the route file and its handler in maintained production source.
+
+In a maintained production module, import the method by name from the exact
+route file using a relative path with its extension. Build the request and
+context your handler expects, await the call in a direct `const` assignment in
+the action function body, and return the observable response fields.
+
+```ts
+import { POST as postOrders } from './routes/orders+api.ts'
+
+export async function callOrderRoute(input: unknown) {
+  const request = new Request('http://localhost/orders', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(input),
+  })
+  const context = { params: {} }
+  const response = await postOrders(request, context)
+  return { status: response.status, body: await response.json() }
+}
+```
+
+Register `callOrderRoute` as `'POST /orders'` in the ordinary `actions` registry.
+In the feature, invoke `"POST /orders"` and assert the status and relevant JSON
+fields independently. An absent route file, absent or ambiguous method export,
+or a bridge that bypasses the selected export makes the check incomplete.
+
+Use one project-relative root and a `.ts` suffix. Each action has an uppercase
+method and a non-root literal path with letters, digits, underscores, or hyphens
+in its segments. Index routes, parameterized paths, groups, wildcards, computed
+registrations, and wildcard-only method exports are outside this adapter's scope.
+Bonsai checks the file-to-method connection and invokes the maintained bridge.
+Exercise deployment routing, middleware, and framework-supplied context in the
+project's HTTP or browser suite. [Supporting verification](verification.md)
 
 ## Follow a literal local Jig binding
 

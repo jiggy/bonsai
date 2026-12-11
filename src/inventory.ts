@@ -51,11 +51,34 @@ export function withBinding(files: string[], binding: string): string[] {
   return files.includes(binding) ? files : [...files, binding].sort()
 }
 
+export type MarkdownFingerprint = {
+  digest: string
+  format: 'executable' | 'passive' | 'text' | 'unclassified'
+}
+
+function markdownFingerprint(bytes: Buffer, mode: number): MarkdownFingerprint {
+  const digest = createHash('sha256').update(bytes).digest('hex')
+  if ((mode & 0o111) !== 0 || /^\uFEFF?#!/.test(bytes.toString('utf8', 0, 5)))
+    return { digest, format: 'executable' }
+  try {
+    const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+    if (!/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(text)) {
+      const passive =
+        /^(?:[ \t]*\r?\n)* {0,3}#{1,6}[ \t]+[^\s#]/.test(text) &&
+        !/<(?:!|\/?[a-z][a-z0-9:-]*(?:[ \t\r\n]|\/?>))|\bjavascript\s*:/i.test(text)
+      return { digest, format: passive ? 'passive' : 'text' }
+    }
+  } catch {
+    // Undecodable bytes cannot prove a passive text format.
+  }
+  return { digest, format: 'unclassified' }
+}
+
 export function fingerprint(
   root: string,
   files: string[],
   config: Config,
-  editorialDigests?: Map<string, string>,
+  markdown?: Map<string, MarkdownFingerprint>,
 ): string {
   const inputs = withBinding(files, config.bindings)
   if (inputs !== files) {
@@ -65,11 +88,18 @@ export function fingerprint(
       throw new Error(`Binding must be a regular, non-excluded project file: ${config.bindings}`)
   }
   const hash = createHash('sha256').update('bonsai-snapshot-v2\0').update(JSON.stringify(config))
+  const protectedRoles = config.policy.retainedCost?.model === 'weighted-v2'
   for (const file of inputs) {
-    const bytes = readFileSync(resolve(root, file))
+    const absolute = resolve(root, file)
+    const bytes = readFileSync(absolute)
     hash.update('\0' + file + '\0').update(bytes)
-    if (editorialDigests && /\.md$/i.test(file))
-      editorialDigests.set(file, createHash('sha256').update(bytes).digest('hex'))
+    if ((markdown || protectedRoles) && /\.md$/i.test(file)) {
+      const stat = lstatSync(absolute)
+      if (!stat.isFile()) throw new Error(`Markdown must be a regular file: ${file}`)
+      const observed = markdownFingerprint(bytes, stat.mode)
+      markdown?.set(file, observed)
+      if (protectedRoles) hash.update('\0retained-markdown\0' + observed.format)
+    }
   }
   // Dependency resolution inputs remain evidence inputs even when not retained inventory.
   for (const file of [

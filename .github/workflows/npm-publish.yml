@@ -21,6 +21,7 @@ env:
   CI_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
   SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
   ARCHIVE_NAME: bonsai-npm-${{ github.event.workflow_run.head_sha }}-r${{ github.event.workflow_run.id }}-a${{ github.event.workflow_run.run_attempt }}
+  CHECKPOINT_NAME: bonsai-release-checkpoint-${{ github.event.workflow_run.head_sha }}-r${{ github.event.workflow_run.id }}-a${{ github.event.workflow_run.run_attempt }}
   REGISTRY_PACKAGE: https://registry.npmjs.org/@jigging%2fbonsai
 
 jobs:
@@ -37,8 +38,9 @@ jobs:
       actions: read
       contents: read
     outputs:
-      version: ${{ steps.archive.outputs.version }}
+      version: ${{ steps.checkpoint.outputs.version }}
       integrity: ${{ steps.archive.outputs.integrity }}
+      checkpoint_digest: ${{ steps.checkpoint.outputs.digest }}
     steps:
       - name: Confirm the current main push passed CI
         id: source
@@ -90,6 +92,37 @@ jobs:
           fi
           integrity="sha512-$(openssl dgst -sha512 -binary "$archive" | openssl base64 -A)"
           printf 'version=%s\nintegrity=%s\n' "$version" "$integrity" >> "$GITHUB_OUTPUT"
+      - name: Download the root checkpoint and report from the same CI attempt
+        if: steps.archive.outputs.version != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ github.event.workflow_run.id }}
+          name: ${{ env.CHECKPOINT_NAME }}
+          path: ${{ runner.temp }}/release-checkpoint
+      - name: Bind the checkpoint to the qualified source and saved report
+        if: steps.archive.outputs.version != ''
+        id: checkpoint
+        env:
+          VERSION: ${{ steps.archive.outputs.version }}
+        run: |
+          checkpoint="$RUNNER_TEMP/release-checkpoint/bonsai-checkpoint.json"
+          report="$RUNNER_TEMP/release-checkpoint/bonsai-self-check.json"
+          report_digest=$(sha256sum "$report" | cut -d ' ' -f1)
+          jq -se --slurpfile report "$report" --arg sha "$SOURCE_SHA" --arg digest "$report_digest" '
+            length == 1 and ($report | length) == 1 and (.[0] |
+              .schema == "bonsai-history-v2" and .authority == "advisory" and
+              (.checkpoints | length) == 1 and (.checkpoints[0] |
+                .revision == $sha and .reportDigest == $digest and
+                (.fingerprint | type) == "string" and
+                .fingerprint == $report[0].snapshot.fingerprint and
+                .analysisComplete == true and .evidence.complete == true and
+                .evidence.passed == .evidence.required and
+                (.actual.status == "pass" or .actual.status == "reject") and
+                .actual.status == $report[0].decision.status))
+          ' "$checkpoint" >/dev/null
+          digest=$(sha256sum "$checkpoint" | cut -d ' ' -f1)
+          printf 'version=%s\ndigest=%s\n' "$VERSION" "$digest" >> "$GITHUB_OUTPUT"
 
   publish:
     needs: qualify
@@ -145,14 +178,29 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
+      actions: read
       contents: write
     steps:
+      - name: Download the qualified checkpoint
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ github.event.workflow_run.id }}
+          name: ${{ env.CHECKPOINT_NAME }}
+          path: ${{ runner.temp }}/release-checkpoint
       - name: Record the published version and its exact source
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.qualify.outputs.version }}
           EXPECTED_INTEGRITY: ${{ needs.qualify.outputs.integrity }}
+          CHECKPOINT_DIGEST: ${{ needs.qualify.outputs.checkpoint_digest }}
         run: |
+          checkpoint="$RUNNER_TEMP/release-checkpoint/bonsai-checkpoint.json"
+          digest=$(sha256sum "$checkpoint" | cut -d ' ' -f1)
+          if [ "$digest" != "$CHECKPOINT_DIGEST" ]; then
+            echo '::error::Downloaded checkpoint does not match the qualified CI artifact'
+            exit 1
+          fi
           published=""
           # npm can accept an upload before its public metadata reflects it.
           for _ in {1..18}; do
@@ -172,21 +220,69 @@ jobs:
           fi
           tag="v$VERSION"
           ref="refs/tags/$tag"
+          releases="repos/$GITHUB_REPOSITORY/releases"
+          release=$(gh api --paginate "$releases?per_page=100" |
+            jq -sc --arg tag "$tag" '[.[][] | select(.tag_name == $tag)]')
+          release_count=$(jq 'length' <<< "$release")
           tags=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$tag")
           existing=$(jq -r --arg ref "$ref" '.[] | select(.ref == $ref) | .object.sha' <<< "$tags")
-          if [ -z "$existing" ]; then
+          if [ -z "$existing" ] && [ "$release_count" = 0 ]; then
             gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="$ref" -f sha="$SOURCE_SHA" >/dev/null
           elif [ "$existing" != "$SOURCE_SHA" ]; then
-            echo "::error::$tag belongs to a different source commit"
+            echo "::error::$tag does not identify the release source commit"
             exit 1
           fi
-          release_args=()
-          if [[ "${VERSION%%+*}" == *-* ]]; then release_args+=(--prerelease); fi
-          printf '%s\n' \
+          prerelease=false
+          if [[ "${VERSION%%+*}" == *-* ]]; then prerelease=true; fi
+          notes=$(printf '%s\n' \
             "npm package: https://www.npmjs.com/package/@jigging/bonsai/v/$VERSION" \
             "Source commit: $SOURCE_SHA" \
             "First npm publication (UTC): $published" \
             "Archive integrity: $EXPECTED_INTEGRITY" \
-            "CI: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$CI_RUN_ID" |
-            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag \
-              --title "Bonsai $VERSION" "${release_args[@]}" --notes-file -
+            "CI: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$CI_RUN_ID" \
+            "CI attempt: $CI_ATTEMPT" \
+            "Checkpoint SHA-256: $CHECKPOINT_DIGEST")
+          case "$release_count" in
+            0) release=$(gh api --method POST "$releases" -f tag_name="$tag" \
+                 -f target_commitish="$SOURCE_SHA" -f name="Bonsai $VERSION" -f body="$notes" \
+                 -F draft=true -F prerelease="$prerelease") ;;
+            1) release=$(jq -c '.[0]' <<< "$release") ;;
+            *) echo "::error::Multiple release records use $tag"; exit 1 ;;
+          esac
+          if ! jq -e --arg tag "$tag" --arg notes "$notes" --arg title "Bonsai $VERSION" \
+            --argjson prerelease "$prerelease" '
+              .tag_name == $tag and .name == $title and .body == $notes and
+              .prerelease == $prerelease and (.draft | type) == "boolean"
+            ' <<< "$release" >/dev/null; then
+            echo "::error::Release $tag belongs to a different publication record"
+            exit 1
+          fi
+          release_id=$(jq -er '.id | select(type == "number" and . > 0 and floor == .)' <<< "$release")
+          draft=$(jq -r '.draft' <<< "$release")
+          asset=bonsai-checkpoint.json
+          release_assets() {
+            gh api --paginate "$releases/$release_id/assets?per_page=100" |
+              jq -sc --arg asset "$asset" '[.[][] | select(.name == $asset)]'
+          }
+          assets=$(release_assets)
+          if [ "$draft" = true ] && [ "$(jq 'length' <<< "$assets")" = 0 ]; then
+            curl --fail-with-body --silent --show-error --max-time 60 \
+              --header "Authorization: Bearer $GH_TOKEN" --header 'Content-Type: application/json' \
+              --data-binary "@$checkpoint" \
+              "https://uploads.github.com/$releases/$release_id/assets?name=$asset" >/dev/null
+            assets=$(release_assets)
+          fi
+          if ! jq -e --arg digest "sha256:$CHECKPOINT_DIGEST" '
+            length == 1 and (.[0] | .state == "uploaded" and .digest == $digest)
+          ' <<< "$assets" >/dev/null; then
+            echo "::error::Release $tag lacks the exact qualified checkpoint asset"
+            exit 1
+          fi
+          if [ "$draft" = true ]; then
+            gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" |
+              jq -e --arg ref "$ref" --arg sha "$SOURCE_SHA" '
+                .ref == $ref and .object.type == "commit" and .object.sha == $sha
+              ' >/dev/null
+            gh api --method PATCH "$releases/$release_id" -F draft=false |
+              jq -e --arg tag "$tag" '.tag_name == $tag and .draft == false' >/dev/null
+          fi

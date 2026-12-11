@@ -390,6 +390,7 @@ jobs:
       - name: Install pinned Rust for the complete authored contracts
         run: rustup toolchain install 1.86.0 --profile minimal --component rust-analyzer --component rust-src
       - name: Qualify and warm the native source backend on this runner
+        id: regressions
         run: bun test --isolate --timeout 30000 test/tsrs-collector.test.ts
       - name: Verify full-root feedback in a fresh test process
         if: ${{ !cancelled() && steps.regressions.outcome != 'skipped' }}
@@ -423,8 +424,10 @@ jobs:
             if (path && await Bun.file(path).exists()) {
               const report = await Bun.file(path).json();
               const snapshot = report.snapshot;
+              const { retainedMeasurement, ...decision } = report.decision;
               console.log(JSON.stringify({
-                decision: report.decision ?? null,
+                decision,
+                retainedModel: retainedMeasurement?.model ?? null,
                 observations: snapshot?.contracts?.checks?.length ?? null,
                 passed: snapshot?.evidence?.checks?.filter(c => c.status === "passed").length ?? null,
                 complete: snapshot?.evidence?.complete ?? null,
@@ -435,11 +438,16 @@ jobs:
             }'
       - name: Extract a compact checkpoint from the saved root result
         if: always()
+        id: root-checkpoint
         env:
           BONSAI_SELF_CHECK_REPORT: ${{ runner.temp }}/bonsai-self-check.json
         run: |
           if [ -s "$BONSAI_SELF_CHECK_REPORT" ]; then
-            bun src/cli.ts history "$BONSAI_SELF_CHECK_REPORT" --revision "$(git rev-parse HEAD)" --json > "${RUNNER_TEMP}/bonsai-checkpoint.json"
+            revision=$(git rev-parse HEAD)
+            bun src/cli.ts history "$BONSAI_SELF_CHECK_REPORT" --revision "$revision" --json > "$RUNNER_TEMP/bonsai-checkpoint.json"
+            if [ "$revision" = "$GITHUB_SHA" ]; then
+              echo 'exact=true' >> "$GITHUB_OUTPUT"
+            fi
           fi
       - name: Save full-root self-check evidence and timings
         if: always()
@@ -451,6 +459,16 @@ jobs:
             ${{ runner.temp }}/bonsai-checkpoint.json
           if-no-files-found: ignore
           retention-days: 14
+      - name: Retain the checkpoint for this exact main push attempt
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.root-checkpoint.outputs.exact == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: bonsai-release-checkpoint-${{ github.sha }}-r${{ github.run_id }}-a${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/bonsai-self-check.json
+            ${{ runner.temp }}/bonsai-checkpoint.json
+          if-no-files-found: error
+          retention-days: 7
       - name: Save root timing diagnostics
         if: always()
         uses: actions/upload-artifact@v4

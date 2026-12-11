@@ -8,7 +8,7 @@ Inspect the consuming project's language, module resolution, product entry point
 
 TypeScript uses named handlers and a literal exported `actions` registry. [Native Python projects](usage.md#native-python-projects) use `.py` bindings with a literal `actions` dictionary and installed CPython within the documented version range. That adapter supports a bounded standard-library slice, not third-party Python frameworks or mixed-language applications. Bun remains the CLI runtime.
 
-For HTTP routing, queues, dependency injection, side-effect registrations, general assets, or another language, identify the missing connection explicitly. Authored Rust is not supported by the production adapter. An in-process pilot can cover a real supported behavior, provided its report states that limited scope.
+For a literal file-based TypeScript HTTP route, check whether the [named method adapter](integrations.md#connect-a-literal-file-based-http-route) can verify the connection. Exercise the framework's actual routing and middleware separately. For queues, dependency injection, side-effect registrations, general assets, or another language, identify the missing connection explicitly. Authored Rust is not supported by the production adapter. An in-process pilot can cover a real supported behavior, provided its report states that limited scope.
 
 For a handler launching a Bun/Node child, read the [fixed child entry-point syntax](usage.md#fixed-child-entry-points). Literal module-relative URLs and immutable path aliases can
 connect maintained TypeScript startup code without retaining unused exports.
@@ -144,7 +144,8 @@ When several commitments pursue the same outcome, give it a stable ID in
 Set `objective` to `pickup-completion` on each participating commitment. Keep
 each experiment's rule and evidence in its own decision record. The human
 Product review groups the commitments and shows the shared metric reference.
-Use `bonsai explain objective pickup-completion` to see established and retired
+Use `bonsai explain objective pickup-completion` to see current trial and
+retirement records alongside established and retired
 experiments for that outcome before designing a new trial. The lookup includes
 saved product and operational findings. Follow the links for the full decisions.
 
@@ -290,6 +291,9 @@ the reviewed scenario order also applies to the historical and replacement plans
 Every scenario keeps its own step order in both profiles.
 
 Changes to inputs, expected results, or commitment links change the fingerprint.
+Run `bonsai explain --scope-plan isolated --intent-base REVISION --json` to
+review exact changes on the candidate. Choose `serial` for the
+`check --serial` profile. Use the resulting comparison during protected review.
 Review stronger examples and equivalent rewrites within an existing promise as
 engineering changes, then use the protected plan transition to record any new
 fingerprints. A new or withdrawn promise needs a material scope decision.
