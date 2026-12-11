@@ -4,9 +4,10 @@ import { closeSync, openSync, readFileSync, writeFileSync } from 'node:fs'
 import { createHmac } from 'node:crypto'
 import { serialize, deserialize } from 'node:v8'
 import { projectBindingTarget } from './binding-target.ts'
+import type { FilePackageReceipt } from './file-package-receipt.ts'
 import { isMainThread, parentPort, Worker } from 'node:worker_threads'
 import type { ExecutionIdentity } from './identity.ts'
-import type { Config, ActionSelection, ActionResult, ActionRequest } from './model.ts'
+import type { Config, ActionResult, ActionRequest } from './model.ts'
 
 const clone = structuredClone
 const stop = process.exit.bind(process)
@@ -81,11 +82,12 @@ async function loadActions(
   root: string,
   config: Config,
   fingerprint: string,
+  filePackages?: FilePackageReceipt,
   compiler?: ExecutionIdentity['compiler'],
   rustProgram?: RustProgram,
   requests: ActionRequest[] = [],
 ) {
-  const target = projectBindingTarget(root, config, fingerprint)
+  const target = projectBindingTarget(root, config, fingerprint, filePackages)
   if (config.bindings.endsWith('.rs'))
     return (await import('./rust-process.ts')).rustActions(
       root,
@@ -109,6 +111,7 @@ if (isMainThread) {
       root: string
       config: Config
       fingerprint: string
+      filePackages?: FilePackageReceipt
       requests: ActionRequest[]
       compiler?: ExecutionIdentity['compiler']
       rustProgram?: RustProgram
@@ -176,6 +179,7 @@ if (isMainThread) {
           root: message.root,
           config: message.config,
           fingerprint: message.fingerprint,
+          filePackages: message.filePackages,
           operations: message.requests.length,
           compiler: message.compiler,
           rustProgram: message.rustProgram,
@@ -195,6 +199,7 @@ if (isMainThread) {
       root: string
       config: Config
       fingerprint: string
+      filePackages?: FilePackageReceipt
       operations: number
       compiler?: ExecutionIdentity['compiler']
       rustProgram?: RustProgram
@@ -215,6 +220,7 @@ if (isMainThread) {
           message.root,
           message.config,
           message.fingerprint,
+          message.filePackages,
           message.compiler,
           message.rustProgram,
           message.requests,
@@ -222,13 +228,7 @@ if (isMainThread) {
         let next = 1
         let active = false
         listen('message', async (event: MessageEvent) => {
-          const request = readMessage(event) as {
-            kind: string
-            id: number
-            action: string
-            input: unknown
-            selections: ActionSelection[]
-          }
+          const request = readMessage(event) as ActionRequest
           if (active || next > message.operations) stop(1)
           active = true
           const id = next++

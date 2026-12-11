@@ -1,48 +1,76 @@
 import type { Contracts, Source, Snapshot } from './model.ts'
 import { traceIntent, type IntentConfig } from './intent.ts'
 
-/** Required external selections follow runtime production paths, independently of saved ancestry. */
+function indexGraph(source: Source) {
+  const components = new Map(source.components.map((component) => [component.id, component]))
+  const outgoing = new Map<string, Source['relationships']>()
+  for (const edge of source.relationships) {
+    const targets = outgoing.get(edge.from)
+    if (targets) targets.push(edge)
+    else outgoing.set(edge.from, [edge])
+  }
+  return { components, outgoing }
+}
+
+type Graph = ReturnType<typeof indexGraph>
+type Visit = { id: string; runtime: boolean; production: boolean }
+// Bits record the four combinations of runtime and production eligibility.
+const runtimeProduction = 1 << 3
+
+function reach(
+  { components, outgoing }: Graph,
+  registry: string | undefined,
+  queue: Visit[],
+  runtimeOnly = false,
+) {
+  const visited = new Map<string, number>()
+  while (queue.length) {
+    const next = queue.pop()!
+    const target = components.get(next.id)
+    if (!target || (!next.production && target.kind === 'production')) continue
+    const state = 1 << ((next.runtime ? 2 : 0) + (next.production ? 1 : 0))
+    const prior = visited.get(next.id) ?? 0
+    if (prior & state) continue
+    visited.set(next.id, prior | state)
+    for (const edge of outgoing.get(next.id) ?? []) {
+      if (runtimeOnly && edge.runtime === false) continue
+      const initialization = edge.kind === 'module-initialization'
+      if ((initialization || edge.kind === 'entry-point') && !next.runtime) continue
+      // Loading the registry can initialize modules without admitting its handlers.
+      if (next.id === registry && !initialization) continue
+      queue.push({
+        id: edge.to,
+        runtime: next.runtime && edge.runtime !== false,
+        production:
+          components.get(edge.to)?.kind !== 'test' &&
+          (next.production || (next.id === registry && initialization)),
+      })
+    }
+  }
+  return visited
+}
+
+/** Required external selections follow runtime production paths independently of saved ancestry. */
 export function runtimeJigRoutes(
   contracts: Contracts,
   source: Source,
 ): NonNullable<Source['jigRoutes']> {
+  return requiredJigRoutes(contracts, source)
+}
+
+function requiredJigRoutes(
+  contracts: Contracts,
+  source: Source,
+  graph?: Graph,
+): NonNullable<Source['jigRoutes']> {
   if (!source.jigRoutes?.length) return []
-  const components = new Map(source.components.map((component) => [component.id, component]))
-  const outgoing = new Map<string, Source['relationships']>()
-  for (const edge of source.relationships) {
-    const targets = outgoing.get(edge.from) ?? []
-    targets.push(edge)
-    outgoing.set(edge.from, targets)
-  }
-  const handlers = new Set(
-    contracts.checks.map((check) => source.actions[check.action]).filter(Boolean),
-  )
-  const queue = [...handlers].map((id) => ({ id: id!, production: true }))
+  const handlers = new Set(contracts.checks.map(({ action }) => source.actions[action]))
+  const roots: Visit[] = []
+  for (const id of handlers) if (id) roots.push({ id, runtime: true, production: true })
   if (source.registry && contracts.checks.length)
-    queue.push({ id: source.registry, production: false })
-  const visited = new Set<string>()
-  const reached = new Set<string>()
-  while (queue.length) {
-    const current = queue.pop()!
-    const component = components.get(current.id)
-    if (!component || (!current.production && component.kind === 'production')) continue
-    const state = current.id + '\0' + current.production
-    if (visited.has(state)) continue
-    visited.add(state)
-    if (current.production) reached.add(current.id)
-    for (const edge of outgoing.get(current.id) ?? []) {
-      if (edge.runtime === false) continue
-      const initialization = edge.kind === 'module-initialization'
-      if (current.id === source.registry && !initialization) continue
-      queue.push({
-        id: edge.to,
-        production:
-          components.get(edge.to)?.kind !== 'test' &&
-          (current.production || (current.id === source.registry && initialization)),
-      })
-    }
-  }
-  return source.jigRoutes.filter((route) => reached.has(route.from))
+    roots.push({ id: source.registry, runtime: true, production: false })
+  const visited = reach(graph ?? indexGraph(source), source.registry, roots, true)
+  return source.jigRoutes.filter((route) => (visited.get(route.from) ?? 0) & runtimeProduction)
 }
 
 /** Production ancestry is established before tests are admitted. Tests cannot root production. */
@@ -57,44 +85,11 @@ export function buildSnapshot(
     : contracts.checks
   const ancestry: Record<string, string[]> = Object.create(null)
   const memberships = new Map<string, Set<string>>()
-  const components = new Map(source.components.map((c) => [c.id, c]))
-  const outgoing = new Map<string, Source['relationships']>()
-  for (const edge of source.relationships) {
-    const targets = outgoing.get(edge.from)
-    if (targets) targets.push(edge)
-    else outgoing.set(edge.from, [edge])
-  }
-  const reachable = (id: string, allowProduction: boolean): string[] => {
-    const visited = new Map<string, number>()
-    const queue: { id: string; runtime: boolean; production: boolean }[] = [
-      { id, runtime: true, production: allowProduction },
-    ]
-    while (queue.length) {
-      const next = queue.pop()!
-      const target = components.get(next.id)
-      if (!target || (!next.production && target.kind === 'production')) continue
-      // Follow each runtime/production state while recording the first visit per component.
-      const state = 1 << ((next.runtime ? 2 : 0) + (next.production ? 1 : 0))
-      const prior = visited.get(next.id) ?? 0
-      if (prior & state) continue
-      visited.set(next.id, prior | state)
-      for (const edge of outgoing.get(next.id) ?? []) {
-        const initialization = edge.kind === 'module-initialization'
-        if ((initialization || edge.kind === 'entry-point') && !next.runtime) continue
-        // Loading the registry can initialize modules, but never admits all its handlers.
-        if (next.id === source.registry && !initialization) continue
-        const destination = components.get(edge.to)
-        queue.push({
-          id: edge.to,
-          runtime: next.runtime && edge.runtime !== false,
-          production:
-            destination?.kind !== 'test' &&
-            (next.production || (next.id === source.registry && initialization)),
-        })
-      }
-    }
-    return [...visited.keys()]
-  }
+  const graph = indexGraph(source)
+  const { components, outgoing } = graph
+  const reachable = (id: string, production: boolean) => [
+    ...reach(graph, source.registry, [{ id, runtime: true, production }]).keys(),
+  ]
   // Reachability depends on the start and its traversal permissions. Replay
   // the ordered members for each observation to keep its individual ancestry.
   const attach = (contract: string, members: readonly string[]): void => {
@@ -151,22 +146,14 @@ export function buildSnapshot(
     ancestry,
     unrooted: source.components.filter((c) => !ancestry[c.id]?.length).map((c) => c.id),
     ...(source.jigRoutes && {
-      jigRouteRequirements: runtimeJigRoutes(contracts, source),
+      jigRouteRequirements: requiredJigRoutes(contracts, source, graph),
     }),
   }
 }
 
 export function explain(snapshot: Snapshot, query: string, intent?: IntentConfig) {
   const matches = snapshot.source.components.filter((c) => c.id === query || c.file === query)
-  const components = new Map(
-    snapshot.source.components.map((component) => [component.id, component]),
-  )
-  const outgoing = new Map<string, Source['relationships']>()
-  for (const edge of snapshot.source.relationships) {
-    const targets = outgoing.get(edge.from) ?? []
-    targets.push(edge)
-    outgoing.set(edge.from, targets)
-  }
+  const { components, outgoing } = indexGraph(snapshot.source)
   // Explanation routes preserve runtime and production eligibility, like ancestry.
   type Route = { id: string; runtime: boolean; production: boolean; previous?: Route }
   const routes = (start: string, descend: (id: string) => boolean, productionGraph = false) => {
