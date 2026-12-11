@@ -253,3 +253,15 @@ same tree as the combined source preview above. The exact PR #74 CI result is
 The exact independent fixture change in PR #77 reports 741,236 raw tokens and
 the same behavioral figures. Both reject only on the active size limit.
 [PR #74 result](cca2543-pr-root.json) · [PR #77 result](2278427-pr-root.json) · [Weighted projections](independent-fixture-pricing.json)
+
+## Compact candidate and proposed weighted policy
+
+The independent governing-instructions proposal measured 731,475 raw tokens
+with complete verification and 337 passing observations under the existing
+raw policy. [Standalone result](02c138d-pr-root.json)
+
+The compact combined tree is pinned as `eac5fd70fc45a4a7bc53a88863c0b098692ec64c`.
+The [weighted-policy review](root-weighted-policy-proposal.md) compares its
+source measurement with two exact variants restoring prior retained material.
+It proposes a target for separate review. The original measurements and raw
+verdict remain authoritative.

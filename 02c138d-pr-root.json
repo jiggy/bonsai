@@ -1,0 +1,26 @@
+{
+  "retained": 731475,
+  "ceiling": 24371,
+  "status": "reject",
+  "violations": [
+    "Retained size exceeds ceiling by 707104 tokens"
+  ],
+  "requiredReduction": 707104,
+  "surface": 91,
+  "passing": 337,
+  "required": 337,
+  "complete": true,
+  "unrooted": 0,
+  "feedback": {
+    "elapsedMs": 18516.63925,
+    "limitMs": 20000
+  },
+  "head": "02c138dce5f07f3a1bb6df79184c356dac36e7a8",
+  "revision": "67914df16006f53f3406bdcc6bbb9fd4b8626676",
+  "reportDigest": "3c3dd39f23dfba7d4eeef5426f78b843aedc516ca50e1cf820e371cd7e505c0b",
+  "run": 48849451903,
+  "attempt": 1,
+  "artifact": 16557590720,
+  "artifactSha256": "a3d13ee7f631017cbfbae5ddb9ad0eb0181518f701ec8e62d60ecc8656bdb7c3",
+  "tree": "c17ff88ccdc932a9e17b52cb56c3eb154dfd58e5"
+}

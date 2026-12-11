@@ -1,0 +1,306 @@
+{
+  "surface": 91,
+  "observedMaintenance": 348,
+  "observedAuthorizedGrowth": 4363,
+  "method": "Raw source inventory is measured on exact Git trees. Data roles for unchanged responsibilities come from archived full reports. Role facts and charged costs are recomputed by the v3 evaluator. The allowance evaluator applies each proposed rule with the observed compact surface held fixed; the historical authorized growth is a cost stress, not a reconstruction of surface or historical verification. No proposed budget or gate status is active.",
+  "trees": [
+    {
+      "name": "weighted-policy-compact",
+      "tree": "eac5fd70fc45a4a7bc53a88863c0b098692ec64c",
+      "files": 275,
+      "rawTokens": 718705,
+      "weightedUnits": 697359,
+      "scope": "37a039fa7d0c619141f606d6e4a07ecf25199ccad8c847a20ab92324bb03fe7d"
+    },
+    {
+      "name": "weighted-policy-uncompact-report",
+      "tree": "95f8abbd662b657bf2d51b4056042f56a82eae6e",
+      "files": 275,
+      "rawTokens": 730888,
+      "weightedUnits": 709510,
+      "scope": "37a039fa7d0c619141f606d6e4a07ecf25199ccad8c847a20ab92324bb03fe7d"
+    },
+    {
+      "name": "weighted-policy-uncompact-instructions",
+      "tree": "babef2c19101e5541d69fddfcfa53bb3426c8913",
+      "files": 275,
+      "rawTokens": 728801,
+      "weightedUnits": 712503,
+      "scope": "37a039fa7d0c619141f606d6e4a07ecf25199ccad8c847a20ab92324bb03fe7d"
+    }
+  ],
+  "options": [
+    {
+      "id": "existing-numerical-rule",
+      "policy": {
+        "bootstrap": 20000,
+        "bootstrapSurface": 20,
+        "perDoubling": 2000,
+        "hardLimit": 30000,
+        "maxFeedbackMs": 20000,
+        "retainedCost": {
+          "model": "weighted-v3",
+          "weights": {
+            "instructions": 1500,
+            "content": 250
+          },
+          "roles": {
+            "instructions": [
+              "docs/design.md"
+            ],
+            "content": [
+              "docs/verification.md",
+              "skills/bonsai/reference/verification.md",
+              "src/report/assets/fonts/OpenRunde-Medium.woff2.base64.txt",
+              "src/report/assets/fonts/OpenRunde-Regular.woff2.base64.txt",
+              "src/report/assets/fonts/OpenRunde-Semibold.woff2.base64.txt"
+            ]
+          },
+          "copies": {
+            "skills/bonsai/reference/verification.md": "docs/verification.md"
+          }
+        }
+      },
+      "ceilingAtSurface": 24371
+    },
+    {
+      "id": "maintenance-margin",
+      "policy": {
+        "bootstrap": 693629,
+        "bootstrapSurface": 20,
+        "perDoubling": 2000,
+        "hardLimit": 703629,
+        "maxFeedbackMs": 20000,
+        "retainedCost": {
+          "model": "weighted-v3",
+          "weights": {
+            "instructions": 1500,
+            "content": 250
+          },
+          "roles": {
+            "instructions": [
+              "docs/design.md"
+            ],
+            "content": [
+              "docs/verification.md",
+              "skills/bonsai/reference/verification.md",
+              "src/report/assets/fonts/OpenRunde-Medium.woff2.base64.txt",
+              "src/report/assets/fonts/OpenRunde-Regular.woff2.base64.txt",
+              "src/report/assets/fonts/OpenRunde-Semibold.woff2.base64.txt"
+            ]
+          },
+          "copies": {
+            "skills/bonsai/reference/verification.md": "docs/verification.md"
+          }
+        }
+      },
+      "ceilingAtSurface": 698000
+    },
+    {
+      "id": "scope-and-maintenance-margin",
+      "policy": {
+        "bootstrap": 698629,
+        "bootstrapSurface": 20,
+        "perDoubling": 2000,
+        "hardLimit": 708629,
+        "maxFeedbackMs": 20000,
+        "retainedCost": {
+          "model": "weighted-v3",
+          "weights": {
+            "instructions": 1500,
+            "content": 250
+          },
+          "roles": {
+            "instructions": [
+              "docs/design.md"
+            ],
+            "content": [
+              "docs/verification.md",
+              "skills/bonsai/reference/verification.md",
+              "src/report/assets/fonts/OpenRunde-Medium.woff2.base64.txt",
+              "src/report/assets/fonts/OpenRunde-Regular.woff2.base64.txt",
+              "src/report/assets/fonts/OpenRunde-Semibold.woff2.base64.txt"
+            ]
+          },
+          "copies": {
+            "skills/bonsai/reference/verification.md": "docs/verification.md"
+          }
+        }
+      },
+      "ceilingAtSurface": 703000
+    },
+    {
+      "id": "earlier-report-only-margin",
+      "policy": {
+        "bootstrap": 709019,
+        "bootstrapSurface": 20,
+        "perDoubling": 2000,
+        "hardLimit": 719019,
+        "maxFeedbackMs": 20000,
+        "retainedCost": {
+          "model": "weighted-v3",
+          "weights": {
+            "instructions": 1500,
+            "content": 250
+          },
+          "roles": {
+            "instructions": [
+              "docs/design.md"
+            ],
+            "content": [
+              "docs/verification.md",
+              "skills/bonsai/reference/verification.md",
+              "src/report/assets/fonts/OpenRunde-Medium.woff2.base64.txt",
+              "src/report/assets/fonts/OpenRunde-Regular.woff2.base64.txt",
+              "src/report/assets/fonts/OpenRunde-Semibold.woff2.base64.txt"
+            ]
+          },
+          "copies": {
+            "skills/bonsai/reference/verification.md": "docs/verification.md"
+          }
+        }
+      },
+      "ceilingAtSurface": 713390
+    }
+  ],
+  "scenarios": [
+    {
+      "case": "compact-candidate",
+      "evidence": "source-projection",
+      "charge": 697359,
+      "comparisons": {
+        "existing-numerical-rule": {
+          "fitsBySize": false,
+          "headroom": -672988
+        },
+        "maintenance-margin": {
+          "fitsBySize": true,
+          "headroom": 641
+        },
+        "scope-and-maintenance-margin": {
+          "fitsBySize": true,
+          "headroom": 5641
+        },
+        "earlier-report-only-margin": {
+          "fitsBySize": true,
+          "headroom": 16031
+        }
+      }
+    },
+    {
+      "case": "compact-plus-observed-maintenance-cost",
+      "evidence": "additive-stress",
+      "charge": 697707,
+      "comparisons": {
+        "existing-numerical-rule": {
+          "fitsBySize": false,
+          "headroom": -673336
+        },
+        "maintenance-margin": {
+          "fitsBySize": true,
+          "headroom": 293
+        },
+        "scope-and-maintenance-margin": {
+          "fitsBySize": true,
+          "headroom": 5293
+        },
+        "earlier-report-only-margin": {
+          "fitsBySize": true,
+          "headroom": 15683
+        }
+      }
+    },
+    {
+      "case": "compact-plus-observed-authorized-growth-and-maintenance-cost",
+      "evidence": "additive-stress",
+      "charge": 702070,
+      "comparisons": {
+        "existing-numerical-rule": {
+          "fitsBySize": false,
+          "headroom": -677699
+        },
+        "maintenance-margin": {
+          "fitsBySize": false,
+          "headroom": -4070
+        },
+        "scope-and-maintenance-margin": {
+          "fitsBySize": true,
+          "headroom": 930
+        },
+        "earlier-report-only-margin": {
+          "fitsBySize": true,
+          "headroom": 11320
+        }
+      }
+    },
+    {
+      "case": "restore-prior-report",
+      "evidence": "source-projection",
+      "charge": 709510,
+      "comparisons": {
+        "existing-numerical-rule": {
+          "fitsBySize": false,
+          "headroom": -685139
+        },
+        "maintenance-margin": {
+          "fitsBySize": false,
+          "headroom": -11510
+        },
+        "scope-and-maintenance-margin": {
+          "fitsBySize": false,
+          "headroom": -6510
+        },
+        "earlier-report-only-margin": {
+          "fitsBySize": true,
+          "headroom": 3880
+        }
+      }
+    },
+    {
+      "case": "restore-prior-instructions",
+      "evidence": "source-projection",
+      "charge": 712503,
+      "comparisons": {
+        "existing-numerical-rule": {
+          "fitsBySize": false,
+          "headroom": -688132
+        },
+        "maintenance-margin": {
+          "fitsBySize": false,
+          "headroom": -14503
+        },
+        "scope-and-maintenance-margin": {
+          "fitsBySize": false,
+          "headroom": -9503
+        },
+        "earlier-report-only-margin": {
+          "fitsBySize": true,
+          "headroom": 887
+        }
+      }
+    },
+    {
+      "case": "guarded-page-analysis-draft",
+      "evidence": "exact-archived-tree-reprice",
+      "charge": 730376,
+      "comparisons": {
+        "existing-numerical-rule": {
+          "fitsBySize": false,
+          "headroom": -706005
+        },
+        "maintenance-margin": {
+          "fitsBySize": false,
+          "headroom": -32376
+        },
+        "scope-and-maintenance-margin": {
+          "fitsBySize": false,
+          "headroom": -27376
+        },
+        "earlier-report-only-margin": {
+          "fitsBySize": false,
+          "headroom": -16986
+        }
+      }
+    }
+  ]
+}
