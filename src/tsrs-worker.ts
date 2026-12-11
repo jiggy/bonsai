@@ -19,6 +19,7 @@ type Request = {
   cwd: string
   httpRoutes?: HttpRoutes
   onePages?: OnePages
+  defaultRuntime?: boolean
 }
 
 const cancellation = new AbortController()
@@ -34,7 +35,15 @@ async function analyze(request: Request) {
     timer.start('measurement')
     const inputs = withBinding(request.files, request.bindings)
     const source = measureSource(root, inputs)
-    const adapter = await createTsrsProgram(root, inputs, request.cwd, timer, cancellation.signal)
+    const adapter = await createTsrsProgram(
+      root,
+      inputs,
+      request.cwd,
+      timer,
+      cancellation.signal,
+      request.files,
+      request.defaultRuntime === true,
+    )
     try {
       source.problems.push(...adapter.problems)
       if (adapter.program) {

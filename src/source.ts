@@ -13,6 +13,7 @@ import type { JigRouteFact } from './jig-evidence.ts'
 import { plainTokens } from './source-cost.ts'
 import { checkHttpRoutes, type HttpRoutes } from './http-routes.ts'
 import { onePageEntries, type OnePages } from './one-pages.ts'
+import { isTsxFile, isTypeScriptFile } from './typescript-files.ts'
 
 export { inventory, fingerprint } from './inventory.ts'
 
@@ -58,7 +59,7 @@ export function measureSource(root: string, files: string[]): Source {
       tokens: countTokens(readFileSync(resolve(root, file), 'utf8'), /\.[cm]?ts$/.test(file)),
     })
     if (
-      (/\.[cm]?[jt]sx?$/.test(file) && !/\.[cm]?ts$/.test(file)) ||
+      (/\.[cm]?[jt]sx?$/.test(file) && !isTypeScriptFile(file)) ||
       file.endsWith('.rs') ||
       file.endsWith('.py')
     )
@@ -85,7 +86,7 @@ export function collectSourceGraph(
   httpRoutes?: HttpRoutes,
   onePages?: OnePages,
 ): Source {
-  const scriptFiles = files.filter((file) => /\.[cm]?ts$/.test(file))
+  const scriptFiles = files.filter(isTypeScriptFile)
   source.controlDepth = { metric: 'control-depth-v1', complete: false, regions: [] }
   const checker = program.getTypeChecker()
   const runtimeBearing = runtimeCoverageScope(root, files)
@@ -99,6 +100,24 @@ export function collectSourceGraph(
   })
   for (const file of scriptFiles) {
     const ast = program.getSourceFile(resolve(root, file))!
+    const tsx = isTsxFile(file)
+    if (tsx && (file === bindings || !ts.isExternalModule(ast) || ast.referencedFiles.length))
+      source.problems.push(
+        `Rust checker unsupported: ${file} needs module syntax and a separate TypeScript action registry`,
+      )
+    if (
+      tsx &&
+      ts
+        .getLeadingCommentRanges(ast.text, 0)
+        ?.some(({ pos, end }) =>
+          /@(?:jsx(?:Factory|Frag|ImportSource|Runtime)?|ts-nocheck)\b/i.test(
+            ast.text.slice(pos, end),
+          ),
+        )
+    )
+      source.problems.push(
+        `Rust checker unsupported: Remove the compiler directive from ${file} and use its tsconfig.json`,
+      )
     source.controlDepth.regions.push(...measureControlDepth(ts, ast, file))
     const measured = source.files.find((entry) => entry.file === file)!
     measured.kind = fileKind(file, bindings)
@@ -118,7 +137,7 @@ export function collectSourceGraph(
           id: `${file}#${name}`,
           name,
           kind: fileKind(file, bindings),
-          tokens: countTokens(node.getText(), true),
+          tokens: countTokens(node.getText(), !tsx),
         }
         if (named.name && !ts.isIdentifier(named.name))
           source.problems.push(`Unsupported declaration: ${component.id}`)
@@ -130,7 +149,7 @@ export function collectSourceGraph(
         source.components.push(component)
         const symbol = named.name && unalias(checker.getSymbolAtLocation(named.name))
         if (symbol) symbols.set(symbol, component)
-        if (file === bindings && ts.isVariableDeclaration(node) && name === 'actions') {
+        if (file === bindings && !tsx && ts.isVariableDeclaration(node) && name === 'actions') {
           source.registry = component.id
           if (
             !node.initializer ||
@@ -146,7 +165,7 @@ export function collectSourceGraph(
     }
   }
   const bindingSource = program.getSourceFile(resolve(root, bindings))
-  if (bindingSource) {
+  if (bindingSource && !isTsxFile(bindings)) {
     const domain = collectDomainSteps(ts, bindingSource, bindings)
     source.problems.push(...domain.problems)
     if (domain.definitions.length) {
@@ -246,7 +265,30 @@ export function collectSourceGraph(
   const runtimeUses = new Set<ts.Symbol>()
   const launches: { owner: Component; node: ts.Node; file: string }[] = []
   for (const [node, owner] of nodes) {
+    const tsx = isTsxFile(owner.file)
     const visit = (child: ts.Node): void => {
+      if (
+        tsx &&
+        ts.isJsxOpeningLikeElement(child) &&
+        (!ts.isIdentifier(child.tagName) || !ts.findAncestor(child, ts.isFunctionLike))
+      ) {
+        source.problems.push(
+          `Rust checker unsupported: JSX tag at ${owner.file}:${reference(child).line}. Use a named tag inside a function`,
+        )
+        return
+      }
+      if (
+        tsx &&
+        (ts.isJsxSpreadAttribute(child) ||
+          (ts.isJsxAttribute(child) && !ts.isIdentifier(child.name)) ||
+          (ts.isJsxExpression(child) && child.dotDotDotToken) ||
+          (ts.isJsxOpeningFragment(child) && !ts.findAncestor(child, ts.isFunctionLike)))
+      ) {
+        source.problems.push(
+          `Rust checker unsupported: JSX expression at ${owner.file}:${reference(child).line}. Use explicit attributes and render inside a function`,
+        )
+        return
+      }
       if (ts.isCallExpression(child) && owner.kind !== 'test') {
         const selected = resource(child)
         if (selected && 'problem' in selected)
@@ -384,11 +426,24 @@ export function collectSourceGraph(
         }
       }
       if (ts.isIdentifier(child)) {
+        const parent = child.parent
+        const tag = tsx && ts.isJsxOpeningLikeElement(parent) && parent.tagName === child
+        if (
+          tsx &&
+          ((ts.isJsxAttribute(parent) && parent.name === child) ||
+            ts.isJsxClosingElement(parent) ||
+            (tag && /^[a-z]|-/.test(child.text)))
+        )
+          return
         const original = checker.getSymbolAtLocation(child)
+        const symbol = unalias(original)
+        if (tag && (!symbol || symbol.getName() === 'unknown'))
+          source.problems.push(
+            `Rust checker unsupported: Can't resolve JSX component ${child.text} at ${owner.file}:${reference(child).line}. Use a locally declared or imported component`,
+          )
         if (original) {
           const runtime = runtimeReference(child)
           if (runtime) runtimeUses.add(original)
-          const symbol = unalias(original)
           const target = symbol && symbols.get(symbol)
           connect(owner, target, child, 'reference', runtime)
         }

@@ -99,6 +99,26 @@ Keep project orchestration independent of eager compiler and Gherkin imports. St
 
 `compiler-options.ts` owns the exact compiler options shared with the development oracle. `source-cost.ts` supplies compiler-independent plain-text inventory cost for native adapters; `source.ts` supplies lexical accounting and graph collection without a JavaScript compiler program. `runtime-scope.ts` classifies emitted default-Bun syntax for optional coverage-file scope without loading candidate modules. The independent compiler session and analyzer live in `test/compiler.ts` and `test/reference.ts`; production imports must never reach them.
 
+Maintained `.tsx` files activate the native collector's bounded standalone mode.
+Require one regular, measured, nearest `tsconfig.json` with `react-jsx`, ESNext
+target and module, Bundler resolution, `allowImportingTsExtensions`, and
+`"~/*": ["./*"]`. Pinned tsrs parses that file's captured JSON and resolves its
+wildcard and package subpaths. Keep inventory as the program's explicit roots.
+The SDK uses the configuration directory for relative options. Alias imports
+must resolve within that measured scope, and runtime alias targets must agree
+with Bun. Conflicting configs, Bun overrides, unsupported compiler options and
+missing facts leave analysis incomplete.
+
+Collect TSX modules with the ordinary `file#name` declarations, explicit JSX
+references and separate structural and runtime edges. Support simple tag names
+and fragments inside functions with explicit attributes. Block JSX directives,
+spreads and unsupported names. Keep the action registry in TypeScript, preserve
+ordinary production-root rules and charge every TSX and asset file under the
+effective inventory policy. TSX emitted-file coverage classification stays
+unknown. `typescript-files.ts` shares lexical file selection with control-depth
+and module initialization. `runtime-options.ts` shares the Bun argument and
+environment guard with the CLI parent without loading the compiler there.
+
 `contracts.ts` uses Gherkin's public parser/compiler API with one local incrementing ID callback per feature file, shared by its AstBuilder and pickle compiler. Preserve IDs and source locations across outline rows and split files. Avoid loading the separate Cucumber Messages schema barrel solely for its trivial ID generator; Gherkin supplies its own compatible transitive Messages dependency.
 
 `domain-steps.ts` inspects literal exported TypeScript step metadata without candidate execution. Keep its compiler import type-only, capture templates bounded, context scenario-local, canonical action identities intact, and every observation independently required. Unsupported or ambiguous definitions block rather than guess. `steps` receives ancestry only from observations using its definitions; it must not root all registered handlers.

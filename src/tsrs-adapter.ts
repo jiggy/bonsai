@@ -1,10 +1,13 @@
 import ts from 'typescript'
 import { readFileSync } from 'node:fs'
 import { setImmediate as immediate } from 'node:timers/promises'
-import { resolve, relative } from 'node:path'
+import { dirname, resolve, relative, sep } from 'node:path'
 import type { ChildProcess } from 'node:child_process'
 import {
   API,
+  JsxEmit,
+  ModuleKind,
+  ModuleResolutionKind,
   SymbolFlags,
   type Symbol as NativeSymbol,
   type Type as NativeType,
@@ -16,7 +19,8 @@ import {
   type Node as NativeNode,
   type SourceFile as NativeSourceFile,
 } from 'tsrs/unstable/ast'
-import { sourceCompilerOptions } from './compiler-options.ts'
+import { sourceCompilerOptions, tsxCompilerConfig } from './compiler-options.ts'
+import { isTypeScriptFile } from './typescript-files.ts'
 import { Timer } from './timing.ts'
 import { nativeBinary } from './native-install.ts'
 
@@ -132,6 +136,8 @@ export async function createTsrsProgram(
   cwd: string,
   timer?: Timer,
   signal?: AbortSignal,
+  maintained = files,
+  defaultRuntime = false,
 ) {
   const symbolKeys = new WeakMap<NativeSymbol, string>()
   const keyOf = (symbol: NativeSymbol) => {
@@ -143,7 +149,12 @@ export async function createTsrsProgram(
     return key
   }
   timer?.start('program')
-  const host = { ...ts.sys, getCurrentDirectory: () => cwd }
+  const scriptFiles = files.filter(isTypeScriptFile)
+  const config = tsxCompilerConfig(root, scriptFiles, maintained, cwd, defaultRuntime)
+  const app = config && 'file' in config ? dirname(config.file) : undefined
+  const appPrefix = app ? canonical(app) + sep : undefined
+  const compilerDirectory = app ?? cwd
+  const host = { ...ts.sys, getCurrentDirectory: () => compilerDirectory }
   const options = {
     ...sourceCompilerOptions,
     // TypeScript 7 defaults differ. Preserve this collector's automatic TS5 roots.
@@ -151,7 +162,8 @@ export async function createTsrsProgram(
     typeRoots: ts.getEffectiveTypeRoots(sourceCompilerOptions, host),
   }
   const api = new API({
-    cwd,
+    // The pinned program-options protocol does not carry pathsBasePath.
+    cwd: compilerDirectory,
     runExternalCode: false,
     tsserverPath: nativeBinary(),
   })
@@ -215,16 +227,40 @@ export async function createTsrsProgram(
     })())
   try {
     if (signal?.aborted) throw new Error('Rust analysis interrupted')
-    const scriptFiles = files.filter((file) => /\.[cm]?ts$/.test(file))
     const names = scriptFiles.map((file) => resolve(root, file))
     // Retain the close event before initialization can fail or hang.
     await client.connect()
     retainServer()
     if (signal?.aborted) throw new Error('Rust analysis interrupted')
-    const nativeProgram = await api.createProgram(
-      names,
-      options as unknown as NativeCompilerOptions,
-    )
+    let compilerOptions = options as unknown as NativeCompilerOptions
+    const configProblems: string[] = []
+    if (config && 'problem' in config) configProblems.push(config.problem)
+    else if (config) {
+      const location = relative(root, config.file)
+      const parsed = await api.parseJsonConfigFileContent(config.json, {
+        configFileName: config.file,
+      })
+      const selected = new Set(parsed.fileNames.map(canonical))
+      configProblems.push(...parsed.errors.map(({ text }) => `${location}: ${text}`))
+      if (
+        parsed.options.jsx !== JsxEmit.ReactJSX ||
+        Number(parsed.options.target) !== ts.ScriptTarget.ESNext ||
+        parsed.options.module !== ModuleKind.ESNext ||
+        parsed.options.moduleResolution !== ModuleResolutionKind.Bundler ||
+        parsed.options.allowImportingTsExtensions !== true ||
+        parsed.options.paths?.['~/*']?.[0] !== './*'
+      )
+        configProblems.push(
+          `Rust checker unsupported: ${location} requires react-jsx, ESNext target and module, Bundler resolution, and allowImportingTsExtensions`,
+        )
+      for (const name of names)
+        if (appPrefix && canonical(name).startsWith(appPrefix) && !selected.has(canonical(name)))
+          configProblems.push(
+            `Rust checker unsupported: ${location} does not select ${relative(root, name)}`,
+          )
+      if (!configProblems.length) compilerOptions = { ...compilerOptions, ...parsed.options }
+    }
+    const nativeProgram = await api.createProgram(names, compilerOptions)
     const checker = nativeProgram.getProject().checker
 
     const localFiles = new Map<string, ts.SourceFile>()
@@ -344,6 +380,8 @@ export async function createTsrsProgram(
           : ''
       return location + ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n')
     })
+    if (configProblems.length)
+      return { program: undefined, problems: [...configProblems, ...problems], close }
 
     const graphTimer = new Timer()
     timer?.start('graph', graphTimer)
@@ -377,7 +415,8 @@ export async function createTsrsProgram(
     const elements: ts.ElementAccessExpression[] = []
     const importSpecifiers: ts.StringLiteralLike[] = []
     const importTargets: ts.Expression[] = []
-    if (!diagnostics.length && lexical.value.length) {
+    const pathImports: ts.StringLiteralLike[] = []
+    if (lexical.value.length && (appPrefix || !diagnostics.length)) {
       problems.push(...lexical.value)
       return { program: undefined, problems, close }
     }
@@ -445,12 +484,24 @@ export async function createTsrsProgram(
           parent.expression === node &&
           ts.isVariableDeclaration(parent.parent) &&
           parent.parent.initializer === parent
+        if (
+          appPrefix &&
+          importSpecifier &&
+          ts.isStringLiteralLike(node) &&
+          node.text.startsWith('~/')
+        )
+          pathImports.push(node)
         // References use property-name identifiers, not whole accesses or ordinary
         // strings. Loader primitives can be a direct variable-initializer callee.
         if (
           importTarget ||
           (ts.isIdentifier(node) &&
-            (referenceNames.has(node.text) || componentNames.has(node.text))) ||
+            (referenceNames.has(node.text) ||
+              componentNames.has(node.text) ||
+              (appPrefix &&
+                ts.isJsxOpeningLikeElement(parent) &&
+                parent.tagName === node &&
+                !/^[a-z]|-/.test(node.text)))) ||
           (ts.isStringLiteralLike(node) && (importSpecifier || declarationNames.has(node))) ||
           (ts.isPropertyAccessExpression(node) && (importTarget || initializerCallee))
         ) {
@@ -545,6 +596,45 @@ export async function createTsrsProgram(
         throw new Error(`Invalid native symbol batch: expected ${entries.length} results`)
       entries.forEach((entry, index) => locations.set(entry.local, add(response[index])))
     })
+    if (appPrefix && pathImports.length) {
+      const measured = new Set(maintained.map((file) => canonical(resolve(root, file))))
+      const bun = (globalThis as { Bun?: { resolveSync(name: string, from: string): string } }).Bun
+      for (const specifier of pathImports) {
+        const from = specifier.getSourceFile()
+        const line = from.getLineAndCharacterOfPosition(specifier.getStart()).line + 1
+        const declarations = locations.get(specifier)?.declarations ?? []
+        const target =
+          declarations.length === 1 && declarations[0]?.kind === SyntaxKind.SourceFile
+            ? canonical(declarations[0].path)
+            : undefined
+        if (
+          !canonical(from.fileName).startsWith(appPrefix) ||
+          !target?.startsWith(appPrefix) ||
+          !measured.has(target)
+        ) {
+          problems.push(
+            `Rust checker unsupported: Use ${specifier.text} only for imports within the same maintained TSX configuration at ${relative(root, from.fileName)}:${line}`,
+          )
+          continue
+        }
+        const parent = specifier.parent
+        if (
+          (ts.isImportDeclaration(parent) && parent.importClause?.isTypeOnly) ||
+          (ts.isExportDeclaration(parent) && parent.isTypeOnly)
+        )
+          continue
+        let runtimeTarget: string | undefined
+        try {
+          runtimeTarget = bun?.resolveSync(specifier.text, dirname(from.fileName))
+        } catch {
+          // A runtime lookup failure cannot establish agreement with the native compiler.
+        }
+        if (!runtimeTarget || canonical(runtimeTarget) !== target)
+          problems.push(
+            `Rust checker unsupported: Bun and tsrs resolve ${specifier.text} differently at ${relative(root, from.fileName)}:${line}. Use a direct import of the maintained file`,
+          )
+      }
+    }
 
     graphTimer.start('exports')
     const moduleExports = new Map<string, readonly NativeSymbol[]>()

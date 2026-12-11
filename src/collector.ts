@@ -9,6 +9,8 @@ import { nativeBinary, nativeRepair, NativeInstallError } from './native-install
 import { withBinding } from './inventory.ts'
 import type { HttpRoutes } from './http-routes.ts'
 import type { OnePages } from './one-pages.ts'
+import { defaultBunOptions } from './runtime-options.ts'
+import { isTsxFile } from './typescript-files.ts'
 
 type Collection = {
   source: Source
@@ -288,6 +290,7 @@ async function nativeSource(
     cwd: process.cwd(),
     httpRoutes,
     onePages,
+    ...(files.some(isTsxFile) && { defaultRuntime: defaultBunOptions(true) }),
   })
   const inputs = withBinding(files, bindings)
   try {
