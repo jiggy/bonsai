@@ -1,0 +1,51 @@
+{
+  "authority": "advisory",
+  "comparison": {
+    "mode": "budget-only",
+    "policy": "5cbe7f2434aeb14984e3e5e6cdde67d2a8b6b85d7822a666ad469172c20113bb",
+    "records": [
+      {
+        "fingerprint": "b9607b4e7201b2d5b67a3b52a4417c15310e6805c1187350c7838e547f4e57c3",
+        "reportDigest": "74cd1d77324da9e3547fd04dd520d61c9647a831742c83848e5672d10afe2c62",
+        "unavailable": "The retained inventory lacks weighted-v3 role proofs. Collect a fresh weighted-v3 report"
+      },
+      {
+        "fingerprint": "1c583cc7269e31952faa09a2199694b3e97a4698ba5cfc466905a98b5a988aac",
+        "reportDigest": "fa061e8823e0d3adf19951cf7e681e3aad8d401dfcc31cd42c0d5fa9be028e7f",
+        "surface": 91,
+        "scope": "37a039fa7d0c619141f606d6e4a07ecf25199ccad8c847a20ab92324bb03fe7d",
+        "classification": "retained-inventory-v2",
+        "classificationVersion": "retained-roles-v3",
+        "model": "weighted-v3",
+        "derivedTokens": 1880,
+        "units": "cost-units",
+        "retained": 697525,
+        "allowance": 703000,
+        "overage": 0,
+        "fits": true
+      }
+    ]
+  },
+  "actual": [
+    {
+      "status": "reject",
+      "surface": 91,
+      "retained": 718705,
+      "ceiling": 24371,
+      "requiredReduction": 694334
+    },
+    {
+      "status": "pass",
+      "surface": 91,
+      "retained": 718871,
+      "ceiling": 703000,
+      "requiredReduction": 0,
+      "allowanceUnit": "cost-units",
+      "retainedCost": {
+        "model": "weighted-v3",
+        "units": 697525,
+        "derivedTokens": 1880
+      }
+    }
+  ]
+}

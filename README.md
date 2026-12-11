@@ -281,3 +281,20 @@ The [reconciled source preview](compact-page-preview.md) measures the same
 compact tree with the independently verified page collector added. It
 preserves the known integration edits and explains the budget gap without
 claiming a verified combined gate.
+
+### Replay proof and portable guide savings
+
+The [advisory budget replay](root-weighted-checkpoint-replay-summary.json)
+preserves both recorded verdicts. The raw report lacks the fresh weighted-v3
+role facts this replay requires. The explicitly collected weighted checkpoint
+carries the proof and replays at 697,525 units with no overage. Its exact
+policy is available in [the replay input](root-weighted-replay-budget.json).
+
+The [canonical usage edit](usage-guide-reduction.patch) and regenerated
+copy preserve 24 headings, 16 fenced examples, 21 inline commands and
+30 resolved link destinations. Together they save 1,346 raw tokens and the
+same draft weighted charge on the compact root and the page-analysis
+preview. The [updated source comparison](usage-preview-pricing.json)
+puts the compact page candidate at 736,604 raw tokens and 715,456
+draft weighted units. The exact branch running ordinary hosted verification
+is pinned at `e9629db61a87088d8538abd3e0d1515cfaff6b69`.

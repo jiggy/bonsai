@@ -1,0 +1,31 @@
+{
+  "authorCommit": "3593e16fd19e83c6b24a51f8680b99436fb73565",
+  "authorBase": "cca25439570177e9a143b8ba0337b339465d321d",
+  "standaloneIntegrationTree": "471fe6a019170953961d92e41c193ee1bc9e97c2",
+  "pageIntegrationTree": "fcf963322c66c7be45ba7c3ea864ff242b204d76",
+  "compact": {
+    "files": 275,
+    "rawTokens": 718705,
+    "weightedUnits": 697359,
+    "scope": "37a039fa7d0c619141f606d6e4a07ecf25199ccad8c847a20ab92324bb03fe7d"
+  },
+  "pageSupport": {
+    "files": 284,
+    "rawTokens": 737950,
+    "weightedUnits": 716802,
+    "scope": "37a039fa7d0c619141f606d6e4a07ecf25199ccad8c847a20ab92324bb03fe7d"
+  },
+  "compactWithShorterUsage": {
+    "files": 275,
+    "rawTokens": 717359,
+    "weightedUnits": 696013,
+    "scope": "37a039fa7d0c619141f606d6e4a07ecf25199ccad8c847a20ab92324bb03fe7d"
+  },
+  "pageSupportWithShorterUsage": {
+    "files": 284,
+    "rawTokens": 736604,
+    "weightedUnits": 715456,
+    "scope": "37a039fa7d0c619141f606d6e4a07ecf25199ccad8c847a20ab92324bb03fe7d"
+  },
+  "method": "Source-only role-verified measurements of clean merges with the canonical usage guide patch. The patch also regenerates the packaged copy. Neither merge carries fresh executed evidence."
+}
