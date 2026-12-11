@@ -227,3 +227,21 @@ preserve the observed and projected results independently.
 See the [calibration review](retained-target-review.md) for two real authorized
 surfaces, the report-only cost projection, and a matched necessary-maintenance
 and avoidable-growth comparison.
+
+## Combined source previews and exact checker report
+
+PR #74 and PR #76 have one overlapping stylesheet change. The source preview
+uses the stylesheet already verified by PR #76, which includes the old
+selector removals. The resulting tree contains 729,268 raw tokens and 712,949
+projected weighted units. Adding PR #77's fixture consolidation reduces
+that source-only projection to 728,801 raw tokens and 712,503 weighted units.
+The projection supplies neither behavioral verification nor a gate verdict.
+The final combined tree still needs complete hosted verification.
+[Combined source projections](combined-preview-pricing.json)
+
+The next draft checker revision measured 747,169 raw tokens against 24,371.
+All 337 observations passed in 19.63 seconds and the verifier reported zero
+unrooted production components. The actual result remains a raw-size
+rejection. The weighted-v3 projection prices the same tree at 730,376 units,
+5,632 above the reviewed PR #74 projection.
+[Exact hosted root report](33096a1-pr-root.json) · [Weighted projection](33096a1-reprice.json)

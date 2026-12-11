@@ -1,0 +1,54 @@
+{
+  "checkerSource": "3ec84ccbe2dca803bcb279ba11fcb052fa8c1827",
+  "draftPolicy": "6b8641cc07da18859af8c22184931311a562d929",
+  "method": "Reprice exact archived inventories, using matching original input fingerprints and fresh protected role proofs. No historical handlers or verification ran. Preserve the observed raw verdicts.",
+  "comparison": "The wildcard declaration candidate shares the authorized surface and governing raw policy with the reviewed baseline. The two observed raw verdicts are checkout results under their own recorded checker identities.",
+  "observations": [
+    {
+      "revision": "3ec84ccbe2dca803bcb279ba11fcb052fa8c1827",
+      "run": 48817846950,
+      "archive": "3ec84cc-pr-root.zip",
+      "originalReportSha256": "216ae5d5bd94f11cdbf6b345302c0a182e886eabc2785311ab3779bafdc7f1e5",
+      "original": {
+        "status": "reject",
+        "retained": 741095,
+        "ceiling": 24371,
+        "surface": 91,
+        "requiredReduction": 716724,
+        "recordedFeedbackMs": 19759.026161
+      },
+      "originalObservationCount": 337,
+      "originalScope": "37a039fa7d0c619141f606d6e4a07ecf25199ccad8c847a20ab92324bb03fe7d",
+      "reweighted": 724744,
+      "roles": {
+        "fonts": 3,
+        "instructionFiles": 14,
+        "copyTokens": 1880
+      }
+    },
+    {
+      "revision": "b1fce4065ca47979b8d4a7deba450db4f94fcd63",
+      "run": 48847192536,
+      "artifact": 16555243663,
+      "originalReportSha256": "7980003c04cd78fc16b5d10e672e5409f9a2c9fb97b0fc18484683ed21448095",
+      "original": {
+        "status": "reject",
+        "retained": 747169,
+        "ceiling": 24371,
+        "surface": 91,
+        "requiredReduction": 722798,
+        "recordedFeedbackMs": 19628.809977999997
+      },
+      "originalObservationCount": 337,
+      "originalScope": "37a039fa7d0c619141f606d6e4a07ecf25199ccad8c847a20ab92324bb03fe7d",
+      "reweighted": 730376,
+      "roles": {
+        "fonts": 3,
+        "instructionFiles": 14,
+        "copyTokens": 1908
+      }
+    }
+  ],
+  "rawDelta": 6074,
+  "costDelta": 5632
+}

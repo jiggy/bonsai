@@ -1,0 +1,34 @@
+{
+  "ids": {
+    "accounting": "3ec84ccbe2dca803bcb279ba11fcb052fa8c1827",
+    "report": "9265f7852e5cb32429ca4cc64a3bd248c7766736",
+    "fixture": "2278427c384c0b10f8850cc77c54a18e021b9357",
+    "combined": "184fc1bfd92ce4c052e8bf9f5c15be6dc0e8c9b2",
+    "combinedAndFixture": "babef2c19101e5541d69fddfcfa53bb3426c8913"
+  },
+  "method": "Source-only measurement. Two controls match exact archived inventory, role facts and prior independently computed v3 charges. Integration candidates inherit executable and resource facts for unchanged responsibilities. There is no combined-tree verification or gate verdict.",
+  "accountingControl": {
+    "files": 275,
+    "rawTokens": 741095,
+    "weightedUnits": 724744,
+    "scope": "37a039fa7d0c619141f606d6e4a07ecf25199ccad8c847a20ab92324bb03fe7d"
+  },
+  "reportControl": {
+    "files": 274,
+    "rawTokens": 729520,
+    "weightedUnits": 713042,
+    "scope": "37a039fa7d0c619141f606d6e4a07ecf25199ccad8c847a20ab92324bb03fe7d"
+  },
+  "combined": {
+    "files": 275,
+    "rawTokens": 729268,
+    "weightedUnits": 712949,
+    "scope": "37a039fa7d0c619141f606d6e4a07ecf25199ccad8c847a20ab92324bb03fe7d"
+  },
+  "combinedAndFixture": {
+    "files": 275,
+    "rawTokens": 728801,
+    "weightedUnits": 712503,
+    "scope": "37a039fa7d0c619141f606d6e4a07ecf25199ccad8c847a20ab92324bb03fe7d"
+  }
+}
