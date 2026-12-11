@@ -28,6 +28,8 @@ obligations in force when capturing an observation.
 The [operator guide](../../docs/github-trusted-review.md#qualification-and-enforcement)
 defines the deployment qualification cases. Existing repository workflow and
 reusable Action verification remain governed by the parent.
+`test/trusted-review.test.ts` exercises local request and report provenance with
+disposable inputs and no publishing credentials.
 
 ## Child DOX Index
 

@@ -89,7 +89,7 @@ CI archives the root nested-command trace and the `BONSAI_SPEC_CASES` fixture la
 
 `python-contract` is a read-only focused feedback job using pinned CPython 3.12, the genuine Python-team contract, and native Python technical regressions. It verifies the formatted merge candidate and contributes to the formatting-commit conclusion. The required `python-arm` job retains the same technical regressions on ARM64. The normal verify job also sets up that interpreter for Python-consuming CLI and feature fixtures. This CI setup does not install interpreters during product checks or require Python for TypeScript consumers.
 
-`integration-contracts` gives read-only focused feedback on the publisher vocabulary and selected named-route requirements through real CLI invocations on Linux x64 with Bun 1.4.3. It validates the formatting commit and contributes to its reported conclusion. This does not replace complete root verification or installed Jig qualification.
+`integration-contracts` gives read-only focused feedback on the publisher vocabulary, selected named routes, and literal HTTP connections through real CLI invocations on Linux x64 with Bun 1.4.3. It validates the formatting commit and contributes to its reported conclusion. Complete root verification and installed Jig qualification remain separate jobs.
 
 `rust-backend.yml` is a separate read-only feasibility check. It installs the pinned optional Rust 1.86.0 rust-analyzer/rust-src components and runs a disposable Cargo/LSP probe. It does not expand supported Rust analysis or change the ordinary package's toolchain requirements; standalone binding compatibility uses the separate Rust 1.86.0 job. Keep candidate execution credential-free and bound the probe's requests, output, and process cleanup.
 

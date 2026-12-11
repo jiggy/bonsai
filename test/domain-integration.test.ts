@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { httpRouteProject } from '../features/support/integrations.ts'
+import { write } from '../features/support/project.ts'
 import { compileContracts } from '../src/contracts.ts'
 import { collectRustSource } from '../src/collector.ts'
 import { fingerprint, inventory } from '../src/inventory.ts'
@@ -405,4 +407,65 @@ test('serialized domain facts and contributing definition references fail closed
       /Invalid|Unsupported|invalid|unsupported/,
     )
   }
+})
+test('literal HTTP ancestry follows the named re-export and its explicit maintained bridge', (t) => {
+  const { root, dispose } = httpRouteProject()
+  t.after(dispose)
+  write(root, 'routes/health+api.ts', 'export function GET() { return new Response("ok") }\n')
+
+  const explainRoute = (target: string) => {
+    const result = runCli(['explain', target, '--root', root, '--json'])
+    assert.equal(result.status, 0, result.stderr || result.stdout)
+    return JSON.parse(result.stdout).components
+  }
+  for (const target of ['bridge.ts#submit', 'orders.ts#create']) {
+    const [component] = explainRoute(target)
+    assert.equal(component.id, target)
+    assert.ok(component.tokens > 0)
+    assert.deepEqual(
+      component.checks.map(({ action }: { action: string }) => action),
+      ['POST /orders', 'POST /orders'],
+    )
+  }
+  const [unrelated] = explainRoute('routes/health+api.ts#GET')
+  assert.ok(unrelated.tokens > 0)
+  assert.deepEqual(unrelated.checks, [])
+
+  write(root, 'routes/orders+api.ts', "export { create as GET } from '../orders.ts'\n")
+  const missing = runCli(['check', '--root', root, '--no-report', '--json'])
+  assert.equal(missing.status, 2, missing.stderr || missing.stdout)
+  const { snapshot, decision } = JSON.parse(missing.stdout)
+  assert.equal(decision.status, 'incomplete')
+  assert.equal(snapshot.evidence, undefined)
+  assert.equal(Object.hasOwn(snapshot.source.actions, 'POST /orders'), false)
+  assert.ok(
+    snapshot.source.problems.includes(
+      "Can't connect HTTP route POST /orders. Export POST by name from routes/orders+api.ts",
+    ),
+  )
+  assert.ok(snapshot.unrooted.includes('bridge.ts#submit'))
+})
+
+test('a connected HTTP route rejects a wrong status with complete evidence and passes after restoration', (t) => {
+  const { root, dispose } = httpRouteProject()
+  t.after(dispose)
+  const check = () => {
+    const result = runCli(['check', '--root', root, '--no-report', '--json'])
+    return { exit: result.status, ...JSON.parse(result.stdout) }
+  }
+  const correct = readFileSync(resolve(root, 'orders.ts'), 'utf8')
+  const control = check()
+  assert.equal(control.exit, 0, JSON.stringify(control.decision))
+  write(root, 'orders.ts', correct.replace('status: 201', 'status: 200'))
+  const rejected = check()
+  assert.equal(rejected.exit, 1, JSON.stringify(rejected.decision))
+  assert.equal(rejected.snapshot.evidence.complete, true)
+  assert.deepEqual(
+    rejected.snapshot.evidence.checks.map(({ status }: { status: string }) => status),
+    ['failed', 'passed'],
+  )
+  write(root, 'orders.ts', correct)
+  const restored = check()
+  assert.equal(restored.exit, 0, JSON.stringify(restored.decision))
+  assert.equal(restored.snapshot.fingerprint, control.snapshot.fingerprint)
 })

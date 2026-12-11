@@ -124,6 +124,37 @@ test('the action accepts a complete consumer check and publishes its actual meas
   }
 })
 
+test('the action reports weighted charges under the pinned policy and retains raw inventory', (t) => {
+  const project = fixture({
+    'app.feature': sources['app.feature'],
+    ...pythonSources,
+    'guide.md': '# Status guide\nRead the service status.\n',
+  })
+  t.after(project.dispose)
+  const path = join(project.root, 'bonsai.json')
+  const config = JSON.parse(readFileSync(path, 'utf8'))
+  config.bindings = 'bindings.py'
+  config.policy.retainedCost = {
+    model: 'weighted-v2',
+    weights: { instructions: 1500, content: 250 },
+    roles: { content: ['guide.md'] },
+  }
+  writeFileSync(path, JSON.stringify(config))
+  const base = commit(project.root)
+  delete config.policy.retainedCost
+  writeFileSync(path, JSON.stringify(config))
+
+  const result = invoke(project.root, base)
+  assert.equal(result.status, 0, result.text)
+  const { decision, snapshot } = result.report
+  assert.match(result.text, new RegExp(base))
+  assert.equal(result.outputs['retained-model'], 'weighted-v2')
+  assert.equal(result.outputs['retained-cost'], String(decision.retainedMeasurement.units))
+  assert.equal(result.outputs['retained-tokens'], String(decision.retained))
+  assert.equal(snapshot.evidence.complete, true)
+  assert.match(result.text, /cost units/)
+})
+
 test('added retained code crossing the allowance fails even when the candidate raises its own limit', () => {
   const project = fixture()
   try {

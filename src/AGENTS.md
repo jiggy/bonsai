@@ -17,7 +17,8 @@ once for the single active allowance. `retained-inventory-v2` preserves frozen
 v1 aggregates and records per-file eligibility for replay. `weighted-v2`
 requires reviewed exact Markdown paths for mandatory instructions or passive
 content. Require passive bytes and protect known executable, verification, and
-code-owned files. Keep undeclared material at full weight. Fingerprint Markdown
+code-owned files. Use the collector's explicit executability fact where it
+classifies all files by scope. Keep undeclared material at full weight. Fingerprint Markdown
 role facts with the bytes for `weighted-v2`. Archive projections use captured
 eligibility, and a v1 aggregate alone cannot establish it.
 `history.ts` preserves v1 checkpoints and extracts v2 checkpoints with
@@ -29,7 +30,7 @@ inventory and role evidence. Keep metric, scope, classification, policy and
 verification changes visible. Only carry immutable Git provenance when known.
 The history CLI keeps `--policy` for full-config replay and accepts a separate
 `--budget` file for budget-only replay. A check can identify the pinned
-`bonsai.json` blob it read through `--intent-base`. A live candidate checkout
+`bonsai.json` blob it read through `--base` or `--intent-base` with Git replacement disabled. A live candidate checkout
 has no immutable tree identity in this report.
 Change the history measurement identity when lexical accounting changes.
 Compact history cannot supply admission evidence.

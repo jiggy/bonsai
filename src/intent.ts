@@ -315,6 +315,7 @@ export function assessIntent(
   if (config.mode === 'review') return result
 
   const historical = base && footprints(base).map(({ fingerprint }) => fingerprint)
+  const actual = cases.map(({ fingerprint }) => fingerprint)
   const ordered = profile === 'in-process-v1'
   let plan = config.approved
   if (historical) {
@@ -322,10 +323,7 @@ export function assessIntent(
       plan = config.transition
     else if (!matches(historical, config.approved, ordered)) {
       result.problems.push('The selected base matches neither reviewed intent plan')
-    } else if (
-      config.transition &&
-      matches(cases.map(({ fingerprint }) => fingerprint), config.transition, ordered)
-    )
+    } else if (config.transition && matches(actual, config.transition, ordered))
       plan = config.transition
   }
 
@@ -348,7 +346,7 @@ export function assessIntent(
     result.violations.push(
       `${missing} approved scenario${missing === 1 ? ' is' : 's are'} missing or changed`,
     )
-  else if (ordered && cases.length === plan.length && !matches(cases, plan, ordered))
+  else if (ordered && cases.length === plan.length && !matches(actual, plan, ordered))
     result.violations.push('Scenario execution order differs from the reviewed intent plan')
 
   const covered = new Set<string>()

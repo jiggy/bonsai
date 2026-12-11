@@ -144,7 +144,10 @@ export function validateRetainedCostPolicy(cost: RetainedCostPolicy | undefined)
         new Set(paths).size === paths.length &&
         paths.every(
           (path) =>
-            local(path) && !/[:\x7f]/.test(path) && editorial(path) && authority(path) === instructions,
+            local(path) &&
+            !/[:\x7f]/.test(path) &&
+            editorial(path) &&
+            authority(path) === instructions,
         ))
     if (
       !object(roles) ||
@@ -177,6 +180,8 @@ export function validateRetainedCostPolicy(cost: RetainedCostPolicy | undefined)
 
 const scopeOf = (path: string) => path.slice(0, Math.max(0, path.lastIndexOf('/'))) || '.'
 const executablePath = (path: string) => /\.(?:[cm]?[jt]sx?|py|rs|sh|bash)$/i.test(path)
+const executableSource = ({ executable, kind }: Source['files'][number]) =>
+  executable ?? kind !== undefined
 const verificationPath = (path: string) =>
   /(?:^|\/)(?:test|tests|spec|specs|features|fixtures|verification)\/|\.(?:test|spec)\.|\.feature$/i.test(
     path,
@@ -241,7 +246,7 @@ export function retainedInventory(
       )
     )
       eligibility = 'required-verification'
-    else if (entry.kind || entry.executable || executablePath(path) || bytes?.format === 'executable')
+    else if (executableSource(entry) || executablePath(path) || bytes?.format === 'executable')
       eligibility = 'executable'
     else if (resources.has(path)) eligibility = 'code-owned-resource'
     else if (legacy === 'instructions' && (bytes?.format === 'passive' || bytes?.format === 'text'))
@@ -290,8 +295,7 @@ function verifiedCopies(
 }
 
 function roundedUnits(thousandths: number) {
-  if (!amount(thousandths))
-    throw new Error('Weighted retained cost exceeds the supported range')
+  if (!amount(thousandths)) throw new Error('Weighted retained cost exceeds the supported range')
   return Math.ceil(thousandths / scale)
 }
 
@@ -417,7 +421,8 @@ export function validRetainedInventory(value: unknown): value is RetainedInvento
   if (!object(value)) return false
   const inventory = value as RetainedInventory
   if (
-    (inventory.schema !== 'retained-inventory-v1' && inventory.schema !== 'retained-inventory-v2') ||
+    (inventory.schema !== 'retained-inventory-v1' &&
+      inventory.schema !== 'retained-inventory-v2') ||
     !hash(inventory.scope) ||
     !hash(inventory.policy) ||
     !hash(inventory.replayBasis) ||
@@ -517,10 +522,11 @@ export function retainedInventoryMatchesSource(inventory: RetainedInventory, sou
   const componentFiles = new Set(source.components.map(({ file }) => file))
   for (const entry of source.files) {
     const file = byPath.get(entry.file)
-    if (!file || file.rawTokens !== entry.tokens || file.legacyRole !== legacyRole(entry)) return false
+    if (!file || file.rawTokens !== entry.tokens || file.legacyRole !== legacyRole(entry))
+      return false
     if (
       (file.eligibility === 'instruction-file' || file.eligibility === 'passive-markdown') &&
-      (entry.kind || entry.executable || componentFiles.has(entry.file))
+      (executableSource(entry) || componentFiles.has(entry.file))
     )
       return false
     byPath.delete(entry.file)
@@ -598,7 +604,12 @@ export function validRetainedMeasurement(
   for (const row of measurement.files) {
     if (!row.canonical) continue
     const source = byPath.get(row.canonical.path)
-    if (!source || source.canonical || source.role !== 'content' || source.rawTokens !== row.rawTokens)
+    if (
+      !source ||
+      source.canonical ||
+      source.role !== 'content' ||
+      source.rawTokens !== row.rawTokens
+    )
       return false
   }
   const totals = sumCharges(measurement.files)

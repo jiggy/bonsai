@@ -20,8 +20,14 @@ export function projectProductReview(intent?: IntentConfig, assessment?: IntentA
   const entries = []
   const lifecycle = assessment?.review
   for (const id of Object.keys(intent.commitments).sort()) {
-    const { state, title, objective: reference, bet, obligation, retirement } =
-      intent.commitments[id]!
+    const {
+      state,
+      title,
+      objective: reference,
+      bet,
+      obligation,
+      retirement,
+    } = intent.commitments[id]!
     if (state === 'retired') continue
     const definition =
       reference && intent.objectives && Object.hasOwn(intent.objectives, reference)
@@ -63,7 +69,12 @@ export function projectProductReview(intent?: IntentConfig, assessment?: IntentA
       findings,
     })
   }
-  return { mode: intent.mode, asOf: assessment?.asOf, entries, problems: assessment?.problems ?? [] }
+  return {
+    mode: intent.mode,
+    asOf: assessment?.asOf,
+    entries,
+    problems: assessment?.problems ?? [],
+  }
 }
 
 export type ProductReview = NonNullable<ReturnType<typeof projectProductReview>>

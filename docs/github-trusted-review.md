@@ -20,7 +20,7 @@ the inputs are incomplete. A completed review has no approval authority.
 Read the exact compiled before and after plans in the selected execution profile.
 For each added or removed occurrence, review the commitment links, ordered action
 inputs, selectors, and expected values. In an outline, each expanded row is an
-occurrence. Field order, `-0`, and repeated actions or observations can matter.
+occurrence. Field order, concrete values, and repeated actions or observations can matter.
 Identical duplicates still need matching approval entries. In the serial profile,
 also review the relative order of shared occurrences and the positions of added
 and removed ones. Isolated scenarios keep their step order and can change file or

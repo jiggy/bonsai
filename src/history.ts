@@ -171,8 +171,7 @@ function validCheckpoint(value: Checkpoint) {
     authorization,
   } = value
   const inventoryTokens =
-    inventory &&
-    Object.values(inventory.tokens).reduce((total, amount) => total + amount, 0)
+    inventory && Object.values(inventory.tokens).reduce((total, amount) => total + amount, 0)
   if (
     (inventoryTokens !== undefined && inventoryTokens !== actual.retained) ||
     (measurementIdentity !== undefined &&
@@ -224,8 +223,7 @@ function observedEvidence(snapshot: Snapshot): Checkpoint['evidence'] {
   const checkIds = new Set(contracts.checks.map(({ id }) => id))
   let passed = 0
   for (const result of evidence.checks) {
-    if (!checkIds.delete(result.id))
-      return { complete: false, passed: 0, required }
+    if (!checkIds.delete(result.id)) return { complete: false, passed: 0, required }
     if (result.status === 'passed') passed++
   }
   return {
@@ -291,8 +289,14 @@ export function readCheckpoints(input: string, revision?: string): Checkpoint[] 
   const decision: Decision = report.decision
   const { status, surface, ceiling, requiredReduction, allowanceUnit, retainedCost, violations } =
     decision
-  const { identity, intent, retainedInventory: inventory, verification, contracts, runners } =
-    snapshot
+  const {
+    identity,
+    intent,
+    retainedInventory: inventory,
+    verification,
+    contracts,
+    runners,
+  } = snapshot
   const evidence = observedEvidence(snapshot)
   const analysisProblems = snapshot.source.problems.length || contracts.problems.length
   const analysisComplete = snapshot.analysis?.status === 'complete' && !analysisProblems
@@ -320,9 +324,10 @@ export function readCheckpoints(input: string, revision?: string): Checkpoint[] 
     reportDigest: digest(input),
     ...(inventory && { inventory }),
     ...(identity && { identity }),
-    ...(inventory && identity && {
-      measurementIdentity: { schema: measurementSchema, lexical: lexicalIdentity(identity) },
-    }),
+    ...(inventory &&
+      identity && {
+        measurementIdentity: { schema: measurementSchema, lexical: lexicalIdentity(identity) },
+      }),
     ...(decision.retainedMeasurement !== undefined && {
       measurement: decision.retainedMeasurement,
     }),
@@ -484,9 +489,9 @@ export function retainedHistory(checkpoints: Checkpoint[], proposed?: Config | B
       },
     ),
   }
-  const changes = checkpoints.slice(1).map((current, index) =>
-    compareCheckpoints(checkpoints[index]!, current),
-  )
+  const changes = checkpoints
+    .slice(1)
+    .map((current, index) => compareCheckpoints(checkpoints[index]!, current))
   return {
     schema,
     authority: 'advisory' as const,

@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { observedRequirements } from './basic.ts'
 import { invoke } from './cli.ts'
@@ -10,7 +10,62 @@ type PublisherInput = {
   missing?: 'sample' | 'materials'
 }
 
-export function checkIntegrations(input: PublisherInput) {
+type HttpInput = { case: 'http-route'; route: 'creates-order' | 'absent' | 'replies-ok' }
+
+export function httpRouteProject() {
+  const fixture = project({
+    'orders.feature': `Feature: Submit an order over HTTP
+  Scenario: Create an order
+    When I invoke "POST /orders" with {"quantity": 1}
+    Then response "status" equals 201
+    And response "body.quantity" equals 1
+`,
+    'bindings.ts': `import { submit } from './bridge.ts'
+export const actions = { 'POST /orders': submit }
+`,
+    'bridge.ts': `import { POST as postOrders } from './routes/orders+api.ts'
+export async function submit(input: unknown) {
+  const request = new Request('http://localhost/orders', { method: 'POST', body: JSON.stringify(input) })
+  const reply = await postOrders(request)
+  return { status: reply.status, body: await reply.json() }
+}
+`,
+    'routes/orders+api.ts': "export { create as POST } from '../orders.ts'\n",
+    'orders.ts': `export async function create(request: Request) {
+  const { quantity } = await request.json()
+  return Response.json({ quantity }, { status: 201 })
+}
+`,
+  })
+  const { maintained } = fixture.config
+  write(
+    fixture.root,
+    'bonsai.json',
+    JSON.stringify({
+      ...fixture.config,
+      maintained: [...maintained.filter((path) => !path.startsWith('routes/')), 'routes'],
+      httpRoutes: { root: 'routes', suffix: '+api.ts', actions: ['POST /orders'] },
+    }),
+  )
+  return fixture
+}
+
+function checkHttpIntegration(input: HttpInput) {
+  const fixture = httpRouteProject()
+  try {
+    if (input.route === 'absent') rmSync(join(fixture.root, 'routes/orders+api.ts'))
+    else if (input.route === 'replies-ok') {
+      const source = readFileSync(join(fixture.root, 'orders.ts'), 'utf8')
+      write(fixture.root, 'orders.ts', source.replace('status: 201', 'status: 200'))
+    }
+    return invoke(['check', '--root', fixture.root, '--no-report'])
+  } finally {
+    fixture.dispose()
+  }
+}
+
+export function checkIntegrations(input: PublisherInput | HttpInput) {
+  if (input.case === 'http-route') return checkHttpIntegration(input)
   const fixture = project({
     'publisher.feature': [
       'Feature: Commission a useful pilot',

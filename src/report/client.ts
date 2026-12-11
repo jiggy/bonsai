@@ -103,7 +103,9 @@ export function reportClient(D: ReportData) {
   const charged = retainedMeasurement?.units ?? (allowanceUnit ? retainedCost?.units : retained)
   const charges = new Map(retainedMeasurement?.files.map((entry) => [entry.path, entry]))
   const exactCharge = (value: number) => {
-    const fraction = String(value % 1000).padStart(3, '0').replace(/0+$/, '')
+    const fraction = String(value % 1000)
+      .padStart(3, '0')
+      .replace(/0+$/, '')
     return n(Math.trunc(value / 1000)) + (fraction ? '.' + fraction : '')
   }
   const policy = D.config.policy
@@ -317,7 +319,13 @@ export function reportClient(D: ReportData) {
           '',
         )}<text class="axis-title" x="${(w + left - right) / 2}" y="${h - 7}" text-anchor="middle">Unique action–observation pairs</text></svg>`
   }
-  type InventoryItem = { path: string; name: string; folder: boolean; tokens: number; count: number }
+  type InventoryItem = {
+    path: string
+    name: string
+    folder: boolean
+    tokens: number
+    count: number
+  }
   function inventoryChildren(files: File[], prefix: string) {
     const groups = new Map<string, InventoryItem>()
     for (const f of files) {
@@ -538,7 +546,9 @@ export function reportClient(D: ReportData) {
     for (const check of allChecks) counts[statusFor(check)]++
     const outcomes = Object.entries(counts).map(([status, count]) => count + ' ' + status)
     const resultTrack = allChecks.length
-      ? `<div class="indicator-track" role="img" aria-label="${outcomes.join(', ')}">${Object.entries(counts)
+      ? `<div class="indicator-track" role="img" aria-label="${outcomes.join(', ')}">${Object.entries(
+          counts,
+        )
           .map(([status, count]) =>
             segment(
               status === 'passed' ? 'good' : status === 'unavailable' ? 'not-run' : status,
@@ -1195,30 +1205,33 @@ export function reportClient(D: ReportData) {
       ' · base: ' +
       (D.provenance.base || 'none')
     if (intent) {
-      const facts = assessment?.cases !== undefined
-        ? [
-            ...(intent.mode === 'enforce'
-              ? [`${assessment.authorized} of ${assessment.cases} authored scenarios authorized`]
-              : []),
-            ...(capacity
-              ? [
-                  `Enduring surface · ${n(capacity.enduringSurface)} pairs`,
-                  `Enduring allowance · ${n(capacity.enduringCeiling)} ${budgetUnit}`,
-                  `Temporary allowance · ${n(capacity.temporaryAllowance)} ${budgetUnit}`,
-                ]
-              : []),
-            ...assessment.problems.map(
-              (problem) =>
-                `${intent.mode === 'enforce' ? 'Approval finding' : 'Review advisory'} · ${problem}`,
-            ),
-            ...assessment.violations.map((violation) => `Scope rejection · ${violation}`),
-          ]
-        : ['Intent assessment unavailable']
+      const facts =
+        assessment?.cases !== undefined
+          ? [
+              ...(intent.mode === 'enforce'
+                ? [`${assessment.authorized} of ${assessment.cases} authored scenarios authorized`]
+                : []),
+              ...(capacity
+                ? [
+                    `Enduring surface · ${n(capacity.enduringSurface)} pairs`,
+                    `Enduring allowance · ${n(capacity.enduringCeiling)} ${budgetUnit}`,
+                    `Temporary allowance · ${n(capacity.temporaryAllowance)} ${budgetUnit}`,
+                  ]
+                : []),
+              ...assessment.problems.map(
+                (problem) =>
+                  `${intent.mode === 'enforce' ? 'Approval finding' : 'Review advisory'} · ${problem}`,
+              ),
+              ...assessment.violations.map((violation) => `Scope rejection · ${violation}`),
+            ]
+          : ['Intent assessment unavailable']
       const list = (items: string[]) =>
         items.length ? `<ul>${items.map((item) => `<li>${e(item)}</li>`).join('')}</ul>` : ''
       $('intent-assessment').innerHTML =
         `<h3>Product intent</h3><p>${e(intent.purpose)}</p>` +
-        (assessment?.asOf ? `<p class="caption">Assessed as of ${e(assessment.asOf)} UTC</p>` : '') +
+        (assessment?.asOf
+          ? `<p class="caption">Assessed as of ${e(assessment.asOf)} UTC</p>`
+          : '') +
         list(facts) +
         (assessment?.lifecycle.length
           ? '<h4>Product review</h4><p class="caption">Advisory findings from the effective intent.</p>' +

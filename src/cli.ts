@@ -883,7 +883,7 @@ async function main(): Promise<void> {
     baseSha = await git(
       root,
       [
-        ...(intentBaseValue !== undefined ? ['--no-replace-objects'] : []),
+        '--no-replace-objects',
         'rev-parse',
         '--verify',
         '--end-of-options',
@@ -894,7 +894,7 @@ async function main(): Promise<void> {
     if (intentBaseValue === undefined) {
       temporary = mkdtempSync(join(tmpdir(), 'bonsai-base-'))
       try {
-        const archive = await tool('git', ['-C', root, 'archive', baseSha])
+        const archive = await tool('git', ['--no-replace-objects', '-C', root, 'archive', baseSha])
         await tool('tar', ['-x', '-C', temporary], archive)
       } catch (error) {
         if (error instanceof CliError) throw error
@@ -1004,13 +1004,20 @@ async function main(): Promise<void> {
                 ...productEvidenceLines(entry.evidence, '    '),
                 ...(entry.guardrail ? [guardrailLine(entry.guardrail, '    ')] : []),
                 ...(entry.obligation
-                  ? [{ text: `    Active obligation · ${entry.obligation}`, role: 'warning' as const }]
+                  ? [
+                      {
+                        text: `    Active obligation · ${entry.obligation}`,
+                        role: 'warning' as const,
+                      },
+                    ]
                   : []),
                 ...(entry.retirement ? [`    Migration plan · ${entry.retirement}`] : []),
                 ...upstreamReviewLines(entry.upstream, '    '),
               ]),
               ...(linked.length < linkedCommitments.length
-                ? [`  Showing ${linked.length} of ${linkedCommitments.length}. Use --limit 0 to show all`]
+                ? [
+                    `  Showing ${linked.length} of ${linkedCommitments.length}. Use --limit 0 to show all`,
+                  ]
                 : []),
             ]
           : []),
@@ -1666,7 +1673,7 @@ async function main(): Promise<void> {
   checkTimer?.finish()
   const timing = commandTiming()!
   const policyReference =
-    intentBaseSha && !policyValue ? { revision: intentBaseSha, path: 'bonsai.json' } : undefined
+    baseSha && !policyValue ? { revision: baseSha, path: 'bonsai.json' } : undefined
   checkTimer?.start('output')
   await emit(
     {

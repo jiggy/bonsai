@@ -106,7 +106,8 @@ function productReviewLines(review: ProductReview, options: Options): HumanLine[
     ['due', 'Review the experiment and collect any missing evidence'],
   ] as const
   for (const entry of review.entries) {
-    const { id, state, findings, objective, unknownObjective, evidence, guardrail, upstream } = entry
+    const { id, state, findings, objective, unknownObjective, evidence, guardrail, upstream } =
+      entry
     const retiring = state === 'retiring'
     const needsGuardrailReview = guardrail && guardrail.status !== 'met'
     const showPending = Boolean(objective || guardrail || evidence || upstream.length)

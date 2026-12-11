@@ -19,8 +19,10 @@ Core gate tests, subprocess CLI tests, and `self-host.test.ts`, which checks the
 ## Local Contracts
 
 Retained cost regressions exercise the real CLI with the same inventory under
-legacy accounting, weighted admission, and checkpoint replay. Keep stale copy
-rejection and incompatible policy replay independently observable.
+raw accounting, weighted admission, and checkpoint replay. Preserve policy
+provenance, strict and budget-only replay, legacy imports, and the original
+verdict. Verify stale copies and ineligible weighted roles separately. The
+offline HTML must embed the same file charges and inventory as the JSON.
 Check the nested settings in human and plain output as well as JSON.
 
 Assert outputs, streams, exit codes, and candidate behavior. Check presentation regressions use real PTYs and inspect ANSI foreground/dim state on meaningful text, including wrapped continuations and independently redirected streams. Use isolated fixtures and remove them in cleanup. CLI tests must exercise the executable rather than duplicate its parser.
@@ -30,6 +32,7 @@ Assert outputs, streams, exit codes, and candidate behavior. Check presentation 
 `intent.test.ts` also covers objective metadata, human Product review grouping and ordering, effective policy selection, amber wrapping, and the contextual withdrawal command. Withdrawal output checks distinguish live direct dependents from retired and indirect ones, preserve complete machine records under a human limit, and show the recorded migration plan.
 Objective history checks cover effective reviewed intent, optional evidence and guardrails, plain record compatibility, wrapped warning color, empty and missing objectives, and complete machine records under a human limit.
 Product review checks cover guardrail validation and reviewed-policy selection, wrapped amber findings, and independent executable verification.
+Keep the same effective objective and guardrail facts in the complete machine report. Scope plan comparisons preserve concrete compiled values and repeated occurrences in both profiles, with order changes reported for serial review.
 Withdrawal flag checks cover effective-policy selection, other live declarations, complete machine records, and amber wrapped alerts.
 
 `intent.test.ts` checks scope fingerprints, isolated and serial order, replacement-plan replay, ongoing obligations, and full retained cost for parallel changes integrated under one ceiling. The disposable checkout links trial, graduation, implementation replacement, withdrawal preview, protected retirement, and pruning while preserving shared behavior. Keep the impact warning amber through wrapped text. `intent-lifecycle.test.ts` checks authored lifecycle validation, UTC review boundaries, dependency findings, and supported bets awaiting a decision. `contract-numbers.test.ts` exercises lossless authored numeric input and expected values, including native Python approval and execution profiles.
@@ -41,6 +44,7 @@ Queued-application drift regression in `evidence-parallel.test.ts` changes a mai
 `evidence-authenticity.test.ts` covers handler attempts to rewrite genuine evidence using process IPC, raw descriptor frames, prototype setters, heap-key recovery, event-dispatch hooks, port-start replacement during binding import, and forged public parent-port messages, through both verification profiles and the real CLI. Its direct action-plan probe verifies genuine selected values without compiler or broker setup and requires deadline rejection when a raw-descriptor attacker never settles. Result authentication belongs to the subprocess main heap, after the candidate thread stops; no verifier descriptor may remain in candidate reach. Preserve public evidence schemas, failure previews, every observation, state profiles, cancellation, and descendant cleanup.
 
 `github-action.test.ts` exercises the real action entry point against independent Git consumers. Preserve strict base policy and inventory, over-budget growth and pruning, failed or incomplete verification, serial invocation, missing history, actual metrics, and rejection of missing, malformed, or contradictory reports. A malformed UTF-8 policy blob must surface the pinned-base diagnostic without budget outputs. Preserve the enduring and temporary amounts in the enforce-mode summary under one global ceiling. Hosted composite smoke checks live in `.github/workflows/action.yml`. Setup failures do not establish the intended gate behavior.
+`trusted-review.test.ts` checks the reference resolver with a local API stand-in and compares fresh full reports from disposable consumers. Exercise moved subjects, crossed and stale report bindings, and separate integration eligibility and gate rejection. Keep independent signing and live deployment qualification outside the suite.
 
 `skill-references.ts` synchronizes selected canonical documentation into the installable skill, using the inventory collector for source and output enumeration.
 Its fixed source maps identify the maintained sources. Freshness compares regenerated bytes and exact output inventories without generated checksum manifests. Generated pages carry no maintenance notices.

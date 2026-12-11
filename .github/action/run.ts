@@ -290,18 +290,19 @@ try {
           state,
           title,
           objective && `Objective ${objective.id} · ${objective.outcome} · ${objective.metric}`,
-        ].filter(Boolean).join(' · '),
+        ]
+          .filter(Boolean)
+          .join(' · '),
         ...entry.findings.map((item) => `${id} · ${lifecycleMessage(item)}`),
         ...(entry.unknownObjective ? [`${id} · Unknown objective ${entry.unknownObjective}`] : []),
         ...(entry.obligation ? [`${id} · Active obligation · ${entry.obligation}`] : []),
         ...(entry.retirement ? [`${id} · Migration plan · ${entry.retirement}`] : []),
-        ...(evidence
-          ? [`${id} · Evidence ${evidence.status} · ${evidence.source}`]
-          : []),
+        ...(evidence ? [`${id} · Evidence ${evidence.status} · ${evidence.source}`] : []),
         ...(evidence?.limitations ? [`${id} · Evidence limits · ${evidence.limitations}`] : []),
         ...(guardrail ? [`${id} · ${guardrailMessage(guardrail)}`] : []),
-        ...upstream.map(({ id: upstreamId, state }) =>
-          `${id} · Upstream commitment ${upstreamId} · ${state ?? 'unknown'}`,
+        ...upstream.map(
+          ({ id: upstreamId, state }) =>
+            `${id} · Upstream commitment ${upstreamId} · ${state ?? 'unknown'}`,
         ),
       ]
     }) ?? []),
