@@ -153,10 +153,10 @@ test('a literal action traces maintained React TSX and its dependencies', (t) =>
   writeFileSync(join(project.root, file), page())
   writeFileSync(join(project.root, 'unrelated.ts'), 'export function unrelated() { return true }')
   writeFileSync(
-    join(project.root, 'tests/preview-action.ts'),
-    'import Preview from "../views/preview.tsx"; import { unrelated } from "../unrelated.ts"; export function checkPreview() { return Preview() && unrelated() }',
+    join(project.root, 'preview.test.ts'),
+    'import Preview from "./views/preview.tsx"; import { unrelated } from "./unrelated.ts"; export function checkPreview() { return Preview() && unrelated() }',
   )
-  project.config.maintained.push('unrelated.ts', 'tests/preview-action.ts')
+  project.config.maintained.push('unrelated.ts', 'preview.test.ts')
   project.save()
   const disconnected = check()
   assert.equal(disconnected.status, 1, disconnected.decision.violations.join('\n'))
