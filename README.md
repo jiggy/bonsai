@@ -440,3 +440,11 @@ Fresh role proofs on the exact Git tree price it at 720,079 weighted units.
 Including the proposed policy file and both previously observed stress costs
 projects 724,956 units against the proposed 725,000. The governing raw
 verdict and each report's checker identity are preserved. [Per-file repricing](8eecd0c-weighted-source-observation.json) · [Target rationale](6969401-expanded-page-target-review.md)
+
+The live policy observation used the immutable `725,000`-unit proposal as
+an external input. At the same raw inventory, each form passed with 720,079
+weighted units, all 337 observations, and zero unrooted production. The
+checkout completed in 18.77 seconds and the full committed archive in 18.79
+seconds. Their verification identities, required observations and measured
+files match the governing raw checkout. The root configuration remains
+unchanged. [Verified review record](8eecd0c-weighted-review.json) · [Complete paired reports](8eecd0c-weighted-review.zip) · [Hosted job](https://github.com/jiggy/bonsai/actions/runs/48863905129/job/150261918763)

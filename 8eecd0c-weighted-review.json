@@ -1,0 +1,83 @@
+{
+  "head": "8eecd0c14b624610067a2db0af0e5b78854745e9",
+  "candidateTree": "863b488862d08aa35d6be33f9a54c4602fefa474",
+  "scope": "review observation under an unapplied policy",
+  "policyRevision": "6877ede4e1d8a3d09a7bcabde99643c5dd03aac1",
+  "policyDigest": "bc9ed992973cffb76184bd9dfd299e48d452effc0a5e45a4fcdb6df7d292d50d",
+  "governingPolicyDigest": "819e8ae2f2a90dc4f85fcf05df207b92f7f64624c91fea48dcc5a345e912a1b5",
+  "run": 48863905129,
+  "job": 150261918763,
+  "attempt": 1,
+  "artifact": 16562833502,
+  "artifactSha256": "6da074a970150011dbb746eb0b935e33cf916c1bfc0b8516360d0a32809fa351",
+  "forms": {
+    "checkout": {
+      "reportDigest": "1a708441de9da078fef820944859a572bcf2aa9a66178dd58f40c78f385a4209",
+      "observedAt": "2026-12-11T20:00:06.260Z",
+      "decision": {
+        "status": "pass",
+        "surface": 91,
+        "retained": 741166,
+        "ceiling": 725000,
+        "requiredReduction": 0,
+        "allowanceUnit": "cost-units",
+        "retainedCost": {
+          "model": "weighted-v3",
+          "units": 720079,
+          "derivedTokens": 1908
+        }
+      },
+      "retainedCost": 720079,
+      "feedback": {
+        "elapsedMs": 18773.242040999998,
+        "limitMs": 20000
+      },
+      "evidence": {
+        "complete": true,
+        "passed": 337,
+        "required": 337
+      },
+      "checker": {
+        "name": "@jigging/bonsai",
+        "version": "0.0.0-alpha.3",
+        "digest": "6e24df100484aa441ab6273fd61ab54d755c2d9d4e9744b71a2a5436f37530e3"
+      },
+      "unrooted": 0,
+      "inventoryRowsMatched": 285
+    },
+    "archive": {
+      "reportDigest": "17ae8f41303be53e14b63fa28192637572aae5562a1cc7987e0a063b0ffdef71",
+      "observedAt": "2026-12-11T20:00:25.462Z",
+      "decision": {
+        "status": "pass",
+        "surface": 91,
+        "retained": 741166,
+        "ceiling": 725000,
+        "requiredReduction": 0,
+        "allowanceUnit": "cost-units",
+        "retainedCost": {
+          "model": "weighted-v3",
+          "units": 720079,
+          "derivedTokens": 1908
+        }
+      },
+      "retainedCost": 720079,
+      "feedback": {
+        "elapsedMs": 18793.83085,
+        "limitMs": 20000
+      },
+      "evidence": {
+        "complete": true,
+        "passed": 337,
+        "required": 337
+      },
+      "checker": {
+        "name": "@jigging/bonsai",
+        "version": "0.0.0-alpha.3",
+        "digest": "6e24df100484aa441ab6273fd61ab54d755c2d9d4e9744b71a2a5436f37530e3"
+      },
+      "unrooted": 0,
+      "inventoryRowsMatched": 285
+    }
+  }
+}
