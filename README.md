@@ -379,3 +379,18 @@ exact raw candidate's fingerprint and freshly reads role evidence from the
 same tree. It compares a 725,000-unit review proposal with necessary maintenance,
 authorized growth and the earlier report restoration. The active policy and
 the observed verdict remain raw.
+
+### Common raw measurement across checker revisions
+
+The [raw reconstruction](976a1e9-raw-review-bridge.json) applies one measurer
+to the four exact committed trees and reproduces every file charge in the
+archived reports. Effective configuration, budget policy, measurement identity,
+compiler and Bun identity, execution profile, and all 337 authorized observation
+IDs match. Each original behavioral run retains its own checker identity.
+This comparison establishes retained-cost comparability for review. The
+maintainer must record any disposition required by the temporary review rule.
+
+The [corrected test candidate's report and checkpoint](976a1e9-root-ci.zip)
+verify 337 observations without unrooted production in 19.05 seconds. The
+governing raw verdict rejects at 741,097 tokens against 24,371, down 606
+from alpha.3 and 354 from the PR #74 candidate.

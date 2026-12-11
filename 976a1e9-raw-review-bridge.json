@@ -1,0 +1,145 @@
+{
+  "records": [
+    {
+      "revision": "546d09733e37c86ba1663cabf3b4a282209f7239",
+      "tree": "60beeb7691312ebccda638fd33a6f76922ba3af8",
+      "fingerprint": "14b3c5324c52ec100773af669837294f3e72385aa2efc732e5715fda57bae863",
+      "reportDigest": "135cb831069dffec4a59a2840610cb827dbdeb689931bc0f2c2e62df2fb4cb72",
+      "configurationDigest": "819e8ae2f2a90dc4f85fcf05df207b92f7f64624c91fea48dcc5a345e912a1b5",
+      "scope": "37a039fa7d0c619141f606d6e4a07ecf25199ccad8c847a20ab92324bb03fe7d",
+      "budgetPolicy": "682b865871462d7485617c8931d3c7c4702d7cec5a9381a17ee354af8dee93d1",
+      "lexicalIdentity": "35732b29f5e8ad350100b202cff025e8f786ef06f1bdb7f92a0280db29bd8e09",
+      "reportedChecker": {
+        "name": "@jigging/bonsai",
+        "version": "0.0.0-alpha.3",
+        "digest": "f7b46783ca1b0f6cca69c321c29c14933fb6d93abe51fb38ed03cd5f8fcee002"
+      },
+      "runtime": {
+        "name": "bun",
+        "version": "1.4.4",
+        "options": "95cb9b4f84ceff132cc7a875d8c192bf4997016a939ee64141c1fd628c0e8738"
+      },
+      "compiler": {
+        "name": "tsrs",
+        "version": "0.18.0-ts7.1.0-dev.20260929",
+        "digest": "c5311d51abcebda138d241d1ab5b7629a44a18129c3e66316539e008f98bc0d6"
+      },
+      "profile": "isolated-scenarios-v1",
+      "workers": 4,
+      "observedAt": "2026-12-11T14:44:17.648Z",
+      "feedbackMs": 19293.791601,
+      "observedBehaviorIds": "154635c55f3f3ebd84ad83003d08b7b6609bf2fe679ce8182b9401d7137158b4",
+      "verifiedObservations": 337,
+      "inventoryRowsMatched": 274,
+      "recomputedRawTokens": 741703,
+      "evaluatedCeiling": 24371,
+      "requiredReduction": 717332
+    },
+    {
+      "revision": "3e710b6cbbb1b8c9700a7eeb671dd15cfd3528e2",
+      "tree": "43d820b3397834b54c04d51c52974e8f5a9497d8",
+      "fingerprint": "ef9183dac739ab20267678ed0ec9397cf0c09938d688d5e913cf56f5620290f4",
+      "reportDigest": "432842d9e31a5cc09ff2fe31975e0ff90bc2ed9125b69d07410d099f69c8929d",
+      "configurationDigest": "819e8ae2f2a90dc4f85fcf05df207b92f7f64624c91fea48dcc5a345e912a1b5",
+      "scope": "37a039fa7d0c619141f606d6e4a07ecf25199ccad8c847a20ab92324bb03fe7d",
+      "budgetPolicy": "682b865871462d7485617c8931d3c7c4702d7cec5a9381a17ee354af8dee93d1",
+      "lexicalIdentity": "35732b29f5e8ad350100b202cff025e8f786ef06f1bdb7f92a0280db29bd8e09",
+      "reportedChecker": {
+        "name": "@jigging/bonsai",
+        "version": "0.0.0-alpha.3",
+        "digest": "6ffd719ea25e8e75faf2485c6a3da650708b6986a4195f33c12eb907cba937d5"
+      },
+      "runtime": {
+        "name": "bun",
+        "version": "1.4.4",
+        "options": "95cb9b4f84ceff132cc7a875d8c192bf4997016a939ee64141c1fd628c0e8738"
+      },
+      "compiler": {
+        "name": "tsrs",
+        "version": "0.18.0-ts7.1.0-dev.20260929",
+        "digest": "c5311d51abcebda138d241d1ab5b7629a44a18129c3e66316539e008f98bc0d6"
+      },
+      "profile": "isolated-scenarios-v1",
+      "workers": 4,
+      "observedAt": "2026-12-11T18:31:55.246Z",
+      "feedbackMs": 13027.938920999999,
+      "observedBehaviorIds": "154635c55f3f3ebd84ad83003d08b7b6609bf2fe679ce8182b9401d7137158b4",
+      "verifiedObservations": 337,
+      "inventoryRowsMatched": 275,
+      "recomputedRawTokens": 741451,
+      "evaluatedCeiling": 24371,
+      "requiredReduction": 717080
+    },
+    {
+      "revision": "e854781e82f60b8d33ceca6828385e16b36d7a90",
+      "tree": "690f3708e24fd6058ff0d741d2b1bc8c4d635d7b",
+      "fingerprint": "d1f3aa522f9a0261fea90ec8833a872bb3f4b9669a233c686cd74aa49979b1b9",
+      "reportDigest": "ec8c99835b092f22bedc8c7b2e7cb31f772827fdb86be3de30e2d213a4643821",
+      "configurationDigest": "819e8ae2f2a90dc4f85fcf05df207b92f7f64624c91fea48dcc5a345e912a1b5",
+      "scope": "37a039fa7d0c619141f606d6e4a07ecf25199ccad8c847a20ab92324bb03fe7d",
+      "budgetPolicy": "682b865871462d7485617c8931d3c7c4702d7cec5a9381a17ee354af8dee93d1",
+      "lexicalIdentity": "35732b29f5e8ad350100b202cff025e8f786ef06f1bdb7f92a0280db29bd8e09",
+      "reportedChecker": {
+        "name": "@jigging/bonsai",
+        "version": "0.0.0-alpha.3",
+        "digest": "ad3601a352a9b9b5d8c8e4f947f3c5a0b629de90459b8d331b3047944f21d2a9"
+      },
+      "runtime": {
+        "name": "bun",
+        "version": "1.4.4",
+        "options": "95cb9b4f84ceff132cc7a875d8c192bf4997016a939ee64141c1fd628c0e8738"
+      },
+      "compiler": {
+        "name": "tsrs",
+        "version": "0.18.0-ts7.1.0-dev.20260929",
+        "digest": "c5311d51abcebda138d241d1ab5b7629a44a18129c3e66316539e008f98bc0d6"
+      },
+      "profile": "isolated-scenarios-v1",
+      "workers": 4,
+      "observedAt": "2026-12-11T19:17:47.166Z",
+      "feedbackMs": 18850.656112999997,
+      "observedBehaviorIds": "154635c55f3f3ebd84ad83003d08b7b6609bf2fe679ce8182b9401d7137158b4",
+      "verifiedObservations": 337,
+      "inventoryRowsMatched": 285,
+      "recomputedRawTokens": 741100,
+      "evaluatedCeiling": 24371,
+      "requiredReduction": 716729
+    },
+    {
+      "revision": "516cc88ae03acde54ee57619bd74d42c68710935",
+      "tree": "11503579900e97871588fa2f77da58db71123f46",
+      "fingerprint": "5991ce2fdd67d7d48ce10a25501c6a4d841ba5f96a019196965663b6519f0f6f",
+      "reportDigest": "db05f80a88b0919484f69803c5c4c25e8cdc509fb6788ee7a811516bb8d3baa0",
+      "configurationDigest": "819e8ae2f2a90dc4f85fcf05df207b92f7f64624c91fea48dcc5a345e912a1b5",
+      "scope": "37a039fa7d0c619141f606d6e4a07ecf25199ccad8c847a20ab92324bb03fe7d",
+      "budgetPolicy": "682b865871462d7485617c8931d3c7c4702d7cec5a9381a17ee354af8dee93d1",
+      "lexicalIdentity": "35732b29f5e8ad350100b202cff025e8f786ef06f1bdb7f92a0280db29bd8e09",
+      "reportedChecker": {
+        "name": "@jigging/bonsai",
+        "version": "0.0.0-alpha.3",
+        "digest": "ad3601a352a9b9b5d8c8e4f947f3c5a0b629de90459b8d331b3047944f21d2a9"
+      },
+      "runtime": {
+        "name": "bun",
+        "version": "1.4.4",
+        "options": "95cb9b4f84ceff132cc7a875d8c192bf4997016a939ee64141c1fd628c0e8738"
+      },
+      "compiler": {
+        "name": "tsrs",
+        "version": "0.18.0-ts7.1.0-dev.20260929",
+        "digest": "c5311d51abcebda138d241d1ab5b7629a44a18129c3e66316539e008f98bc0d6"
+      },
+      "profile": "isolated-scenarios-v1",
+      "workers": 4,
+      "observedAt": "2026-12-11T19:29:19.139Z",
+      "feedbackMs": 19054.533453,
+      "observedBehaviorIds": "154635c55f3f3ebd84ad83003d08b7b6609bf2fe679ce8182b9401d7137158b4",
+      "verifiedObservations": 337,
+      "inventoryRowsMatched": 285,
+      "recomputedRawTokens": 741097,
+      "evaluatedCeiling": 24371,
+      "requiredReduction": 716726
+    }
+  ],
+  "reconstruction": "The current raw measurer independently reproduced every archived file charge on each exact Git tree. Each original behavioral run keeps its own checker identity and observed verdict."
+}
