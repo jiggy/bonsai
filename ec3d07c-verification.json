@@ -1,0 +1,161 @@
+{
+  "checker": "ec3d07c8c4616bc2b8eb331e0170a4ae478f1608",
+  "comparison_workflow": "f470fc1ce09ad4d61c62ad67896ab173f670944c",
+  "artifacts": {
+    "ec3d07c-pr-root.zip": {
+      "run": 48827026095,
+      "attempt": 1,
+      "artifact": 16546535508,
+      "sha256": "8f6b36a2d3c087b13509f1072eeca80528fdaa937c8749cbb0c8510866c2ca4d",
+      "reports": {
+        "bonsai-self-check.json": {
+          "reportDigest": "409bd1382dfe0978050cb04ca860d57e3669c06a983495b561c128fc5a1c2958",
+          "retained": 741011,
+          "ceiling": 24371,
+          "requiredReduction": 716640,
+          "surface": 91,
+          "status": "reject",
+          "observations": 337,
+          "feedback": {
+            "elapsedMs": 18807.571052000003,
+            "limitMs": 20000
+          },
+          "context": {
+            "schema": "bonsai-execution-v1",
+            "checker": {
+              "name": "@jigging/bonsai",
+              "version": "0.0.0-alpha.3",
+              "digest": "913ab1e7bb961fcbc42861a6dd32f0097ae54744825f6acd98fcbcf8ef23918d"
+            },
+            "runtime": {
+              "name": "bun",
+              "version": "1.4.4",
+              "options": "95cb9b4f84ceff132cc7a875d8c192bf4997016a939ee64141c1fd628c0e8738"
+            },
+            "compiler": {
+              "name": "tsrs",
+              "version": "0.18.0-ts7.1.0-dev.20260929",
+              "digest": "c5311d51abcebda138d241d1ab5b7629a44a18129c3e66316539e008f98bc0d6"
+            }
+          }
+        }
+      }
+    },
+    "matched-ec3d07c.zip": {
+      "run": 48827083013,
+      "attempt": 1,
+      "artifact": 16544814009,
+      "sha256": "49c81222d688124056ffec8b92293bbaca5cf69de786ace0ee74f11882987d8d",
+      "reports": {
+        "base-check.json": {
+          "reportDigest": "01b4a71aa8a2de660a21cf3fcd801095f0d35e0d9f03f860d20f3e328826b95f",
+          "retained": 741703,
+          "ceiling": 24371,
+          "requiredReduction": 717332,
+          "surface": 91,
+          "status": "reject",
+          "observations": 337,
+          "feedback": {
+            "elapsedMs": 16770.033242,
+            "limitMs": 20000
+          },
+          "context": {
+            "schema": "bonsai-execution-v1",
+            "checker": {
+              "name": "@jigging/bonsai",
+              "version": "0.0.0-alpha.3",
+              "digest": "913ab1e7bb961fcbc42861a6dd32f0097ae54744825f6acd98fcbcf8ef23918d"
+            },
+            "runtime": {
+              "name": "bun",
+              "version": "1.4.4",
+              "options": "95cb9b4f84ceff132cc7a875d8c192bf4997016a939ee64141c1fd628c0e8738"
+            },
+            "compiler": {
+              "name": "tsrs",
+              "version": "0.18.0-ts7.1.0-dev.20260929",
+              "digest": "c5311d51abcebda138d241d1ab5b7629a44a18129c3e66316539e008f98bc0d6"
+            }
+          },
+          "git": [
+            "revision=546d09733e37c86ba1663cabf3b4a282209f7239",
+            "tree=60beeb7691312ebccda638fd33a6f76922ba3af8",
+            "558374f34d2ff4b96f77e587db3eda3ef2812867"
+          ]
+        },
+        "reviewed-check.json": {
+          "reportDigest": "f9b32021a5bcc49eb3da02d236c11fa4ed3ab698a49a798e5101aa04e34122ad",
+          "retained": 741095,
+          "ceiling": 24371,
+          "requiredReduction": 716724,
+          "surface": 91,
+          "status": "reject",
+          "observations": 337,
+          "feedback": {
+            "elapsedMs": 16849.777424,
+            "limitMs": 20000
+          },
+          "context": {
+            "schema": "bonsai-execution-v1",
+            "checker": {
+              "name": "@jigging/bonsai",
+              "version": "0.0.0-alpha.3",
+              "digest": "913ab1e7bb961fcbc42861a6dd32f0097ae54744825f6acd98fcbcf8ef23918d"
+            },
+            "runtime": {
+              "name": "bun",
+              "version": "1.4.4",
+              "options": "95cb9b4f84ceff132cc7a875d8c192bf4997016a939ee64141c1fd628c0e8738"
+            },
+            "compiler": {
+              "name": "tsrs",
+              "version": "0.18.0-ts7.1.0-dev.20260929",
+              "digest": "c5311d51abcebda138d241d1ab5b7629a44a18129c3e66316539e008f98bc0d6"
+            }
+          },
+          "git": [
+            "revision=3ec84ccbe2dca803bcb279ba11fcb052fa8c1827",
+            "tree=70be20f9f35aadf0bd803763320f54db59234771",
+            "558374f34d2ff4b96f77e587db3eda3ef2812867"
+          ]
+        },
+        "candidate-check.json": {
+          "reportDigest": "ab95ac0d4b4f3668df8b6781ae18fc8205398430760bdeda013e6cd0d68442f5",
+          "retained": 741011,
+          "ceiling": 24371,
+          "requiredReduction": 716640,
+          "surface": 91,
+          "status": "reject",
+          "observations": 337,
+          "feedback": {
+            "elapsedMs": 16996.680642000003,
+            "limitMs": 20000
+          },
+          "context": {
+            "schema": "bonsai-execution-v1",
+            "checker": {
+              "name": "@jigging/bonsai",
+              "version": "0.0.0-alpha.3",
+              "digest": "913ab1e7bb961fcbc42861a6dd32f0097ae54744825f6acd98fcbcf8ef23918d"
+            },
+            "runtime": {
+              "name": "bun",
+              "version": "1.4.4",
+              "options": "95cb9b4f84ceff132cc7a875d8c192bf4997016a939ee64141c1fd628c0e8738"
+            },
+            "compiler": {
+              "name": "tsrs",
+              "version": "0.18.0-ts7.1.0-dev.20260929",
+              "digest": "c5311d51abcebda138d241d1ab5b7629a44a18129c3e66316539e008f98bc0d6"
+            }
+          },
+          "git": [
+            "revision=ec3d07c8c4616bc2b8eb331e0170a4ae478f1608",
+            "tree=5d9c89956cf191717932c37f759bba8402952fc3",
+            "558374f34d2ff4b96f77e587db3eda3ef2812867"
+          ]
+        }
+      }
+    }
+  }
+}

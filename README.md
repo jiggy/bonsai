@@ -100,3 +100,15 @@ They establish a maintenance example at one surface.
 ## Convergence review
 
 [Measured responsibilities and continuation decisions](convergence-options.md) identify large reductions to investigate and the evidence required before adopting one weighted target.
+
+## Exact root comparison for PR #75
+
+The complete checkout report for `ec3d07c` and the archived three-tree review are
+preserved with byte digests, immutable source references, and feedback evidence
+in [the verification record](ec3d07c-verification.json). The comparison used
+one checker, one reviewed raw policy, and identical toolchain and execution
+settings. All three archived trees passed 337 observations with zero unrooted
+production and rejected solely on retained size. The complete checkout reported
+741,011 raw tokens against 24,371, a reduction of 692 from `546d097` and 84 from
+`3ec84cc`. The separately reviewed policy and integration disposition remain
+recorded by the maintainer. The tree comparison establishes the measured delta.
