@@ -86,6 +86,7 @@ test('Bonsai recognizes every action in its formatter-produced own registry', as
     'config-show',
     'explain',
     'help',
+    'history',
     'impact',
     'init',
     'jiggy/bonsai',
