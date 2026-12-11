@@ -296,7 +296,8 @@ test('production tarball runs through bunx with prebuilt dependencies and no Nod
         'Selected native bytes, not binary location or version alone, determine toolchain identity',
       )
       const comparable = (value: typeof report) => {
-        const copy = structuredClone(value)
+        const { observedAt, ...copy } = structuredClone(value)
+        assert.equal(observedAt, new Date(observedAt).toISOString())
         delete copy.timing
         delete copy.snapshot.timing
         copy.snapshot.evidence.elapsedMs = 0

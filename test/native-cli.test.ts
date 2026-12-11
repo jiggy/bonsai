@@ -129,7 +129,8 @@ function report(root: string, engine: 'rust' | undefined, args: string[] = []) {
 }
 
 function withoutMeasurements(value: ReturnType<typeof report>['value']) {
-  const copy = structuredClone(value)
+  const { observedAt, ...copy } = structuredClone(value)
+  assert.equal(observedAt, new Date(observedAt).toISOString())
   delete copy.timing
   delete copy.snapshot.timing
   delete copy.snapshot.analysis

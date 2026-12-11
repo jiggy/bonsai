@@ -165,9 +165,9 @@ and version without a server and `bunx` through missing config, init without
 a README, unfinished starters, a connected native check, repeat-init preservation,
 and actionable dependency and unsupported-target repairs. Prove host-selected
 installation before using `--libc=*` for both Linux variants. Bun filters
-optional packages by libc. Compare each report's execution identity so binary
-changes affect the compiler digest. Registry access belongs to explicit smoke
-checks for the package, supporting runners, and Jig.
+optional packages by libc. Check compiler digests against binary bytes.
+CLI and package parity tests validate observation timestamps separately.
+Registry access belongs to explicit package, supporting-runner, and Jig smokes.
 
 `cli-inventory.test.ts` covers actionable missing-maintained-input diagnostics, preserved scope and candidate files, repair by supplying the real input, and copied inspection commands with quoted roots and effective base/explicit policy. Distinguish missing historical inputs from candidate files and keep declared-input errors independent of report preflight. Verify wrapped alert colors and no-color parity through a real PTY.
 
