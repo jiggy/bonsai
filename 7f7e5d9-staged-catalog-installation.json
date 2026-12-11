@@ -1,0 +1,42 @@
+{
+  "revision": "7f7e5d9ad01e2505abda70fbb8e64131ee18e601",
+  "tree": "9b0c0f5308450b73f1656cc4ef4ee28dd3733360",
+  "skillsTree": "9b97d7d5b5ab1efca3ca1ec154c6d0d11f2eeecb",
+  "installer": "skills@1.10.1",
+  "source": "fresh staged catalog from an exact Git archive",
+  "selection": [
+    "both skills",
+    "experience-design only"
+  ],
+  "mode": "copy",
+  "agent": "codex",
+  "byteParity": true,
+  "files": {
+    "bonsai": {
+      "SKILL.md": "264f9223f1282096f7416cc97dac34772aff8c263f9e395fc2b3cb844e5ee5ac",
+      "reference/LICENSE-ACTION": "ba338bf00b49849779037ae5b5382cfd578e6999cbdc709f77ec19d90690b3ef",
+      "reference/LICENSE.md": "bb5ba03d41d9dffa18aa9c1de989a321e9c9f939828449dd8a7a0fb2771a571b",
+      "reference/LICENSES.md": "c631ed7eaae882bdd77362f4b0a352a0b7f96df226690d712a3c59acd7909c1a",
+      "reference/PRICING.md": "7c7d5b6919312b43cbe9a266138400c470997ae95cab6d0100aa522daef50199",
+      "reference/README.md": "2cc1e7dc9077e3f731383258fc181c6e95c3fec7573801c0e4128d8b9528403b",
+      "reference/adoption.md": "6014f6baf1d455954aba0483bd29e5df1a3fac2d2208e1787ae8dfae74a3713c",
+      "reference/agent-workflow.md": "e3ad56c584c3126d6fb20c9ac0c93ebaff8f60231a2cbadcc317af62021de492",
+      "reference/bdd.md": "310844262f18eda3e025c52e74ca5636b3d86b3f5ac9688cf2e01910a386b90f",
+      "reference/cli.md": "149b2d8cbeee7bba8b4a831ad6154943ddaf3cc3f32a7dd5c008766a4b556478",
+      "reference/github-action.md": "b7792f6b5dc4ddf678b989f6cad46cfd117ff60a8126a8e13cedbd256f50cb72",
+      "reference/native-prototype.md": "21532e42f94df29096e0eed3f7afee5fc93e387a503d6a9b005e42af68c10afc",
+      "reference/usage.md": "afd555536aee8600c10a64076373fa27a1e7185aa2d9954dd5ad3947a97161a9",
+      "reference/verification.md": "0d22b53f173294d4bf48b3c9ca8fa07878991c5207a46b86d20151551cc66487"
+    },
+    "experience-design": {
+      "LICENSE": "857fd3f4cdee59c33286b88930934e5fcfbf2a88061e9be778268f39b9d99065",
+      "SKILL.md": "e0d242dafe66d3737810ec6eb45a259d39fb7b10df000f05efc2aeb05b7a70bf",
+      "providers.md": "6e7565f6d9ab3485d6364fefb7902ff39c72446fc1747489bca8a539c627ab0d"
+    }
+  },
+  "observedPublicCatalog": {
+    "manifestBlob": "f2f6cc6123d941c7c7cae691efc867a4dd85e181",
+    "bonsaiRevision": "546d09733e37c86ba1663cabf3b4a282209f7239",
+    "experienceDesignRevision": "546d09733e37c86ba1663cabf3b4a282209f7239"
+  }
+}

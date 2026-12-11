@@ -1,0 +1,5 @@
+# Candidate skill bundles and the public catalog
+
+The current candidate `7f7e5d9ad01e2505abda70fbb8e64131ee18e601` has the same `skills` tree, `9b97d7d5b5ab1efca3ca1ec154c6d0d11f2eeecb`, as `6969401`. `bun run check:skills` completed on the current checkout. Both skills copied into a fresh consumer match the exact Git archive byte for byte, including the updated adoption, usage and verification references. A separate fresh consumer installed just experience-design and matched the reference, MIT license and provider guidance. [Staged install](7f7e5d9-staged-catalog-installation.json)
+
+The public catalog manifest has blob `f2f6cc6123d941c7c7cae691efc867a4dd85e181`. Both entries refer to integrated Bonsai revision `546d09733e37c86ba1663cabf3b4a282209f7239`. The catalog is in sync with that release. A public refresh and a fresh catalog installation can establish the delivered bundles once the new source is integrated. [Current public manifest](https://github.com/jiggy/skills/blob/main/sources.lock.json)

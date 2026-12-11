@@ -415,3 +415,14 @@ correlated tails place `verification/evidence-tamper` and both `scenario-state`
 cases near the end. In the actual ARM archive trace, the two scenario-state
 commands started and remained unfinished. These observations motivate reviewing
 how late work fills the existing isolated lanes. [Diagnostic report and trace](7f7e5d9-x64-diagnostic.zip) · [ARM timings](7f7e5d9-arm-timing.zip) · [Saved checkout](7f7e5d9-root-ci.zip) · [Correlated tail](7f7e5d9-trace-tail.txt)
+
+### Fixture and catalog qualification
+
+The PR #73 fixture consolidation has the same stable patch ID in the
+combined candidate. All 22 tests in its three affected files passed there.
+Reapplying the same raw measurer to the original five-file patch shows
+368 tokens removed. [Fixture review](fixture-review-pr73.md)
+
+Both exact `7f7e5d9` bundles install byte for byte from the staged catalog.
+A separate fresh consumer installed the independent experience-design skill.
+The public catalog still mirrors the integrated release. [Catalog review](7f7e5d9-catalog-candidate-parity.md) · [Per-file installation evidence](7f7e5d9-staged-catalog-installation.json)
