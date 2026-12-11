@@ -22,13 +22,19 @@ outputs:
     description: Exit code returned by the Bonsai CLI, when it ran.
     value: ${{ steps.check.outputs.exit-code }}
   retained-tokens:
-    description: Full retained token cost of the candidate.
+    description: Raw retained inventory in tokens.
     value: ${{ steps.check.outputs.retained-tokens }}
+  retained-cost:
+    description: Weighted retained cost when selected and measured.
+    value: ${{ steps.check.outputs.retained-cost }}
+  allowance-unit:
+    description: Unit of the allowance and required reduction.
+    value: ${{ steps.check.outputs.allowance-unit }}
   allowance:
-    description: Global token ceiling under the base policy.
+    description: Global ceiling in the effective allowance unit.
     value: ${{ steps.check.outputs.allowance }}
   required-reduction:
-    description: Tokens that must be reclaimed to fit the ceiling.
+    description: Reduction needed to fit the ceiling in the effective allowance unit.
     value: ${{ steps.check.outputs.required-reduction }}
   report-path:
     description: Absolute path to the raw JSON report in the runner temporary directory.

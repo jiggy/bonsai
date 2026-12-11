@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 import { parseArgs } from 'node:util'
 import { resolve, join, relative, sep, basename, isAbsolute } from 'node:path'
-import { existsSync, mkdtempSync, realpathSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { execFile } from 'node:child_process'
 import { createInterface } from 'node:readline/promises'
@@ -578,6 +578,54 @@ async function main(): Promise<void> {
     (command === 'config' && (operands.length !== 1 || operands[0] !== 'show'))
   )
     throw new CliError(`Invalid arguments for ${command}`, 'USAGE', `bonsai help ${command}`)
+  if (command === 'history') {
+    const policyPath = text('policy')
+    const revision = text('revision')
+    const inputsFromStdin = operands.filter((path) => path === '-').length + Number(policyPath === '-')
+    if (!operands.length || (revision !== undefined && operands.length !== 1) || inputsFromStdin > 1)
+      throw new CliError('History needs saved reports or checkpoints, with at most one stdin input', 'USAGE', 'bonsai help history')
+    const { readCheckpoints, retainedHistory } = await import('./history.ts')
+    const { readConfig } = await import('./project.ts')
+    const read = async (path: string) => path === '-' ? await stdin() : readFileSync(path, 'utf8')
+    let history: ReturnType<typeof retainedHistory>
+    try {
+      const inputs = await Promise.all(operands.map(async (path) => readCheckpoints(await read(path), revision)))
+      const proposed = policyPath === undefined ? undefined : readConfig(process.cwd(), policyPath, await read(policyPath))
+      history = retainedHistory(inputs.flat(), proposed)
+    } catch (error) {
+      if (error instanceof CliError) throw error
+      throw new CliError(
+        `Can't read retained history · ${error instanceof Error ? error.message : String(error)}`,
+        'HISTORY_INPUT',
+        'Use a saved bonsai check --json report or a bonsai history --json checkpoint',
+      )
+    }
+    const rows: string[] = []
+    const lines: HumanLine[] = []
+    for (const [index, checkpoint] of history.checkpoints.entries()) {
+      const subject = checkpoint.revision ?? checkpoint.fingerprint
+      const { actual } = checkpoint
+      const unit = actual.allowanceUnit ? 'cost units' : 'tokens'
+      const charged = actual.allowanceUnit ? actual.retainedCost?.units : actual.retained
+      rows.push(['observed', subject, actual.status, actual.retained, charged ?? '', actual.ceiling, actual.allowanceUnit ?? 'tokens', actual.surface].join('\t'))
+      lines.push(
+        { text: subject, role: 'heading' },
+        `  Observed ${actual.status} · ${charged ?? 'unknown'} / ${actual.ceiling} ${unit}`,
+        `  Raw inventory · ${actual.retained} tokens`,
+      )
+      const projection = history.comparison?.records[index]
+      if (!projection) continue
+      if ('unavailable' in projection) {
+        rows.push(`unavailable\t${subject}\t${JSON.stringify(projection.unavailable).slice(1, -1)}`)
+        lines.push({ text: `  △ Projection unavailable · ${projection.unavailable}`, role: 'warning' })
+      } else {
+        rows.push(['projected', subject, projection.retained, projection.allowance, projection.units, projection.overage].join('\t'))
+        lines.push(`  Projected budget fit · ${projection.retained} / ${projection.allowance} ${projection.units === 'tokens' ? 'tokens' : 'cost units'}`)
+      }
+    }
+    await emit(history, rows, lines)
+    return
+  }
   const rootValue = text('root') ?? process.env.BONSAI_ROOT ?? '.'
   if (!rootValue.trim() || rootValue === '-')
     throw new CliError('--root needs a project directory', 'USAGE', 'Use --root examples/checkout')
@@ -854,7 +902,7 @@ async function main(): Promise<void> {
             { text: `    Review · ${review}`, role: 'detail' },
             evidence
               ? { text: `    Evidence ${evidence.status} · ${evidence.source}`, role: 'detail' }
-              : { text: '    No finding recorded', role: 'detail' },
+              : { text: '    No product finding recorded', role: 'detail' },
             ...(evidence?.limitations
               ? [{ text: `    Evidence limits · ${evidence.limitations}`, role: 'detail' as const }]
               : []),
@@ -968,7 +1016,7 @@ async function main(): Promise<void> {
       )
     }
   }
-  const { ceiling, evaluate, retained, unboundActionProblems } = await import('./policy.ts')
+  const { ceiling, evaluate, measureRetainedCost, retained, unboundActionProblems } = await import('./policy.ts')
   const { explain } = await import('./retention.ts')
   let base: Snapshot | undefined
   let historicalIntent: Contracts | undefined
@@ -1052,10 +1100,12 @@ async function main(): Promise<void> {
         4,
       )
     const { unresolved, ...projection } = result
+    const measurement = measureRetainedCost(candidate, config.policy)
     const problems = [
       ...candidate.source.problems,
       ...candidate.contracts.problems,
       ...new Set(unboundActionProblems(candidate)),
+      ...measurement.problems,
       ...(candidate.intent?.problems ?? []),
       ...(candidate.intent?.violations ?? []),
       ...unresolved.map((tag) => `Unresolved commitment link ${tag}`),
@@ -1070,6 +1120,7 @@ async function main(): Promise<void> {
       ...projection,
       verificationProfile: enabled('serial') ? 'in-process-v1' : 'isolated-scenarios-v1',
       retained: retained(candidate),
+      ...(measurement.cost && { retainedCost: measurement.cost, allowanceUnit: 'cost-units' as const }),
       ceiling: ceiling(projection.surface, config.policy),
       remainingCeiling: ceiling(projection.remainingSurface, config.policy),
     }
@@ -1124,7 +1175,7 @@ async function main(): Promise<void> {
           ]
         : []),
       {
-        text: `Global allowance after withdrawal: ${impact.remainingCeiling} tokens (currently ${impact.ceiling})`,
+        text: `Global allowance after withdrawal: ${impact.remainingCeiling} ${impact.allowanceUnit ? 'cost units' : 'tokens'} (currently ${impact.ceiling})`,
         role: 'text',
       },
       {
@@ -1152,6 +1203,7 @@ async function main(): Promise<void> {
         `commitment\t${id}`,
         `profile\t${impact.verificationProfile}`,
         `allowance\t${impact.ceiling}\t${impact.remainingCeiling}`,
+        ...(impact.retainedCost ? [`retained-cost\t${impact.retainedCost.units}\tcost-units`] : []),
         ...(flag ? [`rollout-flag\t${flag.reference}`] : []),
         ...groups.flatMap(([kind, , entries]) =>
           entries.map((entry) => [kind, entry].flat().join('\t')),
@@ -1390,6 +1442,9 @@ async function main(): Promise<void> {
       candidate.contracts.checks.length,
       candidate.unrooted.length,
     ].join('\t'),
+    ...(decision.allowanceUnit
+      ? [`retained-cost\t${decision.retainedCost?.units ?? ''}\tcost-units`]
+      : []),
   ]
   checkTimer?.start('report')
   const report = json

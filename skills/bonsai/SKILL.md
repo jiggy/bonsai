@@ -21,6 +21,11 @@ one global allowance and canonical observations for shared behavior. Require
 fresh, complete evidence for the exact candidate before claiming a pass. Report
 the actual verdict and retained size separately from any change in allowance.
 
+When a capability costs disproportionately much, distinguish its inherent
+difficulty, avoidable implementation cost, extra scope, and measurement
+distortion. Use comparable history to justify any separately reviewed policy
+change. [Retained cost and policy review](./reference/usage.md#review-retained-cost)
+
 ## References
 
 Read what the current decision needs:

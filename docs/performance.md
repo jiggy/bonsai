@@ -19,6 +19,18 @@ time and the policy feedback measurement; see [timing boundaries](design.md#timi
 
 ## Current profiling priorities
 
+These legacy root checkpoints used the same saved allowance and 332 required
+observations. Both completed and rejected on retained size.
+
+| Revision | Raw tokens | Ceiling | Feedback | Actual report |
+| --- | ---: | ---: | ---: | --- |
+| `021427f` | 696,864 | 24,307 | 17.25 s | [Root artifact](https://github.com/jiggy/bonsai/actions/runs/48545964987/artifacts/16405438713) |
+| `ff86ed9` | 705,168 | 24,307 | 17.82 s | [Root artifact](https://github.com/jiggy/bonsai/actions/runs/48564608023/artifacts/16414517666) |
+
+Copied router license and pricing records account for 7,714 of the added
+8,304 tokens. These recorded values predate the weighted policy. Save later
+checkpoints with their [measurement and policy identities](usage.md#save-checkpoints-and-compare-a-policy).
+
 `native:bench` protocol 3 records repeated fresh native checks, their individual
 samples, fact consistency, and verification completion. It does not compare the
 Rust default with its `--engine rust` compatibility spelling as different engines.

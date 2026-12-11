@@ -19,6 +19,22 @@ policy. Require every configured observation and no unrooted production. At
 that transition, update the stabilization regression to require actual acceptance.
 Verify the packed consumer separately as part of release qualification.
 
+For inherited overage, review a temporary non-growth condition against the
+latest integrated checkpoint under a comparable policy and inventory. Keep
+the sustainable target and actual rejection visible. Require complete
+evidence and resolve any other blockers before proceeding. Advance the
+checkpoint after reviewed integration so reclaimed cost stays reclaimed.
+Record an owner and expiry, and end this condition at expiry or a true pass.
+Use [saved checkpoints](usage.md#save-checkpoints-and-compare-a-policy) to
+review the trajectory and any separately proposed calibration.
+
+Bonsai's configured core inventory covers checker, contracts, verification,
+guidance, and distribution tooling. The website and independent examples are
+separate maintained surfaces. Root pricing, licensing, and Changesets capture
+commercial and release records. Keep each boundary explicit. Required
+implementation and verification inputs carry their real role regardless of
+packaging or path.
+
 ## 1. Harden the first adapter
 
 Bonsai's own `.feature` contracts execute through the real CLI against the

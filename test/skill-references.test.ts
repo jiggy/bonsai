@@ -304,26 +304,16 @@ test('CI exports newly generated files and deletions as an applicable patch', as
   assert.equal(await readFile(join(replica, 'docs/adoption.md'), 'utf8'), '# Revised guide\n')
 })
 
-test('standalone experience-design retains current license notices without Bonsai skill or runtime files', async (t) => {
+test('standalone experience-design keeps its own license when shared notices change', async (t) => {
   const root = await fixture(t)
+  await put(root, 'skills/experience-design/LICENSE', 'Standalone grant\n')
+  await put(root, 'skills/experience-design/reference/LICENSE.md', 'Obsolete shared grant\n')
   await syncSkills({ root })
   const output = join(root, 'skills/experience-design/reference')
-  assert.deepEqual((await readdir(output)).sort(), [
-    'LICENSE-ACTION',
-    'LICENSE.md',
-    'LICENSES.md',
-    'PRICING.md',
-  ])
-  for (const name of ['LICENSE-ACTION', 'LICENSE.md', 'LICENSES.md', 'PRICING.md'])
-    assert.deepEqual(await readFile(join(output, name)), await readFile(join(root, name)))
+  assert.deepEqual(await readdir(output), [])
   await put(root, 'PRICING.md', '# New pricing notice\n')
-  await assert.rejects(
-    syncSkills({ root, check: true }),
-    /experience-design\/reference\/PRICING.md/,
-  )
-  await syncSkills({ root })
-  assert.deepEqual(
-    await readFile(join(output, 'PRICING.md')),
-    await readFile(join(root, 'PRICING.md')),
-  )
+  const updated = await syncSkills({ root })
+  assert.ok(updated.includes('skills/bonsai/reference/PRICING.md'))
+  assert.ok(updated.every((path) => !path.startsWith('skills/experience-design/')))
+  assert.equal(await readFile(join(root, 'skills/experience-design/LICENSE'), 'utf8'), 'Standalone grant\n')
 })

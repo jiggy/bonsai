@@ -8,6 +8,7 @@ import {
   showHelp,
   generateCompletion,
   showVersion,
+  inspectHistory,
 } from './features/support/actions.ts'
 
 export const actions = {
@@ -16,6 +17,7 @@ export const actions = {
   'config-show': inspectConfiguration,
   explain: explainComponent,
   impact: inspectImpact,
+  history: inspectHistory,
   init: initializeProject,
   help: showHelp,
   completion: generateCompletion,

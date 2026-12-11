@@ -7,6 +7,8 @@ Explain Bonsai’s product purpose, supported behavior, and limits.
 GitHub Action adoption (`github-action.md`), design baseline, BDD workflow (`bdd.md`), roadmap, command reference, CLI review evidence (`check-ux-review.md`), native collector evaluation (`native-prototype.md`), performance profiling and native checker research (`performance.md`), and the distinction between executable behavior contracts and full self-budget acceptance.
 
 `usage.md` owns command behavior, configuration, contract and binding examples, and adapter limits. Its optional structural-policy section defines `control-depth-v1` counting and limit semantics. Keep configured enforcement distinct from additive source diagnostics and retained-token accounting.
+It also owns governed inventory boundaries, weighted cost policy, and saved
+checkpoint replay. Label observed verdicts independently of projected fit.
 
 Document grouped human Product review entries, optional shared objectives, UTC dates, and retirement guidance against the effective policy, with advisory review distinct from gate acceptance.
 Document recorded operational guardrail findings alongside product evidence and the release owner's decision.

@@ -20,12 +20,6 @@ export const referenceSources: Record<string, string> = {
   'PRICING.md': 'PRICING.md',
   'LICENSE-ACTION': 'LICENSE-ACTION',
 }
-const experienceSources: Record<string, string> = {
-  'LICENSE.md': 'LICENSE.md',
-  'LICENSES.md': 'LICENSES.md',
-  'PRICING.md': 'PRICING.md',
-  'LICENSE-ACTION': 'LICENSE-ACTION',
-}
 const posix = (path: string) => path.split(sep).join('/')
 const encodePath = (path: string) => path.split('/').map(encodeURIComponent).join('/')
 const external = (target: string) => /^(?:[a-z][a-z0-9+.-]*:|#|\/\/)/i.test(target)
@@ -211,7 +205,7 @@ export async function syncSkills({
   const plans = await Promise.all(
     [
       { name: 'bonsai', sources: referenceSources },
-      { name: 'experience-design', sources: experienceSources },
+      { name: 'experience-design', sources: {} },
     ].map(async ({ name, sources }) => {
       const outputPath = `skills/${name}/reference`
       const files = await referenceFiles(root, `skills/${name}/SKILL.md`, sources)

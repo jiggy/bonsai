@@ -22,9 +22,10 @@ interaction, or reviewing recovery. Resolve local choices within the authorized
 change where their consequences become clear. A routine repair
 with an established outcome can proceed directly.
 
-Use the standalone [experience-design skill](../skills/experience-design/SKILL.md)
-when the project chooses it. It selects focused disciplines using the project's
-guidance and leaves provider choice to the project. Without specialist guidance,
+When the project chooses `experience-design`, load its approved installed
+skill by name. Apply it when the choice is consequential, even when the answer
+looks obvious. The [upstream skill](../skills/experience-design/SKILL.md) helps
+projects discover it. The project selects its providers. With no specialist guidance,
 consider what the person knows on arrival, what they need to understand before
 acting, and how they recognize the result or recover. An agreed observable
 condition can become a contract. Treat predicted reactions as hypotheses.

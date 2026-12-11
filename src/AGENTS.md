@@ -10,6 +10,13 @@ Implement Bonsai’s CLI and contract-rooted budget gate.
 
 `inventory.ts` owns filesystem scope and content fingerprints without loading the TypeScript compiler. Verification workers use this lean boundary; `source.ts` reexports its existing inventory API for compatibility. Inventory resolves the root once per synchronous walk while individually checking every maintained path and freshly hashing all selected bytes; no cross-walk fingerprint cache is allowed.
 
+`retained-cost.ts` classifies raw inventory and prices an explicit reviewed
+weighted policy. Keep executable material at full weight and validate the
+canonical bytes of direct copies against the measured inventory. The snapshot
+keeps scope and policy identity; the verdict uses one active allowance.
+`history.ts` extracts observed checkpoints and reuses the cost calculation
+for compatible budget projections without executing historical inputs.
+
 The configured TypeScript registry may be outside the maintained paths. Keep it
 in analysis and every fingerprint. Only a declarative registry earns zero file
 cost, and its local dependencies still require inventory membership. Reuse

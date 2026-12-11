@@ -1,5 +1,10 @@
 import { appendFileSync } from 'node:fs'
 
+export async function inspectHistory() {
+  const { reviewCostHistory } = await import('./accounting.ts')
+  return reviewCostHistory()
+}
+
 /**
  * Literal local imports keep every supported route visible to source analysis
  * while avoiding unrelated fixture initialization in each isolated worker.

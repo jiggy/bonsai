@@ -437,7 +437,7 @@ test('mixed files retain full costs, local exact-observation choices, and nested
   ui.choose('file-inspector', 'data-workspace-return')
   assert.equal(ui.get('file-workspace').open, false)
   assert.match(ui.text('inventory-breadcrumb'), /All files \/ src \/ nested/)
-  assert.match(ui.text('inventory-view-total'), /Global retained cost stays 2,351/)
+  assert.match(ui.text('inventory-view-total'), /Global raw inventory stays 2,351 tokens/)
 })
 
 test('gap rankings include mixed files and sort by token amount or lowest linked share', () => {
