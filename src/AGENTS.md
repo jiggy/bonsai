@@ -152,6 +152,10 @@ interface-only package augmentations. Compare clean native diagnostics with a
 snapshot that masks one declaration, using an exact JSX attribute location.
 Keep the original source and program for all candidate facts. Every declaration
 is fully charged. Unused augmentations acquire no ancestry.
+Recognize the narrow declaration-only asset wildcard shape when the native
+program exposes no matching module specifier. Include loaded external
+declarations. Keep the declaration charged and unrooted, with matching
+references still outside supported analysis.
 
 `file-packages.ts` recognizes copied `file:` packages with maintained inputs
 in the standalone TSX configuration's own directory. Require a maintained

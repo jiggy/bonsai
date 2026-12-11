@@ -607,7 +607,7 @@ export async function createTsrsProgram(
 
     const typeModules =
       baseline && !problems.length
-        ? await jsxAugmentationUses(api, baseline, nativeProgram, localFiles.values())
+        ? await jsxAugmentationUses(api, baseline, nativeProgram, localFiles.values(), allNames)
         : undefined
 
     const projectedCopies = new Map(

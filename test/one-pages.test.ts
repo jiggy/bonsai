@@ -27,6 +27,8 @@ test('a reviewed One page connects an action to the maintained TSX export', (t) 
   }
   const page = (attributes = '') =>
     `import * as Parts from "~/copy.ts"; import { Row } from "widget"; export default function Preview() { return <><Parts.title {...{}} /><Row base={1}${attributes} /></> }`
+  const widget =
+    'export interface Options {}\nexport declare function Row(props: {base: number} & { [K in keyof Options]: Options[K] }): any'
   const project = createProject({
     'package.json': '{"type":"module"}',
     'bunfig.toml': 'env = false\n',
@@ -52,8 +54,7 @@ test('a reviewed One page connects an action to the maintained TSX export', (t) 
       '{"name":"react","exports":{"./jsx-runtime":"./jsx-runtime.d.ts"}}',
     'node_modules/react/jsx-runtime.d.ts': 'export namespace JSX { interface Element {} }',
     'node_modules/widget/package.json': '{"name":"widget","types":"./index.d.ts"}',
-    'node_modules/widget/index.d.ts':
-      'export interface Options {}\nexport declare function Row(props: {base: number} & { [K in keyof Options]: Options[K] }): any',
+    'node_modules/widget/index.d.ts': widget,
     'preview-types.ts':
       'export {}; declare module "widget" { interface Options { spacing?: string } }',
     'bindings.ts':
@@ -125,6 +126,43 @@ test('a reviewed One page connects an action to the maintained TSX export', (t) 
     connected.snapshot.source.files.some(({ file }) => file === buildInfo),
     true,
   )
+
+  const assetTypes = 'passive-assets.d.ts'
+  const assetModule = `${assetTypes}#"*.brochure"`
+  writeFileSync(
+    join(project.root, assetTypes),
+    'declare module "*.brochure" { const location: string; export default location }',
+  )
+  project.config.maintained.push(assetTypes)
+  project.save()
+  const unusedAsset = check()
+  assert.equal(unusedAsset.status, 1, unusedAsset.decision.violations.join('\n'))
+  assert.equal(unusedAsset.snapshot.evidence?.complete, true)
+  assert.ok(unusedAsset.snapshot.unrooted.includes(assetModule))
+  const assetTokens = (snapshot: Snapshot) =>
+    snapshot.source.files.find(({ file }) => file === assetTypes)?.tokens ?? 0
+  assert.ok(assetTokens(unusedAsset.snapshot) > 0)
+
+  const widgetTypes = join(project.root, 'node_modules/widget/index.d.ts')
+  writeFileSync(
+    widgetTypes,
+    widget + '\nexport type Asset = typeof import("./external.brochure").default',
+  )
+  const externalAsset = check()
+  assert.equal(externalAsset.status, 2, externalAsset.decision.violations.join('\n'))
+  assert.ok(
+    externalAsset.snapshot.source.problems.includes(`Unsupported declaration: ${assetModule}`),
+  )
+  writeFileSync(widgetTypes, widget)
+
+  writeFileSync(
+    join(project.root, file),
+    'import "./preview.\\u0062rochure"; ' + page(' spacing="m"'),
+  )
+  const usedAsset = check()
+  assert.equal(usedAsset.status, 2, usedAsset.decision.violations.join('\n'))
+  assert.ok(usedAsset.snapshot.source.problems.includes(`Unsupported declaration: ${assetModule}`))
+  assert.equal(assetTokens(usedAsset.snapshot), assetTokens(unusedAsset.snapshot))
 
   writeFileSync(join(project.root, file), page())
   writeFileSync(join(project.root, 'unrelated.ts'), 'export function unrelated() { return true }')

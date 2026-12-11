@@ -214,6 +214,12 @@ structural ancestry from JSX attributes that depend on them to type-check.
 Bonsai verifies those links in native compiler overlays without writing project
 files. Every augmentation stays charged, including declarations with no links.
 
+The collector can measure an unused ambient asset declaration of the form
+`declare module "*.extension"` or `declare module "*?query"` in a declaration
+script when it exports one typed string constant. The declaration remains
+charged and unrooted. A matching module specifier in the compiler program,
+including an external declaration, leaves source analysis incomplete.
+
 The bounded TSX collector can trace a copied Bun `file:` dependency to maintained
 TypeScript source. The directory owning the standalone compiler configuration
 also owns `package.json`, `bun.lock`, and the copied installation. Keep the

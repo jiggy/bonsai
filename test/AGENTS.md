@@ -48,6 +48,8 @@ classification requirements with the real CLI under weighted-v3.
 explicit measured roots. Keep controls for missing or unmeasured compiler and
 Bun settings, a contradictory manifest, a test-only production import, and
 typed JSX that does and does not depend on a maintained augmentation.
+Keep the unused asset declaration charged and unrooted, and leave analysis
+incomplete on matching side-effect imports and external type references.
 Rendered page outcomes require independent browser verification.
 
 Use the real CLI for outputs, streams, exits, and candidate behavior. Use real
