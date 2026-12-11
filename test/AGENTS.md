@@ -243,15 +243,14 @@ process.
 `identity-cli.test.ts` mutates only a disposable installed-checker copy after actual native analysis to prove identity changes block before handler execution. `native-session-content.test.ts` checks frozen cached-code keys and real fresh-worker fallback after copied checker/SDK changes, with unchanged candidate files. `native-session-ux.test.ts` proves that ordinary, verbose, and machine checks reuse one matching lexical process while retaining fresh source analysis. These probes never modify the installed dependency tree. Report-path overlap tests preserve authored input bytes before any command can run.
 
 `python-language.test.ts` owns real Python CLI analysis, evidence, and transport
-in both profiles. Keep supported/dead helper, initialization, encoding, import,
-resolved identity, numeric fidelity, and unsupported-behavior coverage. Verify
-source-only execution against a live stale-bytecode control and require identity
-drift to block before handler execution. Preserve provisional inventory on
-timeouts, isolated and serial state, descendant cleanup, and failure despite
-protocol-looking output. Use trusted interpreter hooks for process and source
-probes. Share driver setup, keep raw controls distinct from CLI verdicts, and
-dispose projects at test or loop scope. Executable Python in a TypeScript-bound
-project stays charged and incomplete regardless of structural policy.
+in both profiles. Keep source-only execution against live stale bytecode,
+blocking input drift, provisional inventory on timeout, state and cleanup,
+and independent failure despite protocol-looking output. Use trusted
+interpreter hooks for process and source probes. Preserve live controls for
+eager annotations, name and initializer resolution, test-file boundaries,
+mapping selections, encodings, numeric fidelity and unsupported capabilities.
+Keep raw controls distinct from CLI verdicts. Executable Python in a
+TypeScript-bound project stays charged and incomplete.
 
 Keep Rust compiler-free inventory and payload charges on deadline and
 cancellation. Verify context handoff and final freshness through the trusted
@@ -264,24 +263,11 @@ Use the shared `ready` project and minimal compiler-free or stalled inventories.
 
 ## Verification
 
-Retention regressions preserve every obligation through cycles, runtime/type
-paths, registry initialization, and test support; graph reuse is confined to a
-single snapshot.
-
-Preserve the Python boundary controls for eager annotation ancestry without
-runtime bindings, exception clauses and alias cleanup, safe container deletion,
-initializer capture, wildcard import replacement, and mapping selectors. Keep
-the raw execution controls that prove the fault is live and representative
-real-CLI rejection checks in both profiles. Resolve permitted helper calls by
-identity. Keep reflection, runtime callable escapes, and external writes blocked.
-
 `bun run test` includes the executable product contracts and gives each test file a fresh module/global scope with Bun's `--isolate`; tests remain sequential. This prevents compiler-oracle and worker lifecycle state from being shared across files. It does not extend any product feedback deadline. `bun run test:features` runs the product contracts alone.
 
 `coverage-scope.test.ts` covers independent expected-file reconciliation, scoped denominator recomputation, aliases, unsupported report mappings, legacy compatibility, and native/reference emitted runtime classification. Preserve actual Bun controls for namespaces, ambient values, local type exports, and imported class aliases; real evidence-worker probes verify default import elision and empty module loads. A positive macro expansion control proves its marker works before source collection and explain must leave it absent. Unsupported context and transform failures must remain unknown, blocking scoped coverage without changing legacy aggregate requirements. `runner-cli.test.ts` pairs the omitted-module product example with a complete real-CLI control. Pinned runner smoke separately checks upstream Vitest output.
 
 Malformed native-batch controls cover missing/surplus identifier-position, node-symbol, and type responses. Every corruption must fail before producing a source report.
-
-Python test-module controls classify root/package-local/case-variant conftest.py, test.py, and tests.py as test support, keep their bytes charged, and block production/binding imports before initialization. A live raw-runner mutation and trusted initializer marker prove the attack probe before requiring no marker or evidence from the actual CLI in either profile.
 
 Keep each public skill's license notices intact. The experience-design bundle
 has its own MIT notice and no checker or runtime dependencies.
