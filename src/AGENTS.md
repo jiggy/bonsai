@@ -132,6 +132,10 @@ its registered browser callable inherits ancestry only as test support. Require
 both build and source facts in inventory. On a missing or contradictory
 connection, remove the action root and report incomplete source analysis.
 
+Share lexical JSX names and binding-pattern identifiers in `typescript-syntax.ts`.
+Within the measured TSX program, resolve member tags through native symbols,
+follow spread values, and retain top-level destructuring as one component.
+
 `jig-routes.ts` recognizes the literal local Jig binding subset by imported symbol identity and explicit project cwd. Connect only selected package startup and reviewed configuration declarations; unrelated packages remain unrooted. `jig-evidence.ts` computes the official FLOW-Package/0 digest over complete maintained package bytes and reads installed Jig approval before application import and after all verification. Require matching selected package/settings/digest and stable approval/revision under the existing deadline. Never run review, use editable lock metadata as approval evidence, or run Jig during explain. Runtime eligibility determines required route receipts; type-only ancestry and test support cannot activate routes. These receipts establish freshness and selection, not hostile-executable authenticity or runtime coverage.
 
 Run the full preprocessor when current source contains a case-insensitive

@@ -14,6 +14,7 @@ import { plainTokens } from './source-cost.ts'
 import { checkHttpRoutes, type HttpRoutes } from './http-routes.ts'
 import { onePageEntries, type OnePages } from './one-pages.ts'
 import { isTsxFile, isTypeScriptFile } from './typescript-files.ts'
+import { bindingIdentifiers, jsxTagReference } from './typescript-syntax.ts'
 
 export { inventory, fingerprint } from './inventory.ts'
 
@@ -87,6 +88,7 @@ export function collectSourceGraph(
   onePages?: OnePages,
 ): Source {
   const scriptFiles = files.filter(isTypeScriptFile)
+  const hasTsx = scriptFiles.some(isTsxFile)
   source.controlDepth = { metric: 'control-depth-v1', complete: false, regions: [] }
   const checker = program.getTypeChecker()
   const runtimeBearing = runtimeCoverageScope(root, files)
@@ -131,7 +133,10 @@ export function collectSourceGraph(
         : [statement]
       for (const node of declarations) {
         const named = node as ts.NamedDeclaration
-        const name = named.name?.getText() ?? `<top-level:${node.getStart()}>`
+        const pattern = hasTsx && ts.isVariableDeclaration(node) && !ts.isIdentifier(node.name)
+        const name = pattern
+          ? `<binding:${node.getStart()}>`
+          : (named.name?.getText() ?? `<top-level:${node.getStart()}>`)
         const component: Component = {
           ...reference(node),
           id: `${file}#${name}`,
@@ -139,7 +144,7 @@ export function collectSourceGraph(
           kind: fileKind(file, bindings),
           tokens: countTokens(node.getText(), !tsx),
         }
-        if (named.name && !ts.isIdentifier(named.name))
+        if (named.name && !ts.isIdentifier(named.name) && !pattern)
           source.problems.push(`Unsupported declaration: ${component.id}`)
         if (source.components.some((existing) => existing.id === component.id))
           source.problems.push(
@@ -147,8 +152,11 @@ export function collectSourceGraph(
           )
         nodes.set(node, component)
         source.components.push(component)
-        const symbol = named.name && unalias(checker.getSymbolAtLocation(named.name))
-        if (symbol) symbols.set(symbol, component)
+        const names = pattern ? bindingIdentifiers(ts, node.name) : named.name ? [named.name] : []
+        for (const declaration of names) {
+          const symbol = unalias(checker.getSymbolAtLocation(declaration))
+          if (symbol) symbols.set(symbol, component)
+        }
         if (file === bindings && !tsx && ts.isVariableDeclaration(node) && name === 'actions') {
           source.registry = component.id
           if (
@@ -270,22 +278,22 @@ export function collectSourceGraph(
       if (
         tsx &&
         ts.isJsxOpeningLikeElement(child) &&
-        (!ts.isIdentifier(child.tagName) || !ts.findAncestor(child, ts.isFunctionLike))
+        ((!ts.isIdentifier(child.tagName) && !ts.isPropertyAccessExpression(child.tagName)) ||
+          !ts.findAncestor(child, ts.isFunctionLike))
       ) {
         source.problems.push(
-          `Rust checker unsupported: JSX tag at ${owner.file}:${reference(child).line}. Use a named tag inside a function`,
+          `Rust checker unsupported: JSX tag at ${owner.file}:${reference(child).line}. Use a named or member tag inside a function`,
         )
         return
       }
       if (
         tsx &&
-        (ts.isJsxSpreadAttribute(child) ||
-          (ts.isJsxAttribute(child) && !ts.isIdentifier(child.name)) ||
+        ((ts.isJsxAttribute(child) && !ts.isIdentifier(child.name)) ||
           (ts.isJsxExpression(child) && child.dotDotDotToken) ||
           (ts.isJsxOpeningFragment(child) && !ts.findAncestor(child, ts.isFunctionLike)))
       ) {
         source.problems.push(
-          `Rust checker unsupported: JSX expression at ${owner.file}:${reference(child).line}. Use explicit attributes and render inside a function`,
+          `Rust checker unsupported: JSX expression at ${owner.file}:${reference(child).line}. Use supported attributes and render inside a function`,
         )
         return
       }
@@ -427,17 +435,17 @@ export function collectSourceGraph(
       }
       if (ts.isIdentifier(child)) {
         const parent = child.parent
-        const tag = tsx && ts.isJsxOpeningLikeElement(parent) && parent.tagName === child
+        const tag = tsx ? jsxTagReference(ts, child) : undefined
         if (
           tsx &&
           ((ts.isJsxAttribute(parent) && parent.name === child) ||
             ts.isJsxClosingElement(parent) ||
-            (tag && /^[a-z]|-/.test(child.text)))
+            tag === 'intrinsic')
         )
           return
         const original = checker.getSymbolAtLocation(child)
         const symbol = unalias(original)
-        if (tag && (!symbol || symbol.getName() === 'unknown'))
+        if (tag === 'component' && (!symbol || symbol.getName() === 'unknown'))
           source.problems.push(
             `Rust checker unsupported: Can't resolve JSX component ${child.text} at ${owner.file}:${reference(child).line}. Use a locally declared or imported component`,
           )

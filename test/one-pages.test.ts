@@ -42,10 +42,10 @@ test('a reviewed One page connects an action to the maintained TSX export', (t) 
     'bindings.ts':
       'import { open } from "./tests/preview-action.ts"; export const actions = { open: open }',
     'tests/preview-action.ts': 'export function open() { return { available: true } }',
-    'copy.ts': 'export function PreviewTitle() { return null }',
+    'copy.ts': 'function parts() { return { title: () => null } } export const { title } = parts()',
     'routes/_layout.tsx': 'export default function Layout() { return null }',
     [file]:
-      'import { PreviewTitle } from "~/copy.ts"; export default function Preview() { return <PreviewTitle /> }',
+      'import * as Parts from "~/copy.ts"; export default function Preview() { return <Parts.title {...{}} /> }',
     'preview.feature':
       'Feature: Open preview\n Scenario: Open\n  When I invoke "open" with {}\n  Then response "available" equals true\n',
     [buildInfo]: JSON.stringify(manifest),
@@ -67,7 +67,16 @@ test('a reviewed One page connects an action to the maintained TSX export', (t) 
   assert.deepEqual(connected.snapshot.ancestry[`${file}#Preview`], [observation])
   assert.deepEqual(connected.snapshot.ancestry['tests/preview-action.ts#open'], [observation])
   assert.deepEqual(connected.snapshot.ancestry['routes/_layout.tsx#Layout'], [observation])
-  assert.deepEqual(connected.snapshot.ancestry['copy.ts#PreviewTitle'], [observation])
+  const pattern = connected.snapshot.source.components.find(
+    (component) => component.file === 'copy.ts' && component.name.startsWith('<binding:'),
+  )
+  assert.ok(pattern)
+  assert.deepEqual(connected.snapshot.ancestry[pattern.id], [observation])
+  assert.ok(
+    connected.snapshot.source.relationships.some(
+      (edge) => edge.from === `${file}#Preview` && edge.to === pattern.id && edge.runtime !== false,
+    ),
+  )
   assert.equal(connected.snapshot.evidence?.complete, true)
   assert.equal(connected.snapshot.source.controlDepth?.complete, true)
   assert.equal(

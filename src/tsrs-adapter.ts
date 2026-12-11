@@ -21,6 +21,7 @@ import {
 } from 'tsrs/unstable/ast'
 import { sourceCompilerOptions, tsxCompilerConfig } from './compiler-options.ts'
 import { isTypeScriptFile } from './typescript-files.ts'
+import { bindingIdentifiers, jsxTagReference } from './typescript-syntax.ts'
 import { Timer } from './timing.ts'
 import { nativeBinary } from './native-install.ts'
 
@@ -317,7 +318,13 @@ export async function createTsrsProgram(
             : [statement]
           for (const declaration of declarations) {
             const name = (declaration as ts.NamedDeclaration).name
-            if (name && ts.isIdentifier(name)) {
+            const names =
+              appPrefix && ts.isVariableDeclaration(declaration)
+                ? bindingIdentifiers(ts, declaration.name)
+                : name && ts.isIdentifier(name)
+                  ? [name]
+                  : []
+            for (const name of names) {
               references.add(name.text)
               if (
                 !ts.isExternalModule(ast) ||
@@ -498,10 +505,7 @@ export async function createTsrsProgram(
           (ts.isIdentifier(node) &&
             (referenceNames.has(node.text) ||
               componentNames.has(node.text) ||
-              (appPrefix &&
-                ts.isJsxOpeningLikeElement(parent) &&
-                parent.tagName === node &&
-                !/^[a-z]|-/.test(node.text)))) ||
+              (appPrefix && jsxTagReference(ts, node) === 'component'))) ||
           (ts.isStringLiteralLike(node) && (importSpecifier || declarationNames.has(node))) ||
           (ts.isPropertyAccessExpression(node) && (importTarget || initializerCallee))
         ) {
