@@ -25,6 +25,8 @@ import { verifyJigRoutes } from './jig-evidence.ts'
 import { assessIntent, authorizedChecks, validateIntent } from './intent.ts'
 import { retainedInventory } from './retained-cost.ts'
 import { validateHttpRoutes } from './http-routes.ts'
+import { validateOnePages } from './one-pages.ts'
+import { packageFingerprint, recaptureFilePackageReceipt } from './file-package-receipt.ts'
 
 export { CollectorError } from './collector.ts'
 
@@ -81,6 +83,7 @@ export function readConfig(
     throw new Error('Configuration exclude must be an array of non-empty ignore patterns')
   validatePolicy(config.policy)
   validateHttpRoutes(config.httpRoutes, config.bindings)
+  validateOnePages(config.onePages, config.bindings)
   validateRunnerRequirements(config.runners)
   validateIntent(config.intent)
   if (Object.hasOwn(config, 'verification'))
@@ -102,6 +105,7 @@ export async function snapshot(
   try {
     timer.start('inventory')
     validateHttpRoutes(config.httpRoutes, config.bindings)
+    validateOnePages(config.onePages, config.bindings)
     const files = inventory(root, config.maintained, config.exclude)
     const inputs = withBinding(files, config.bindings)
     const maintained = config.runners?.length
@@ -120,7 +124,7 @@ export async function snapshot(
     }
     timer.start('fingerprint')
     const retainedFormats = new Map<string, RetainedFingerprint>()
-    const hash = fingerprint(root, files, config, retainedFormats)
+    const maintainedHash = fingerprint(root, files, config, retainedFormats)
     timer.start('identity')
     const python = config.bindings.endsWith('.py')
     const standaloneRust = config.bindings.endsWith('.rs')
@@ -154,8 +158,9 @@ export async function snapshot(
     ] as const
     const collected = collectSource
       ? await collectSource(...collectionInputs)
-      : await collectRustSource(...collectionInputs, config.httpRoutes)
+      : await collectRustSource(...collectionInputs, config.httpRoutes, config.onePages)
     const source = collected.source
+    const filePackages = 'filePackages' in collected ? collected.filePackages : undefined
     if ('identity' in collected) identity = collected.identity
     if (!identity && !collected.interrupted) throw new Error('Missing source analysis identity')
     if ((python || standaloneRust) && Object.hasOwn(config.policy, 'structural'))
@@ -187,6 +192,18 @@ export async function snapshot(
       source.problems.push(`Checker or toolchain identity recheck interrupted: ${String(error)}`)
       if (collected.analysis) collected.analysis.status = 'unsupported'
     }
+    if (filePackages) {
+      try {
+        const current = inventory(root, config.maintained, config.exclude)
+        if (fingerprint(root, current, config) !== maintainedHash)
+          throw new Error('Maintained files changed during source analysis')
+        await recaptureFilePackageReceipt(root, filePackages, signal)
+      } catch (error) {
+        source.problems.push(String(error))
+        if (collected.analysis) collected.analysis.status = 'unsupported'
+      }
+    }
+    const hash = packageFingerprint(maintainedHash, filePackages)
     timer.start('contracts')
     const loadedContracts = await contractModule
     if ('error' in loadedContracts) throw loadedContracts.error
@@ -241,6 +258,7 @@ export async function snapshot(
           result.identity,
           'pythonSources' in collected ? collected.pythonSources : undefined,
           rustContext,
+          filePackages,
         )
         if (config.runners?.length) {
           result.runnerEvidence = await runSupportingVerification(
@@ -275,10 +293,17 @@ export async function snapshot(
       const currentFormats = new Map<string, RetainedFingerprint>()
       const currentFiles = inventory(root, config.maintained, config.exclude)
       if (
-        fingerprint(root, currentFiles, config, currentFormats) !== hash ||
+        fingerprint(root, currentFiles, config, currentFormats) !== maintainedHash ||
         !isDeepStrictEqual(retainedFormats, currentFormats)
       ) {
         source.problems.push('Maintained files changed during verification')
+      }
+      if (filePackages) {
+        try {
+          await recaptureFilePackageReceipt(root, filePackages, signal)
+        } catch (error) {
+          source.problems.push(String(error))
+        }
       }
       try {
         if (

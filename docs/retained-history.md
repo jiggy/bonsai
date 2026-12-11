@@ -189,86 +189,33 @@ receive no proposed credit.
 | `ff86ed9` | reject | 705,168 | 5,132 | 614,925 | 24,307 | 590,618 |
 | `354de5b` | reject | 709,347 | 5,519 | 622,156 | 24,371 | 597,785 |
 
-The archived projections show overage at every measured surface. Use the
-following procedure to assess protected Markdown roles on current evidence.
+The archived projections show overage at every measured surface.
 
 ## Match the root calibration on one tree
 
-Start from an exact-main full report and checkpoint with completed source
-analysis and verification. Keep the report bytes, revision, tree, UTC
-observation time, effective policy locator, checker identities, and recorded
-verdict together. The active root continues to use its raw token policy.
-
-Prepare a weighted-v2 budget file outside maintained inventory. The following
-proposal keeps the existing numerical ceiling coefficients and cap for the
-comparison. It declares the root's required design baseline and its recognized
-governing files. It also declares the verification guide and its portable copy
-as editorial content. Both guide files describe how to operate the checker.
-Required verification inputs and the retained evidence they produce carry
-full charge. Confirm the role of each path and the guide's still-identical
-bytes in the chosen baseline.
-
-```json
-{
-  "bootstrap": 20000,
-  "bootstrapSurface": 20,
-  "perDoubling": 2000,
-  "hardLimit": 30000,
-  "retainedCost": {
-    "model": "weighted-v2",
-    "weights": { "instructions": 1500, "content": 250 },
-    "roles": {
-      "instructions": [
-        ".github/AGENTS.md",
-        ".github/trusted-review/AGENTS.md",
-        "AGENTS.md",
-        "docs/AGENTS.md",
-        "docs/design.md",
-        "features/AGENTS.md",
-        "features/support/AGENTS.md",
-        "skills/AGENTS.md",
-        "skills/bonsai/SKILL.md",
-        "skills/experience-design/SKILL.md",
-        "src/AGENTS.md",
-        "src/report/AGENTS.md",
-        "test/AGENTS.md",
-        "test/native/AGENTS.md"
-      ],
-      "content": ["docs/verification.md", "skills/bonsai/reference/verification.md"]
-    },
-    "copies": { "skills/bonsai/reference/verification.md": "docs/verification.md" }
-  }
-}
-```
-
-1. Replay with `bonsai history root-check.json --budget proposed-budget.json --json`.
-   Preserve the observed raw verdict and the weighted projection together. Record
-   raw tokens and token overage alongside projected cost units and cost-unit
-   overage. Both columns use the baseline's authorized surface. Use
-   `--policy proposed-bonsai.json` with the full proposed configuration to
-   confirm continuity of the non-budget settings.
-2. Before considering a transition, obtain a fresh full check of the same Git
-   tree under the immutable proposed policy revision. With the proposal saved
-   as `bonsai.json` in a separate review commit, use
-   `bonsai check --intent-base "$PROPOSED_POLICY_SHA" --no-report --json`
-   from the measured checkout. Keep the same checker, toolchain, maintained
-   scope, verification profile, obligations, and deadline. Reconcile the full
-   inventory, the raw count, the projected charge and ceiling, and the actual
-   verdict. Review per-file reasons and charges, including the canonical copy
-   digest and full-weight proof. A charge change on this tree measures
-   accounting. Attribute later savings to source changes only across
-   comparable trees under the same reviewed rules.
-3. Keep activation separate. Submit the paired reports, declaration review,
-   and calibration findings to the protected policy review before changing
-   `bonsai.json`. Review the ceiling and chosen unit explicitly. Retain the
-   raw baseline, the weighted target, and the actual release or integration
-   verdict for the handoff. A trial fit carries advisory status.
+Use one complete root checkout for both measurements. Hold the checker,
+toolchain, inventory, obligations, and feedback deadline fixed. Save the draft
+policy as `bonsai.json` in a separate review commit. Use
+`bonsai check --intent-base "$PROPOSED_POLICY_SHA" --no-report --json` from the
+measured tree. Compare the raw inventory and charged file roles before
+comparing totals. Keep the complete reports and immutable policy locators.
 
 ### Observed candidate calibration
 
-The advisory comparison for unmerged PR #71 candidate `a30fca2` measured the
-same Git tree `156ad348798feb56212abf8d9688fd8ba1a58897` twice. Both full checks
-rejected solely on size, at 744,370 of 24,371 tokens under `raw-v1` and 756,334
-of 24,371 cost units under the unapproved `weighted-v2` draft above. Each run
-completed analysis, passed 337 of 337 observations, and recorded 91 surface
-pairs and zero unrooted components. [Paired reports](https://github.com/jiggy/bonsai/actions/runs/48773786000/artifacts/16516149326) [Assurance comparison](https://github.com/jiggy/bonsai/actions/runs/48774254098/artifacts/16518120296)
+PR #71's unapproved weighted-v2 comparison on `a30fca2` rejected at 744,370
+raw tokens and 756,334 weighted units. Both runs completed 337 observations
+with zero unrooted components at 91 surface pairs. The numerical ceiling was
+24,371 in each run. [Paired reports](https://github.com/jiggy/bonsai/actions/runs/48773786000/artifacts/16516149326) · [Draft policy and procedure](https://github.com/jiggy/bonsai/blob/546d09733e37c86ba1663cabf3b4a282209f7239/docs/retained-history.md#match-the-root-calibration-on-one-tree)
+
+PR #74's weighted-v3 draft charged eligible governing instructions at 1500
+thousandths, declared passive content at 250, and all other material at 1000.
+It verified three WOFF2 assets and an exact portable reference copy. On
+`3ec84cc`, the raw check recorded 741,095 tokens and the draft recorded 724,744
+cost units. Both completed 337 observations with zero unrooted components and
+rejected solely on size at a numerical ceiling of 24,371. The paired archive
+preserves both check reports, policies, and per-file charge evidence. [Paired v3 evidence](https://github.com/jiggy/bonsai/tree/467f4ecceebb3b6d3634aa29e95ead7901eaec33#final-pr-74-tree-with-maintainer-approval)
+
+A same-tree measurement explains the change of units. Calibrate the target
+separately against the capabilities the project will sustain, comparable
+maintenance and growth, and its capacity to converge. Keep the active policy
+in effect until a separate reviewed decision approves the new target.

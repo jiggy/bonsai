@@ -8,11 +8,16 @@ import { requestNativeSession, SessionInterrupted, spawnNativeWorker } from './n
 import { nativeBinary, nativeRepair, NativeInstallError } from './native-install.ts'
 import { withBinding } from './inventory.ts'
 import type { HttpRoutes } from './http-routes.ts'
+import type { OnePages } from './one-pages.ts'
+import { defaultBunOptions } from './runtime-options.ts'
+import { isTsxFile } from './typescript-files.ts'
+import { validFilePackageReceipt, type FilePackageReceipt } from './file-package-receipt.ts'
 
 type Collection = {
   source: Source
   analysis: NonNullable<Snapshot['analysis']>
   interrupted?: boolean
+  filePackages?: FilePackageReceipt
 }
 type NativeResponse = {
   protocol: 2
@@ -23,6 +28,7 @@ type NativeResponse = {
   version: string
   elapsedMs: number
   timing: Timing
+  filePackages?: FilePackageReceipt
 }
 
 const require = createRequire(import.meta.url)
@@ -105,7 +111,9 @@ function validSource(value: unknown): value is Source {
         knownKeys(edge, ['from', 'to', 'kind', 'origin', 'sourceRef', 'runtime']) &&
         typeof edge.from === 'string' &&
         typeof edge.to === 'string' &&
-        ['reference', 'entry-point', 'module-initialization'].includes(String(edge.kind)) &&
+        ['reference', 'entry-point', 'module-initialization', 'verification'].includes(
+          String(edge.kind),
+        ) &&
         (edge.runtime === undefined || (edge.kind === 'reference' && edge.runtime === false)) &&
         edge.origin === 'static' &&
         reference(edge.sourceRef) &&
@@ -216,7 +224,10 @@ function consistentSource(source: Source, files: string[], bindings: string): bo
       (edge) =>
         components.has(edge.from) &&
         components.has(edge.to) &&
-        components.get(edge.from)?.file === edge.sourceRef.file,
+        components.get(edge.from)?.file === edge.sourceRef.file &&
+        (edge.kind !== 'verification' ||
+          (components.get(edge.from)?.kind === 'production' &&
+            components.get(edge.to)?.kind === 'test')),
     )
   )
     return false
@@ -241,6 +252,7 @@ function response(output: string, files: string[], bindings: string): NativeResp
     value.backend !== 'tsrs' ||
     value.version !== version ||
     value.diagnostics !== 'run' ||
+    (value.filePackages !== undefined && !validFilePackageReceipt(value.filePackages)) ||
     !Array.isArray(value.diagnosticCategories) ||
     JSON.stringify(value.diagnosticCategories) !== JSON.stringify(categories) ||
     !validSource(value.source) ||
@@ -267,6 +279,7 @@ async function nativeSource(
   signal?: AbortSignal,
   timeoutMs?: number,
   httpRoutes?: HttpRoutes,
+  onePages?: OnePages,
 ): Promise<NativeResponse> {
   const began = performance.now()
   if (signal?.aborted) throw new CollectorInterrupted('Command interrupted')
@@ -285,6 +298,8 @@ async function nativeSource(
     bindings,
     cwd: process.cwd(),
     httpRoutes,
+    onePages,
+    ...(files.some(isTsxFile) && { defaultRuntime: defaultBunOptions(true) }),
   })
   const inputs = withBinding(files, bindings)
   try {
@@ -404,15 +419,25 @@ export async function collectRustSource(
   timeoutMs?: number,
   timer?: Timer,
   httpRoutes?: HttpRoutes,
+  onePages?: OnePages,
 ): Promise<Collection> {
   let timing: Timing = { elapsedMs: 0, stages: [] }
   timer?.start('native', { report: () => timing })
   try {
-    const native = await nativeSource(root, files, bindings, signal, timeoutMs, httpRoutes)
+    const native = await nativeSource(
+      root,
+      files,
+      bindings,
+      signal,
+      timeoutMs,
+      httpRoutes,
+      onePages,
+    )
     timing = native.timing
     timer?.finishWith(timing.stages)
     return {
       source: native.source,
+      filePackages: native.filePackages,
       analysis: {
         engine: 'rust',
         backend: 'tsrs',

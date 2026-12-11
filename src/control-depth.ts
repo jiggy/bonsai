@@ -1,4 +1,5 @@
 import type ts from 'typescript'
+import { isTypeScriptFile } from './typescript-files.ts'
 
 export type StructuralPolicy = { metric: 'control-depth-v1'; maxDepth: number }
 export type ControlDepthRegion = {
@@ -39,13 +40,13 @@ export function validateStructuralPolicy(value: unknown): void {
 export function controlDepthSupported(
   files: readonly { file: string; executable?: boolean }[],
 ): boolean {
-  const typescript = (file: string) => /\.[cm]?ts$/.test(file)
   return (
     files.every(({ executable }) => executable === undefined || typeof executable === 'boolean') &&
-    files.some(({ file }) => typescript(file)) &&
+    files.some(({ file }) => isTypeScriptFile(file)) &&
     !files.some(
       ({ file, executable }) =>
-        !typescript(file) && (executable === true || /\.(?:py[wi]?|rs|[cm]?jsx?|tsx)$/.test(file)),
+        !isTypeScriptFile(file) &&
+        (executable === true || /\.(?:py[wi]?|rs|[cm]?jsx?)$/.test(file)),
     )
   )
 }
@@ -65,7 +66,7 @@ export function validControlDepth(
   )
     return false
   const expected = new Set(
-    files.filter(({ file }) => /\.[cm]?ts$/.test(file)).map(({ file }) => file),
+    files.filter(({ file }) => isTypeScriptFile(file)).map(({ file }) => file),
   )
   const modules = new Set<string>()
   const identities = new Set<string>()

@@ -76,7 +76,7 @@ Implement Bonsai’s CLI and contract-rooted budget gate. See the
   default Bun elision explicit and block ambiguous import modes. Block recognized unresolved or
   unmaintained inputs. Charge full files independently of their ancestry.
 - The internal computed-binding loader recognizes only the known worker import of the validated
-  target built from its effective project, config and fingerprint. Match both installed module
+  target built from its effective project, config, fingerprint and optional package receipt. Match both installed module
   contents and native symbol linkage and require the matching binding receipt. Preserve provenance
   without broad registry ancestry. Keep JSON data modules measured and fingerprinted and other
   computed imports unsupported. For literal UTF-8 resources require canonical regular, symlink-free
@@ -92,12 +92,38 @@ Implement Bonsai’s CLI and contract-rooted budget gate. See the
   contexts without changing legacy aggregate coverage or file charges. See
   [file-set assurance](../docs/verification.md#require-maintained-production-file-scope).
 
+### Maintained TSX and One pages
+
+- Follow the [supported configuration](../docs/integrations.md#connect-a-literal-one-page).
+  Require the single measured standalone configuration and regular optional Bun configuration.
+  Use the pinned compiler with explicit maintained roots and full diagnostics. Resolve aliases,
+  JSX tags, spread attributes, shorthand bindings and overloads natively. Preserve erased type
+  edges and full file charge. Unsupported compiler context leaves analysis incomplete, and emitted
+  TSX coverage remains unknown.
+- The [JSX type adapter](jsx-augmentation.ts) proves exact type-only augmentation dependencies
+  against a native snapshot with one masked declaration. Keep the candidate's original bytes.
+  Charge unused augmentations and ambient wildcard declarations without ancestry. Only admit
+  the bounded unused wildcard shape after checking loaded external references.
+- [Copied package ownership](file-packages.ts) requires measured authored inputs and matching
+  installation bytes, ESM metadata, lock destination and native/Bun resolutions. Measure the
+  author's files and resolve external imports from the installed context. Block opaque module
+  re-exports and alternate native or Bun access to the owned files. Use the archive's own
+  dependency context for historical analysis.
+- [Package receipts](file-package-receipt.ts) bind original bytes, resolved endpoints and configuration
+  ownership to the effective fingerprint. Check them in a fresh runtime after analysis, before
+  registry import and after verification. Never install dependencies during a check.
+- [One page selection](one-pages.ts) binds named default production functions and literal ancestor
+  layouts to the exact maintained build manifest and path table. The registered browser callable
+  inherits test ancestry. Expose a missing or contradictory route as incomplete. Independent
+  browser verification establishes rendered behavior.
+
 ### Native collection and tool identity
 
 - Use pinned tsrs for production TypeScript semantics with exact diagnostics, locations, ambient
   discovery and binding receipts, including on the base. Keep the reference compiler out of runtime.
   Lexical parsing and scanning remain allowed. Query exact identifier positions and required whole
-  expressions, always including the binding-loader target and possible aliases, globals and shadows.
+  expressions, including direct binding-loader initializers and possible aliases, globals and shadows.
+  Group dynamic module export lookups per resolved module within the fresh analysis.
   Require exactly one result per requested location. Keep cache reuse within fresh analyses, full
   source equality, and full-walk fallback for unknown ranges or missing spans. Preserve the full
   preprocessor check for case-insensitive `no-default-lib` directives. See

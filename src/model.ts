@@ -3,6 +3,7 @@ import type { ExecutionIdentity } from './identity.ts'
 import type { RunnerRequirement, RunnerEvidence } from './runners.ts'
 import type { DomainStepDefinition } from './domain-steps.ts'
 import type { HttpRoutes } from './http-routes.ts'
+import type { OnePages } from './one-pages.ts'
 import type { JigRouteFact, JigRouteReceipt } from './jig-evidence.ts'
 import type { IntentAssessment, IntentConfig } from './intent.ts'
 import type {
@@ -22,7 +23,7 @@ export type Component = Reference & {
 export type Relationship = {
   from: string
   to: string
-  kind: 'reference' | 'entry-point' | 'module-initialization'
+  kind: 'reference' | 'entry-point' | 'module-initialization' | 'verification'
   origin: 'static'
   runtime?: false
   sourceRef: Reference
@@ -76,6 +77,7 @@ export type Config = {
   exclude?: string[]
   bindings: string
   httpRoutes?: HttpRoutes
+  onePages?: OnePages
   policy: Policy
   runners?: RunnerRequirement[]
   intent?: IntentConfig

@@ -633,10 +633,10 @@ not runtime coverage or a proof that every statement is necessary. Splitting a
 helper can reduce local depth without reducing retained cost; all files remain
 fully charged. TypeScript syntax is measured before compiler desugaring.
 
-The current metric requires a nonempty maintained TypeScript scope. Recognized
-Python (including stubs), Rust, JavaScript, JSX, and TSX files leave diagnostics
-partial; enabling the requirement then reports incomplete until their language
-adapter supports the metric. Data files remain charged without blocking it.
+The current metric requires a nonempty maintained TypeScript scope. The native
+collector measures supported TSX alongside TypeScript. Python (including stubs),
+Rust, JavaScript, and other JSX modes leave the metric incomplete when required.
+Data files remain charged without blocking it.
 Executable metadata, when supplied by an adapter, also prevents an unsupported
 file from being claimed as measured. This is a bounded file-type and metadata
 check, not universal detection of embedded executable code.
@@ -744,13 +744,15 @@ required supporting reports and floors, and
 This is a static ancestry approximation. Classes and function bodies are atomic.
 References establish eligibility. Runtime use and necessity require other
 evidence. The file-based HTTP adapter checks a declared route's handler
-connection. Framework dispatch, rendered behavior, queues, dependency injection,
+connection. The One page adapter connects a reviewed literal SPA action to the
+built route's maintained TSX export. Framework dispatch, rendered behavior, queues, dependency injection,
 general asset reads, and dynamically accessed exports need separate support.
 Literal dynamic imports support statically selected named exports, including
 named destructuring within functions. General computed module paths and computed
 namespace selections remain incomplete within the collector's detection boundary.
-Binary assets and JSX also need dedicated adapters.
-[File-based HTTP routes](https://github.com/jiggy/bonsai/blob/main/docs/integrations.md#connect-a-literal-file-based-http-route)
+Binary assets and other JSX modes need dedicated support.
+[File-based HTTP routes](https://github.com/jiggy/bonsai/blob/main/docs/integrations.md#connect-a-literal-file-based-http-route) ·
+[Literal One pages](https://github.com/jiggy/bonsai/blob/main/docs/integrations.md#connect-a-literal-one-page)
 
 Bonsai's internal binding-loader adapter recognizes the exact collector pattern
 that imports a validated project target. Before importing, it checks the selected

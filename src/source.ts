@@ -12,6 +12,10 @@ import { createJigRouteAdapter } from './jig-routes.ts'
 import type { JigRouteFact } from './jig-evidence.ts'
 import { plainTokens } from './source-cost.ts'
 import { checkHttpRoutes, type HttpRoutes } from './http-routes.ts'
+import { onePageEntries, type OnePages } from './one-pages.ts'
+import { isTsxFile, isTypeScriptFile } from './typescript-files.ts'
+import { bindingIdentifiers, jsxTagReference } from './typescript-syntax.ts'
+import type { TypeModuleUses } from './jsx-augmentation.ts'
 
 export { inventory, fingerprint } from './inventory.ts'
 
@@ -57,7 +61,7 @@ export function measureSource(root: string, files: string[]): Source {
       tokens: countTokens(readFileSync(resolve(root, file), 'utf8'), /\.[cm]?ts$/.test(file)),
     })
     if (
-      (/\.[cm]?[jt]sx?$/.test(file) && !/\.[cm]?ts$/.test(file)) ||
+      (/\.[cm]?[jt]sx?$/.test(file) && !isTypeScriptFile(file)) ||
       file.endsWith('.rs') ||
       file.endsWith('.py')
     )
@@ -74,6 +78,31 @@ function fileKind(file: string, bindings: string): Component['kind'] {
       : 'production'
 }
 
+function overloadSignatures(ast: ts.SourceFile, checker: ts.TypeChecker) {
+  const signatures = new Map<ts.Node, ts.FunctionDeclaration[]>()
+  const merged = new Set<ts.Node>()
+  for (const [index, statement] of ast.statements.entries()) {
+    if (!ts.isFunctionDeclaration(statement) || !statement.name || !statement.body) continue
+    const symbol = checker.getSymbolAtLocation(statement.name)
+    if (!symbol) continue
+    const group: ts.FunctionDeclaration[] = []
+    for (let before = index - 1; before >= 0; before--) {
+      const signature = ast.statements[before]!
+      if (
+        !ts.isFunctionDeclaration(signature) ||
+        signature.name?.text !== statement.name.text ||
+        signature.body ||
+        checker.getSymbolAtLocation(signature.name) !== symbol
+      )
+        break
+      group.push(signature)
+      merged.add(signature)
+    }
+    if (group.length) signatures.set(statement, group.reverse())
+  }
+  return { signatures, merged }
+}
+
 /** Shared Bonsai rules consume resolved semantic facts. */
 export function collectSourceGraph(
   root: string,
@@ -82,13 +111,18 @@ export function collectSourceGraph(
   source: Source,
   program: ts.Program,
   httpRoutes?: HttpRoutes,
+  onePages?: OnePages,
+  typeModules?: TypeModuleUses,
 ): Source {
-  const scriptFiles = files.filter((file) => /\.[cm]?ts$/.test(file))
+  const scriptFiles = files.filter(isTypeScriptFile)
+  const hasTsx = scriptFiles.some(isTsxFile)
   source.controlDepth = { metric: 'control-depth-v1', complete: false, regions: [] }
   const checker = program.getTypeChecker()
   const runtimeBearing = runtimeCoverageScope(root, files)
   const nodes = new Map<ts.Node, Component>()
   const symbols = new Map<ts.Symbol, Component>()
+  const measuredFiles = new Map(source.files.map((file) => [file.file, file]))
+  const componentIds = new Set(source.components.map(({ id }) => id))
   const unalias = (symbol: ts.Symbol | undefined) =>
     symbol && (symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol)
   const reference = (node: ts.Node) => ({
@@ -97,38 +131,80 @@ export function collectSourceGraph(
   })
   for (const file of scriptFiles) {
     const ast = program.getSourceFile(resolve(root, file))!
+    const tsx = isTsxFile(file)
+    if (tsx && (file === bindings || !ts.isExternalModule(ast) || ast.referencedFiles.length))
+      source.problems.push(
+        `Rust checker unsupported: ${file} needs module syntax and a separate TypeScript action registry`,
+      )
+    if (
+      tsx &&
+      ts
+        .getLeadingCommentRanges(ast.text, 0)
+        ?.some(({ pos, end }) =>
+          /@(?:jsx(?:Factory|Frag|ImportSource|Runtime)?|ts-nocheck)\b/i.test(
+            ast.text.slice(pos, end),
+          ),
+        )
+    )
+      source.problems.push(
+        `Rust checker unsupported: Remove the compiler directive from ${file} and use its tsconfig.json`,
+      )
     source.controlDepth.regions.push(...measureControlDepth(ts, ast, file))
-    const measured = source.files.find((entry) => entry.file === file)!
-    measured.kind = fileKind(file, bindings)
+    const measured = measuredFiles.get(file)!
+    const kind = fileKind(file, bindings)
+    measured.kind = kind
     const executable = runtimeBearing(ast)
     if (executable === undefined) delete measured.executable
     else measured.executable = executable
+    const overloads = hasTsx ? overloadSignatures(ast, checker) : undefined
     for (const statement of ast.statements) {
-      if (ts.isImportDeclaration(statement) || ts.isExportDeclaration(statement)) continue
+      if (
+        ts.isImportDeclaration(statement) ||
+        ts.isExportDeclaration(statement) ||
+        overloads?.merged.has(statement)
+      )
+        continue
       const declarations = ts.isVariableStatement(statement)
         ? [...statement.declarationList.declarations]
         : [statement]
       for (const node of declarations) {
+        const signatures = overloads?.signatures.get(node)
         const named = node as ts.NamedDeclaration
-        const name = named.name?.getText() ?? `<top-level:${node.getStart()}>`
+        const pattern = hasTsx && ts.isVariableDeclaration(node) && !ts.isIdentifier(node.name)
+        const name = pattern
+          ? `<binding:${node.getStart()}>`
+          : (named.name?.getText() ?? `<top-level:${node.getStart()}>`)
         const component: Component = {
           ...reference(node),
           id: `${file}#${name}`,
           name,
-          kind: fileKind(file, bindings),
-          tokens: countTokens(node.getText(), true),
+          kind,
+          tokens:
+            countTokens(node.getText(), !tsx) +
+            (signatures?.reduce((cost, member) => cost + countTokens(member.getText(), !tsx), 0) ??
+              0),
         }
-        if (named.name && !ts.isIdentifier(named.name))
+        const typeModule = ts.isModuleDeclaration(node) && typeModules?.has(node)
+        if (named.name && !ts.isIdentifier(named.name) && !pattern && !typeModule)
           source.problems.push(`Unsupported declaration: ${component.id}`)
-        if (source.components.some((existing) => existing.id === component.id))
+        if (componentIds.has(component.id))
           source.problems.push(
             `Duplicate or overloaded component requires an adapter: ${component.id}`,
           )
+        componentIds.add(component.id)
         nodes.set(node, component)
+        if (signatures) for (const signature of signatures) nodes.set(signature, component)
         source.components.push(component)
-        const symbol = named.name && unalias(checker.getSymbolAtLocation(named.name))
-        if (symbol) symbols.set(symbol, component)
-        if (file === bindings && ts.isVariableDeclaration(node) && name === 'actions') {
+        const names = pattern
+          ? bindingIdentifiers(ts, node.name)
+          : named.name && !typeModule
+            ? [named.name]
+            : []
+        for (const declaration of names) {
+          const symbol = unalias(checker.getSymbolAtLocation(declaration))
+          if (symbol) symbols.set(symbol, component)
+        }
+        if (file === bindings && !tsx && ts.isVariableDeclaration(node) && name === 'actions') {
           source.registry = component.id
           if (
             !node.initializer ||
@@ -144,7 +220,7 @@ export function collectSourceGraph(
     }
   }
   const bindingSource = program.getSourceFile(resolve(root, bindings))
-  if (bindingSource) {
+  if (bindingSource && !isTsxFile(bindings)) {
     const domain = collectDomainSteps(ts, bindingSource, bindings)
     source.problems.push(...domain.problems)
     if (domain.definitions.length) {
@@ -157,7 +233,7 @@ export function collectSourceGraph(
     owner: Component,
     target: Component | undefined,
     node: ts.Node,
-    kind: 'reference' | 'entry-point' | 'module-initialization' = 'reference',
+    kind: Source['relationships'][number]['kind'] = 'reference',
     runtime = true,
   ) => {
     if (!target || target.id === owner.id) return
@@ -180,6 +256,18 @@ export function collectSourceGraph(
     }
     seen.set(key, edge)
     source.relationships.push(edge)
+  }
+  for (const [module, sites] of typeModules ?? []) {
+    const target = nodes.get(module)
+    for (const site of sites) {
+      for (let node: ts.Node | undefined = site; node; node = node.parent) {
+        const owner = nodes.get(node)
+        if (owner) {
+          connect(owner, target, site, 'reference', false)
+          break
+        }
+      }
+    }
   }
   const subprocess = createSubprocessAdapter(root, files, program)
   const jigRoute = createJigRouteAdapter(root, files, program)
@@ -227,12 +315,11 @@ export function collectSourceGraph(
       !ts.isFunctionDeclaration(primitive) ||
       primitive.name?.text !== 'projectBindingTarget' ||
       primitive.getSourceFile().text !== implementations.get('binding-target.ts') ||
-      initializer.arguments.length !== 3
+      initializer.arguments.length !== 4
     )
       return false
-    return [0, 1, 2].every((parameter, index) => {
-      const name = owner.parameters[parameter]?.name
-      const value = initializer.arguments[index]!
+    return initializer.arguments.every((value, index) => {
+      const name = owner.parameters[index]?.name
       return (
         name &&
         ts.isIdentifier(name) &&
@@ -244,7 +331,30 @@ export function collectSourceGraph(
   const runtimeUses = new Set<ts.Symbol>()
   const launches: { owner: Component; node: ts.Node; file: string }[] = []
   for (const [node, owner] of nodes) {
+    const tsx = isTsxFile(owner.file)
     const visit = (child: ts.Node): void => {
+      if (
+        tsx &&
+        ts.isJsxOpeningLikeElement(child) &&
+        ((!ts.isIdentifier(child.tagName) && !ts.isPropertyAccessExpression(child.tagName)) ||
+          !ts.findAncestor(child, ts.isFunctionLike))
+      ) {
+        source.problems.push(
+          `Rust checker unsupported: JSX tag at ${owner.file}:${reference(child).line}. Use a named or member tag inside a function`,
+        )
+        return
+      }
+      if (
+        tsx &&
+        ((ts.isJsxAttribute(child) && !ts.isIdentifier(child.name)) ||
+          (ts.isJsxExpression(child) && child.dotDotDotToken) ||
+          (ts.isJsxOpeningFragment(child) && !ts.findAncestor(child, ts.isFunctionLike)))
+      ) {
+        source.problems.push(
+          `Rust checker unsupported: JSX expression at ${owner.file}:${reference(child).line}. Use supported attributes and render inside a function`,
+        )
+        return
+      }
       if (ts.isCallExpression(child) && owner.kind !== 'test') {
         const selected = resource(child)
         if (selected && 'problem' in selected)
@@ -252,7 +362,7 @@ export function collectSourceGraph(
         else if (selected) {
           let target = resources.get(selected.file)
           if (!target) {
-            const measured = source.files.find((entry) => entry.file === selected.file)!
+            const measured = measuredFiles.get(selected.file)!
             target = {
               file: selected.file,
               line: 1,
@@ -382,11 +492,24 @@ export function collectSourceGraph(
         }
       }
       if (ts.isIdentifier(child)) {
+        const parent = child.parent
+        const tag = tsx ? jsxTagReference(ts, child) : undefined
+        if (
+          tsx &&
+          ((ts.isJsxAttribute(parent) && parent.name === child) ||
+            ts.isJsxClosingElement(parent) ||
+            tag === 'intrinsic')
+        )
+          return
         const original = checker.getSymbolAtLocation(child)
+        const symbol = unalias(original)
+        if (tag === 'component' && (!symbol || symbol.getName() === 'unknown'))
+          source.problems.push(
+            `Rust checker unsupported: Can't resolve JSX component ${child.text} at ${owner.file}:${reference(child).line}. Use a locally declared or imported component`,
+          )
         if (original) {
           const runtime = runtimeReference(child)
           if (runtime) runtimeUses.add(original)
-          const symbol = unalias(original)
           const target = symbol && symbols.get(symbol)
           connect(owner, target, child, 'reference', runtime)
         }
@@ -411,7 +534,8 @@ export function collectSourceGraph(
         }
         const symbol = unalias(checker.getSymbolAtLocation(property.initializer))
         const target = symbol && symbols.get(symbol)
-        if (!target || target.kind !== 'production')
+        const page = onePages && Object.hasOwn(onePages.actions, property.name.text)
+        if (!target || (target.kind !== 'production' && !(page && target.kind === 'test')))
           source.problems.push(`Cannot resolve action handler: ${property.name.text}`)
         else if (Object.hasOwn(source.actions, property.name.text))
           source.problems.push(`Duplicate action: ${property.name.text}`)
@@ -420,6 +544,18 @@ export function collectSourceGraph(
     }
   }
   if (httpRoutes) checkHttpRoutes(ts, root, httpRoutes, source, program, nodes, symbols)
+  if (onePages)
+    for (const { page, declaration, handler, layouts } of onePageEntries(
+      ts,
+      root,
+      onePages,
+      source,
+      program,
+      nodes,
+    )) {
+      for (const layout of layouts) connect(page, layout, declaration, 'entry-point')
+      connect(page, handler, declaration, 'verification')
+    }
   moduleInitialization(root, source, program, nodes, entries, runtimeUses, launches, connect)
   // Imported local modules must be inside the measured inventory.
   const included = new Set(files.map((file) => resolve(root, file)))

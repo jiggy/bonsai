@@ -13,7 +13,7 @@ Explain Bonsai’s purpose, supported behavior and limits.
 | Agent intake, experience-design handoff, exceptional cost and delivery | [Agent workflow](agent-workflow.md) |
 | Setup, reviewed scope, trials, withdrawal and recovery probes | [Adoption](adoption.md) |
 | Runner results, maintained-file coverage and execution identity | [Verification](verification.md) |
-| Literal domain steps, named HTTP routes and reviewed Jig bindings | [Integrations](integrations.md) |
+| Literal domain steps, named HTTP routes, One pages and reviewed Jig bindings | [Integrations](integrations.md) |
 | Native engine, platform repairs, performance, Cargo probe and standalone bindings | [Native backend](native-prototype.md), [performance](performance.md), [Cargo probe](rust-adapter.md) and [standalone Rust](standalone-rust.md) |
 | Checkout setup, publishing and official release recovery | [Maintainers](maintainers.md) and [releases](releases.md) |
 | Retained-cost replay and backfill, temporary manual root review, calibration and provenance | [Retained history](retained-history.md) and [checkpoint summaries](retained-history.json) |
