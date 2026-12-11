@@ -171,65 +171,41 @@ file cost regardless of how many recognized readers remain.
 
 ## Native semantic backend
 
-`check` and `explain` use the pinned tsrs compiler for
-program construction, all compiler diagnostic categories, and symbol resolution.
-The existing Bun frontend launches a Bun semantic worker using tsrs's asynchronous
-SDK. `--engine rust` remains a compatibility spelling; other engines are rejected.
-No TypeScript reference compiler ships in the runtime sources. TypeScript's lexical
-scanner and source parser still supply the exact metric and local ASTs; shared
-Bonsai rules consume native semantic facades. Batched symbol and type queries
-avoid a request for each identifier. Owned and imported declarations are resolved
-back to source locations without granting unused exports ancestry.
+The Bun semantic worker uses tsrs's asynchronous SDK. Bonsai's shared rules
+consume native semantic facades. Batching avoids a request per identifier,
+and mapping owned and imported declarations to source locations leaves
+unused exports without ancestry. The adapter passes the explicit root
+files and preserves the reference's ambient type discovery.
+[Native analysis](native-prototype.md#analysis-and-verification)
 
-The native CLI parent defers compiler dependencies to its semantic worker.
-Standard JSON configuration objects use equivalent native parsing; JSONC,
-malformed input, and unusual property keys retain the reference parser and exact
-diagnostics. Contract compilation loads inside its measured phase. These startup
-changes do not cache action results. Concurrent verification isolates scenarios;
-`--serial` preserves ordered scenarios with shared modules in a fresh process.
+The CLI parent defers compiler dependencies to its worker. Standard JSON
+objects use equivalent native configuration parsing. JSONC, malformed
+inputs, and unusual property keys retain the reference parser and exact
+diagnostics. Contract compilation loads inside its measured phase.
 
-Native verification opens a private local broker scoped to that invocation.
-The isolated profile owns a broker per execution lane, avoiding contention between
-its concurrent scenarios. Matching nested CLI processes reuse that lane's Bun
-lexical worker, which starts lazily.
-Each request creates and closes its own SDK and native compiler process, using
-fresh programs, file reads, diagnostics, and source maps. Application modules and
-runtime evidence remain isolated in fresh verification processes. The broker
-does not cache source facts or action responses. Simple projects without nested
-native requests never start another semantic worker.
+Verification creates an invocation-scoped broker per execution lane. A
+matching nested CLI request lazily starts that lane's Bun lexical worker.
+Each request uses fresh file reads, source maps, programs, and diagnostics.
+Application process boundaries follow the selected verification profile.
+The broker reuses loaded lexical modules without caching source facts,
+action responses, or evidence. [Invocation-scoped worker reuse](native-prototype.md#invocation-scoped-worker-reuse)
 
-Worker reuse requires the same installed checker, selected binary, and compiler
-environment, including runtime preload options. Private CLI settings and cosmetic
-output controls do not change the compiler context. Lazy startup uses the captured
-environment rather than later mutations in the owning process.
-An explicitly busy worker permits concurrent callers to use their ordinary fresh
-native path; broken matching sessions fail explicitly. Request identities and
-collector validation acknowledgments prevent stale or malformed output from
-becoming another request's facts. Cancellation retires the active worker and its
-compiler; owning verification closes the broker and sockets before completing.
-The existing command and feedback deadlines include this work. The session is
-private execution context, not a user configuration or a persistent cache.
+Reuse keys include the installed checker, selected binary, and captured
+compiler environment, including preload options. Private CLI settings and
+cosmetic output controls leave that context unchanged. Lazy startup uses the
+captured environment even if the owner subsequently changes its own.
 
-The adapter supplies the same explicit root files and preserves the reference's
-ambient type discovery. TypeScript 5.9 and tsrs's pinned TypeScript 7 compiler are
-not universally equivalent. Known default-library directive differences and local
-parser gaps produce explicit incomplete analysis, never a fallback pass. Compiler
-diagnostics, unsupported inputs, and interrupted analysis prevent verification.
+The parent validates protocol identity, complete diagnostic categories,
+source facts, and timing shapes. It bounds output and requests graceful
+cancellation so the compiler is killed and reaped, with forced process-group
+cleanup when needed. The command and feedback deadlines include worker
+cleanup and broker and socket closure. [Native install and runtime failures](native-prototype.md)
 
-The parent validates protocol identity, complete diagnostic categories, source
-facts, and timing shapes. It bounds output and deadlines, requests graceful worker
-cancellation so the compiler is killed and reaped, and forces process-group cleanup
-if necessary. Missing or broken installations use the existing CLI error path.
-Native metadata records the backend, pinned version, native diagnostic validation,
-and completion state. Base and candidate both use the native checker.
-
-Development comparisons run the TypeScript reference separately on identical
-inputs, comparing diagnostics, token costs, graph facts, ancestry, and policy
-results. Real CLI tests require candidate-bound observations. Fresh-process
-benchmarks record completed checks and actual evidence as well as timings; an
-incomplete run cannot establish a completed-gate speedup. Native benchmark protocol 3
-records repeated-run consistency and completion without comparing identical runtime
-aliases as different engines. See [native scope and commands](native-prototype.md).
+Development conformance comparisons establish source, ancestry, and policy
+agreement on fixtures. Real CLI tests require candidate-bound observations.
+Fresh-process benchmarks measure actual completed work and report partial
+runs with their completion state. [Conformance commands](native-prototype.md#development-conformance-checks) ·
+[Benchmark methodology](performance.md#measure-a-complete-check)
 
 ## Deliberate gaps
 

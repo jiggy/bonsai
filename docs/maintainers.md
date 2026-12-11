@@ -22,9 +22,10 @@ bun run demo
 ```
 
 After CLI changes, regenerate the command reference with
-`bun run --silent bonsai help --markdown > docs/cli.md`. Use the separate
-[TypeScript oracle and benchmarks](performance.md) to compare native
-analysis and timings.
+`bun run --silent bonsai help --markdown > docs/cli.md`.
+Use the development oracle for source parity and fresh checks for
+end-to-end timing. [Conformance commands](native-prototype.md#development-conformance-checks) ·
+[Benchmark methodology and results](performance.md#measure-a-complete-check)
 
 ## Try the current source
 
