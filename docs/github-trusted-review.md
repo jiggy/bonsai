@@ -7,6 +7,16 @@ interface and strict candidate CI verdict.
 
 ## Review the scope change
 
+From the candidate checkout, use the same profile as the protected check:
+
+```sh
+bonsai explain --scope-plan isolated --intent-base origin/main --json
+```
+
+Choose `serial` for ordered verification. Select the reviewed base explicitly.
+The JSON supplies the resolved base commit and exact comparison. Exit 2 means
+the inputs are incomplete. A completed review has no approval authority.
+
 Read the exact compiled before and after plans in the selected execution profile.
 For each added or removed occurrence, review the commitment links, ordered action
 inputs, selectors, and expected values. In an outline, each expanded row is an

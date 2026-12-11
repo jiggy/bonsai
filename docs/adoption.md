@@ -144,7 +144,8 @@ When several commitments pursue the same outcome, give it a stable ID in
 Set `objective` to `pickup-completion` on each participating commitment. Keep
 each experiment's rule and evidence in its own decision record. The human
 Product review groups the commitments and shows the shared metric reference.
-Use `bonsai explain objective pickup-completion` to see established and retired
+Use `bonsai explain objective pickup-completion` to see current trial and
+retirement records alongside established and retired
 experiments for that outcome before designing a new trial. The lookup includes
 saved product and operational findings. Follow the links for the full decisions.
 
@@ -290,6 +291,9 @@ the reviewed scenario order also applies to the historical and replacement plans
 Every scenario keeps its own step order in both profiles.
 
 Changes to inputs, expected results, or commitment links change the fingerprint.
+Run `bonsai explain --scope-plan isolated --intent-base REVISION --json` to
+review exact changes on the candidate. Choose `serial` for the
+`check --serial` profile. Use the resulting comparison during protected review.
 Review stronger examples and equivalent rewrites within an existing promise as
 engineering changes, then use the protected plan transition to record any new
 fingerprints. A new or withdrawn promise needs a material scope decision.

@@ -109,13 +109,14 @@ Docs: https://github.com/jiggy/bonsai/blob/main/docs/cli.md#check
 ## explain
 
 ```text
-Explain retained code or review past experiments
+Inspect retained code, product objectives, or scenario plans
 
 USAGE
   bonsai explain <file-or-component> [flags]
   bonsai explain objective <id> [flags]
+  bonsai explain --scope-plan <isolated|serial> --intent-base <revision> [flags]
 
-Inspects ancestry and relationships without running handlers. Shows paths to product commitments and jobs when intent is configured. Use - to read one file or component target per line from stdin. Explain an objective to read established and retired experiment findings from the effective intent.
+Inspects ancestry and relationships without running handlers. Shows paths to product commitments and jobs when intent is configured. Use - to read one file or component target per line from stdin. Inspect an objective for active commitments and past experiment findings. Use --scope-plan for an exact comparison with a reviewed base. Choose isolated for the default check profile or serial for check --serial.
 
 EXAMPLES
   $ bonsai explain src/checkout.ts --root examples/checkout
@@ -128,6 +129,7 @@ OPTIONS
       --intent-base string  Git revision supplying reviewed rules and the historical intent plan
       --policy string       explicit policy file, or - for piped JSON
       --engine string       TypeScript compatibility option: rust
+      --scope-plan string   compare scenario plans with isolated or serial execution
       --timeout string      command deadline in seconds (default none)
       --limit string        maximum human results (default 20, 0 shows all)
   -j, --json                write JSON data and JSON errors
@@ -274,14 +276,16 @@ Save and compare retained-cost checkpoints
 USAGE
   bonsai history <report-or-checkpoint>... [flags]
 
-Reads saved check reports or compact checkpoints. Use --json to save checkpoints and --policy to project budget fit under another policy. Use - for one piped input. Never runs historical handlers.
+Reads saved check reports or compact checkpoints. Use --json to save checkpoints, --policy to replay a full configuration, or --budget to replay only the budget. Use - for one piped input. Never runs historical handlers.
 
 EXAMPLES
   $ bonsai history root-check.json --revision "$REVISION" --json > checkpoint.json
   $ bonsai history baseline.json checkpoint.json --policy proposed-bonsai.json
+  $ bonsai history baseline.json checkpoint.json --budget proposed-budget.json
 
 OPTIONS
       --policy string       explicit policy file, or - for piped JSON
+      --budget string       budget-only replay input, or - for piped JSON
       --revision string     full Git commit associated with one saved check report
       --timeout string      command deadline in seconds (default none)
   -j, --json                write JSON data and JSON errors

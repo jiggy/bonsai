@@ -18,6 +18,10 @@ Report digests and Git labels support investigation and cannot attest execution.
 
 ## Compare a policy against saved measurements
 
+Use `bonsai history baseline.json candidate.json --policy proposed-bonsai.json`
+for full-config replay. Use `--budget proposed-budget.json` for budget-only
+replay. Either file can be piped with `-` when the saved reports come from files.
+
 Full-config replay requires matching non-budget configuration for each record.
 Use it to check a proposal that changes the ceiling or pricing under the same
 maintained paths, exclusions, bindings, intent rules, runners, and other gate

@@ -258,12 +258,24 @@ export function reviewIntentPlan(
   }
 }
 
-function matches(cases: IntentCase[], plan: string[], ordered: boolean) {
-  if (cases.length !== plan.length) return false
-  const actual = cases.map(({ fingerprint }) => fingerprint)
+function matches(actual: string[], plan: string[], ordered: boolean) {
+  if (actual.length !== plan.length) return false
   const expected = ordered ? plan : [...plan].sort()
-  if (!ordered) actual.sort()
-  return actual.every((fingerprint, index) => fingerprint === expected[index])
+  return (ordered ? actual : [...actual].sort()).every(
+    (fingerprint, index) => fingerprint === expected[index],
+  )
+}
+
+export function matchesReviewedBase(
+  config: Extract<IntentConfig, { mode: 'enforce' }>,
+  fingerprints: string[],
+  profile: Verification['profile'],
+) {
+  const ordered = profile === 'in-process-v1'
+  return (
+    matches(fingerprints, config.approved, ordered) ||
+    (config.transition !== undefined && matches(fingerprints, config.transition, ordered))
+  )
 }
 
 function commitmentFor(config: IntentConfig, tag: string) {
@@ -302,7 +314,7 @@ export function assessIntent(
   }
   if (config.mode === 'review') return result
 
-  const historical = base ? footprints(base) : undefined
+  const historical = base && footprints(base).map(({ fingerprint }) => fingerprint)
   const ordered = profile === 'in-process-v1'
   let plan = config.approved
   if (historical) {
@@ -310,7 +322,10 @@ export function assessIntent(
       plan = config.transition
     else if (!matches(historical, config.approved, ordered)) {
       result.problems.push('The selected base matches neither reviewed intent plan')
-    } else if (config.transition && matches(cases, config.transition, ordered))
+    } else if (
+      config.transition &&
+      matches(cases.map(({ fingerprint }) => fingerprint), config.transition, ordered)
+    )
       plan = config.transition
   }
 

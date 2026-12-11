@@ -28,9 +28,12 @@ import {
   duration,
   guardrailLine,
   lifecycleMessage,
+  productEvidenceLines,
   timingLines,
+  upstreamReviewLines,
   withTiming,
 } from './check-report.ts'
+import { projectProductReview } from './product-review.ts'
 import { Timer } from './timing.ts'
 import type { HumanLine } from './cli-interface.ts'
 
@@ -277,6 +280,7 @@ async function stdin(): Promise<string> {
 
 const shellWord = (value: string) =>
   /^[A-Za-z0-9_./:@=-]+$/.test(value) ? value : "'" + value.replaceAll("'", "'\\''") + "'"
+const plainField = (field: string) => JSON.stringify(field).slice(1, -1)
 
 async function tool(file: string, parameters: string[], input?: Buffer): Promise<Buffer> {
   checkDeadline()
@@ -543,9 +547,22 @@ async function main(): Promise<void> {
       'USAGE',
       'Use --limit with a non-negative integer, or --limit 0 for all results',
     )
+  const scopePlan = text('scope-plan')
+  if (
+    scopePlan !== undefined &&
+    ((scopePlan !== 'isolated' && scopePlan !== 'serial') ||
+      operands.length ||
+      !text('intent-base')?.trim())
+  )
+    throw new CliError(
+      '--scope-plan needs isolated or serial, an explicit --intent-base, and no targets',
+      'USAGE',
+      'bonsai explain --scope-plan isolated --intent-base origin/main',
+    )
   let prompted = false
   if (
     command === 'explain' &&
+    scopePlan === undefined &&
     !operands.length &&
     process.stdin.isTTY &&
     process.stderr.isTTY &&
@@ -563,7 +580,7 @@ async function main(): Promise<void> {
     }
     prompted = Boolean(operands[0])
   }
-  if (command === 'explain' && (!operands.length || !operands[0]))
+  if (command === 'explain' && scopePlan === undefined && (!operands.length || !operands[0]))
     throw new CliError(
       'Missing file or component',
       'USAGE',
@@ -572,6 +589,7 @@ async function main(): Promise<void> {
   if (
     ((command === 'check' || command === 'init') && operands.length) ||
     (command === 'explain' &&
+      scopePlan === undefined &&
       operands.length !== 1 &&
       !(operands.length === 2 && operands[0] === 'objective' && operands[1]?.trim())) ||
     (command === 'impact' && (operands.length !== 1 || !operands[0])) ||
@@ -580,9 +598,16 @@ async function main(): Promise<void> {
     throw new CliError(`Invalid arguments for ${command}`, 'USAGE', `bonsai help ${command}`)
   if (command === 'history') {
     const policyPath = text('policy')
+    const budgetPath = text('budget')
     const revision = text('revision')
+    if (policyPath !== undefined && budgetPath !== undefined)
+      throw new CliError(
+        "Can't combine --policy with --budget",
+        'USAGE',
+        'Use --policy for full-config replay or --budget for budget-only replay',
+      )
     const inputsFromStdin =
-      operands.filter((path) => path === '-').length + Number(policyPath === '-')
+      operands.filter((path) => path === '-').length + Number((policyPath ?? budgetPath) === '-')
     if (
       !operands.length ||
       (revision !== undefined && operands.length !== 1) ||
@@ -593,7 +618,7 @@ async function main(): Promise<void> {
         'USAGE',
         'bonsai help history',
       )
-    const { readCheckpoints, retainedHistory } = await import('./history.ts')
+    const { readCheckpoints, readRetainedBudget, retainedHistory } = await import('./history.ts')
     const { readConfig } = await import('./project.ts')
     const read = async (path: string) => (path === '-' ? await stdin() : readFileSync(path, 'utf8'))
     let history: ReturnType<typeof retainedHistory>
@@ -602,9 +627,11 @@ async function main(): Promise<void> {
         operands.map(async (path) => readCheckpoints(await read(path), revision)),
       )
       const proposed =
-        policyPath === undefined
-          ? undefined
-          : readConfig(process.cwd(), policyPath, await read(policyPath))
+        policyPath !== undefined
+          ? readConfig(process.cwd(), policyPath, await read(policyPath))
+          : budgetPath !== undefined
+            ? { mode: 'budget-only' as const, budget: readRetainedBudget(await read(budgetPath)) }
+            : undefined
       history = retainedHistory(inputs.flat(), proposed)
     } catch (error) {
       if (error instanceof CliError) throw error
@@ -616,6 +643,8 @@ async function main(): Promise<void> {
     }
     const rows: string[] = []
     const lines: HumanLine[] = []
+    if (history.comparison)
+      lines.push({ text: `Advisory comparison · ${history.comparison.mode}`, role: 'heading' })
     for (const [index, checkpoint] of history.checkpoints.entries()) {
       const subject = checkpoint.revision ?? checkpoint.fingerprint
       const { actual } = checkpoint
@@ -638,10 +667,16 @@ async function main(): Promise<void> {
         `  Observed ${actual.status} · ${charged ?? 'unknown'} / ${actual.ceiling} ${unit}`,
         `  Raw inventory · ${actual.retained} tokens`,
       )
+      const change = history.changes[index - 1]
+      if (change) {
+        lines.push(`  Change · ${change.changeKind}`)
+        for (const { dimension, status } of change.discontinuities)
+          lines.push({ text: `    ${dimension} · ${status}`, role: 'detail' })
+      }
       const projection = history.comparison?.records[index]
       if (!projection) continue
       if ('unavailable' in projection) {
-        rows.push(`unavailable\t${subject}\t${JSON.stringify(projection.unavailable).slice(1, -1)}`)
+        rows.push(`unavailable\t${subject}\t${plainField(projection.unavailable)}`)
         lines.push({
           text: `  △ Projection unavailable · ${projection.unavailable}`,
           role: 'warning',
@@ -914,8 +949,9 @@ async function main(): Promise<void> {
         invocation(['config', 'show', '--json']),
         4,
       )
-    const { objective, experiments } = result
+    const { objective, experiments, linkedCommitments = [] } = result
     const shown = limit ? experiments.slice(0, limit) : experiments
+    const linked = limit ? linkedCommitments.slice(0, limit) : linkedCommitments
     await emit(
       result,
       [
@@ -931,7 +967,7 @@ async function main(): Promise<void> {
           evidence?.source ?? '',
           evidence?.limitations ?? '',
         ]),
-      ].map((row) => row.map((field) => JSON.stringify(field).slice(1, -1)).join('\t')),
+      ].map((row) => row.map(plainField).join('\t')),
       [
         { text: `Objective ${objective.id} · ${objective.outcome}`, role: 'heading' },
         { text: `  Metric definition · ${objective.metric}`, role: 'detail' },
@@ -954,6 +990,29 @@ async function main(): Promise<void> {
         ...(experiments.length ? [] : ['  No established or retired experiments recorded']),
         ...(shown.length < experiments.length
           ? [`  Showing ${shown.length} of ${experiments.length}. Use --limit 0 to show all`]
+          : []),
+        ...(linked.length
+          ? [
+              '',
+              { text: 'Linked commitments', role: 'heading' as const },
+              ...linked.flatMap<HumanLine>((entry) => [
+                `  ${entry.id} · ${entry.state} · ${entry.title}`,
+                ...(entry.hypothesis ? [`    Hypothesis · ${entry.hypothesis}`] : []),
+                ...(entry.review ? [`    Review · ${entry.review}`] : []),
+                ...(entry.reviewBy ? [`    Review by ${entry.reviewBy} UTC`] : []),
+                ...(entry.flag ? [`    Rollout flag · ${entry.flag}`] : []),
+                ...productEvidenceLines(entry.evidence, '    '),
+                ...(entry.guardrail ? [guardrailLine(entry.guardrail, '    ')] : []),
+                ...(entry.obligation
+                  ? [{ text: `    Active obligation · ${entry.obligation}`, role: 'warning' as const }]
+                  : []),
+                ...(entry.retirement ? [`    Migration plan · ${entry.retirement}`] : []),
+                ...upstreamReviewLines(entry.upstream, '    '),
+              ]),
+              ...(linked.length < linkedCommitments.length
+                ? [`  Showing ${linked.length} of ${linkedCommitments.length}. Use --limit 0 to show all`]
+                : []),
+            ]
           : []),
       ],
     )
@@ -1105,7 +1164,8 @@ async function main(): Promise<void> {
         decodeBase.decode(tree),
         readBaseBlob,
       )
-      if (historicalIntent.problems.length) throw new Error(historicalIntent.problems.join('\n'))
+      if (scopePlan === undefined && historicalIntent.problems.length)
+        throw new Error(historicalIntent.problems.join('\n'))
     } catch (error) {
       if (error instanceof CliError) throw error
       throw new CliError(
@@ -1131,11 +1191,105 @@ async function main(): Promise<void> {
     command === 'check',
     cancellation.signal,
     candidateTimer,
-    { serial: enabled('serial'), intentBase: historicalIntent ?? base?.contracts },
+    {
+      serial: enabled('serial') || scopePlan === 'serial',
+      intentBase: historicalIntent ?? base?.contracts,
+    },
   )
   candidateTiming = candidate.timing
   if (stopping) return
   checkDeadline()
+  if (scopePlan !== undefined && intentBaseSha && historicalIntent) {
+    const { matchesReviewedBase, reviewIntentPlan } = await import('./intent.ts')
+    const profile = scopePlan === 'serial' ? 'in-process-v1' : 'isolated-scenarios-v1'
+    const review = reviewIntentPlan(historicalIntent, candidate.contracts, profile)
+    const context = { base: intentBaseSha, profile }
+    const problems = {
+      base: [...historicalIntent.problems],
+      candidate: [
+        ...candidate.contracts.problems,
+        ...candidate.source.problems,
+        ...(candidate.analysis?.status !== 'complete' && !candidate.source.problems.length
+          ? ['Candidate source analysis is incomplete']
+          : []),
+        ...new Set(unboundActionProblems(candidate)),
+      ],
+    }
+    if (
+      review.status === 'complete' &&
+      config.intent?.mode === 'enforce' &&
+      !matchesReviewedBase(config.intent, review.before, profile)
+    )
+      problems.base.push('The selected base matches neither reviewed intent plan in this profile')
+    if (problems.base.length || problems.candidate.length || review.status === 'incomplete') {
+      const entries = [
+        ...problems.base.map((problem) => ['base', problem] as const),
+        ...problems.candidate.map((problem) => ['candidate', problem] as const),
+      ]
+      const shown = limit ? entries.slice(0, limit) : entries
+      const lines: HumanLine[] = [
+        { text: '△ Scope plan review incomplete', role: 'warning' },
+        ...shown.map<HumanLine>(([side, problem]) => ({
+          text: `  ${side} · ${problem}`,
+          role: 'warning',
+        })),
+        ...(shown.length < entries.length ? ['  Use --limit 0 to show all problems'] : []),
+      ]
+      await emit(
+        { ...context, status: 'incomplete', problems },
+        [
+          `incomplete\t${context.base}\t${profile}`,
+          ...entries.map(([side, problem]) => `problem\t${side}\t${plainField(problem)}`),
+        ],
+        lines,
+        true,
+      )
+      if (quiet && !json)
+        await writeReport(
+          renderHuman('explain', lines, {
+            width: width(process.stderr),
+            color: colorEnabled(process.stderr.isTTY, noColor),
+            ascii: ascii(),
+          }),
+          process.stderr,
+        )
+      process.exitCode = 2
+      return
+    }
+    const groups = [
+      ['removed', review.removed],
+      ['added', review.added],
+      ['reordered', review.reordered],
+    ] as const
+    await emit(
+      { ...review, ...context },
+      [
+        `complete\t${context.base}\t${profile}`,
+        ...groups.flatMap(([label, entries]) =>
+          entries.map((entry) => `${label}\t${JSON.stringify(entry)}`),
+        ),
+      ],
+      [
+        { text: `Scope plan comparison · ${profile}`, role: 'heading' },
+        ...groups.flatMap<HumanLine>(([label, entries]) => {
+          if (!entries.length) return []
+          const shown = limit ? entries.slice(0, limit) : entries
+          return [
+            `  ${entries.length} ${label}`,
+            ...shown.map((entry) =>
+              'position' in entry
+                ? `    ${entry.position} · ${entry.name}`
+                : `    ${entry.from} → ${entry.to} · ${entry.name}`,
+            ),
+            ...(shown.length < entries.length ? ['    Use --limit 0 to show all'] : []),
+          ]
+        }),
+        ...(groups.every(([, entries]) => !entries.length) ? ['  No executable plan changes'] : []),
+        { text: '  Use --json to inspect exact steps and fingerprints', role: 'detail' },
+      ],
+    )
+    return
+  }
   if (command === 'impact') {
     const id = operands[0]!
     const { withdrawalImpact } = await import('./intent.ts')
@@ -1498,20 +1652,30 @@ async function main(): Promise<void> {
       : []),
   ]
   checkTimer?.start('report')
+  const productReview = projectProductReview(config.intent, candidate.intent)
   const report = json
     ? undefined
     : checkReport(candidate, decision, {
         bindings: config.bindings,
         intent: config.intent,
+        productReview,
         verbose: enabled('verbose'),
         limit,
         invocation,
       })
   checkTimer?.finish()
   const timing = commandTiming()!
+  const policyReference =
+    intentBaseSha && !policyValue ? { revision: intentBaseSha, path: 'bonsai.json' } : undefined
   checkTimer?.start('output')
   await emit(
-    { decision, snapshot: candidate, timing },
+    {
+      decision,
+      snapshot: candidate,
+      timing,
+      ...(productReview && { productReview }),
+      ...(policyReference && { policyReference }),
+    },
     rows,
     report ? withTiming(report.lines, timing, enabled('verbose')) : [],
     decision.status !== 'pass',

@@ -1,6 +1,9 @@
 import { readConfig } from '../../src/project.ts'
 import { validSnapshot } from '../../src/snapshot-schema.ts'
-import { lifecycleMessage } from '../../src/check-report.ts'
+import { guardrailMessage, lifecycleMessage } from '../../src/check-report.ts'
+import type { Decision } from '../../src/model.ts'
+import { projectProductReview } from '../../src/product-review.ts'
+import { validRetainedMeasurement } from '../../src/retained-cost.ts'
 import { spawnSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -150,8 +153,10 @@ try {
       `Checker returned no valid JSON report (exit ${result.status}). ${result.stderr || 'Inspect the saved report.'}`,
     )
   }
-  const decision = report?.decision
+  const decision: Decision | undefined = report?.decision
   const capacity = enforceIntent ? decision?.capacity : undefined
+  const measurement = decision?.retainedMeasurement
+  const costModel = reviewedConfig?.policy.retainedCost?.model
   const snapshot: unknown = report?.snapshot
   const exits: Record<string, number> = { pass: 0, reject: 1, incomplete: 2 }
   if (
@@ -159,20 +164,31 @@ try {
     !validSnapshot(snapshot) ||
     !Object.hasOwn(exits, decision.status) ||
     exits[decision.status] !== result.status ||
-    !['retained', 'ceiling', 'requiredReduction', 'surface'].every((key) =>
+    !(['retained', 'ceiling', 'requiredReduction', 'surface'] as const).every((key) =>
       number(decision[key]),
     ) ||
-    (decision.allowanceUnit !== undefined && decision.allowanceUnit !== 'cost-units') ||
+    decision.allowanceUnit !== (costModel ? 'cost-units' : undefined) ||
     (decision.retainedCost !== undefined &&
       (decision.allowanceUnit !== 'cost-units' ||
-        decision.retainedCost?.model !== 'weighted-v1' ||
+        decision.retainedCost?.model !== costModel ||
         !number(decision.retainedCost?.units) ||
         !number(decision.retainedCost?.derivedTokens))) ||
     (decision.allowanceUnit === 'cost-units' &&
       decision.status !== 'incomplete' &&
       !decision.retainedCost) ||
+    (measurement !== undefined &&
+      (!validRetainedMeasurement(measurement, snapshot.retainedInventory) ||
+        measurement.model !== (costModel ?? 'raw-v1') ||
+        measurement.rawTokens !== decision.retained ||
+        (costModel !== undefined &&
+          (measurement.units !== decision.retainedCost?.units ||
+            measurement.derivedTokens !== decision.retainedCost?.derivedTokens)))) ||
+    (decision.status !== 'incomplete' &&
+      (snapshot.retainedInventory?.schema === 'retained-inventory-v2' ||
+        costModel === 'weighted-v2') &&
+      measurement === undefined) ||
     (capacity !== undefined &&
-      !['enduringSurface', 'enduringCeiling', 'temporaryAllowance'].every((key) =>
+      !(['enduringSurface', 'enduringCeiling', 'temporaryAllowance'] as const).every((key) =>
         number(capacity?.[key]),
       )) ||
     !Array.isArray(decision.violations) ||
@@ -210,6 +226,8 @@ try {
   const chargedText = charged === undefined ? 'Measurement unavailable' : format(charged)
   output('allowance-unit', decision.allowanceUnit ?? 'tokens')
   if (decision.retainedCost) output('retained-cost', decision.retainedCost.units)
+  const measuredModel = measurement?.model ?? decision.retainedCost?.model
+  if (measuredModel) output('retained-model', measuredModel)
   output('allowance', decision.ceiling)
   output('required-reduction', decision.requiredReduction)
   const titles: Record<string, string> = {
@@ -227,7 +245,10 @@ try {
       ? `| Raw inventory | ${format(decision.retained)} tokens |`
       : `| Retained code | ${format(decision.retained)} |`,
     ...(decision.allowanceUnit
-      ? [`| Weighted retained cost | ${chargedText}${charged === undefined ? '' : ' cost units'} |`]
+      ? [
+          `| Weighted retained cost | ${chargedText}${charged === undefined ? '' : ' cost units'} |`,
+          `| Retained cost model | ${costModel} |`,
+        ]
       : []),
     `| Allowance | ${format(decision.ceiling)}${decision.allowanceUnit ? ' cost units' : ''} |`,
     ...(capacity
@@ -258,9 +279,33 @@ try {
     if (decision.violations.length > 20)
       lines.push('The saved JSON report contains every finding.', '')
   }
-  const findings = Object.entries(snapshot.intent?.review ?? {}).flatMap(([commitment, items]) =>
-    items.map((item) => `${commitment} · ${lifecycleMessage(item)}`),
-  )
+  const review = projectProductReview(reviewedConfig?.intent, snapshot.intent)
+  const findings = [
+    ...(review?.mode === 'review' ? review.problems : []),
+    ...(review?.entries.flatMap((entry) => {
+      const { id, title, state, objective, evidence, guardrail, upstream } = entry
+      return [
+        [
+          id,
+          state,
+          title,
+          objective && `Objective ${objective.id} · ${objective.outcome} · ${objective.metric}`,
+        ].filter(Boolean).join(' · '),
+        ...entry.findings.map((item) => `${id} · ${lifecycleMessage(item)}`),
+        ...(entry.unknownObjective ? [`${id} · Unknown objective ${entry.unknownObjective}`] : []),
+        ...(entry.obligation ? [`${id} · Active obligation · ${entry.obligation}`] : []),
+        ...(entry.retirement ? [`${id} · Migration plan · ${entry.retirement}`] : []),
+        ...(evidence
+          ? [`${id} · Evidence ${evidence.status} · ${evidence.source}`]
+          : []),
+        ...(evidence?.limitations ? [`${id} · Evidence limits · ${evidence.limitations}`] : []),
+        ...(guardrail ? [`${id} · ${guardrailMessage(guardrail)}`] : []),
+        ...upstream.map(({ id: upstreamId, state }) =>
+          `${id} · Upstream commitment ${upstreamId} · ${state ?? 'unknown'}`,
+        ),
+      ]
+    }) ?? []),
+  ]
   if (findings.length) {
     lines.push(
       '### Product intent review',

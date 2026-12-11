@@ -27,6 +27,9 @@ outputs:
   retained-cost:
     description: Weighted retained cost when selected and measured.
     value: ${{ steps.check.outputs.retained-cost }}
+  retained-model:
+    description: Retained measurement model when measured.
+    value: ${{ steps.check.outputs.retained-model }}
   allowance-unit:
     description: Unit of the allowance and required reduction.
     value: ${{ steps.check.outputs.allowance-unit }}

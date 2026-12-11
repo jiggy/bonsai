@@ -13,6 +13,11 @@ already available, and what the request or an earlier review authorizes.
 Use the project's instructions, effective intent, contracts, and relevant
 decision records. [Product intent](https://github.com/jiggy/bonsai/blob/main/docs/product.md)
 
+Start with guidance available to the project. Load an approved installed skill
+by name when it addresses the decision. If the project uses a skill dealer,
+ask it for focused options when local guidance leaves a material gap. Follow
+the project's approval process for any provider you adopt.
+
 ### Shape the user experience
 
 Use the project's chosen experience-design guidance whenever a consequential
@@ -48,7 +53,8 @@ Resolve uncertainty in proportion to the decision. A credible prior finding,
 a usability observation, a controlled rehearsal, and a live experiment answer
 different questions. Consult project-approved discovery, measurement, or
 evaluation guidance where the distinction matters. If an objective is present,
-`bonsai explain objective <id>` recovers related findings from effective intent.
+`bonsai explain objective <id>` recovers related findings from effective intent,
+including current experimental and retiring records.
 
 Identify what result would change the decision and what could bias the comparison.
 Where hindsight matters, settle the decision criterion and credible comparison
@@ -148,6 +154,21 @@ A split is useful when it improves a meaningful responsibility or makes a part
 easier to replace. Judge the result including glue and tests. Retire obsolete
 layers by preserving their meaningful obligations at the actual boundary.
 [Scope approval](adoption.md#authorize-product-scope)
+
+### Decide what to do about exceptional cost
+
+- **Inherent difficulty.** Decide whether the user outcome warrants the full
+  cost. If the change cannot fit, propose a smaller promise or defer it.
+- **Avoidable implementation cost.** Simplify or replace the implementation
+  and verify the same obligations. Measure what the candidate actually saves.
+- **Extra scope.** Remove work outside the authorized change. Use scope review
+  to change an existing promise.
+- **Possible measurement distortion.** Compare like-for-like checkpoints and
+  bring the evidence to a separate policy review. Keep reporting the actual
+  verdict under the effective policy.
+
+Keep one global allowance and report changes to it separately from measured
+retained savings. [Retained cost and policy review](usage.md#review-retained-cost)
 
 ## 5. Resolve the verdict
 

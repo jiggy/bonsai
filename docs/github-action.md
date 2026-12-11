@@ -159,6 +159,7 @@ not supported by the CLI's base comparison; check a repository root.
 | `exit-code` | Original CLI exit code, when the CLI ran |
 | `retained-tokens` | Candidate's raw retained token count |
 | `retained-cost` | Weighted retained cost when the reviewed policy selects it |
+| `retained-model` | Measured model, when available |
 | `allowance-unit` | `tokens` or `cost-units` for the allowance and required reduction |
 | `allowance` | Global ceiling under the base policy |
 | `required-reduction` | Cost to reclaim in the stated allowance unit |
@@ -171,7 +172,10 @@ fails with `status: error`; it cannot produce a passing verdict. Outputs and
 reports remain available after an ordinary rejected or incomplete check.
 When the base enforces product intent, a pass also requires a successful
 enforce-mode assessment and evidence for the action's selected execution profile.
-The summary shows advisory lifecycle findings separately from blockers.
+The summary identifies the active weighted model and shows advisory product
+review findings separately from blockers. The saved JSON includes the
+evaluator's per-file retained measurement when available and the full
+`productReview` projection when effective intent is configured.
 Dependency installation failures fail the action before a CLI report exists.
 
 ## Policy and execution boundaries
