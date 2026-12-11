@@ -191,8 +191,9 @@ export async function proveFilePackages(
   config: string,
   nativeResolve: NativeResolution,
 ) {
-  const rootManifest = resolve(root, 'package.json')
-  const lockFile = resolve(root, 'bun.lock')
+  const application = dirname(config)
+  const rootManifest = resolve(application, 'package.json')
+  const lockFile = resolve(application, 'bun.lock')
   if (!lstatSync(rootManifest, { throwIfNoEntry: false })?.isFile()) return undefined
   let declared: Json | undefined
   try {
@@ -207,7 +208,7 @@ export async function proveFilePackages(
   for (const group of dependencyGroups) {
     for (const [name, entry] of Object.entries(object(declarations[group]) ?? {})) {
       if (typeof entry !== 'string' || !entry.startsWith('file:')) continue
-      const directory = resolve(root, entry.slice('file:'.length))
+      const directory = resolve(application, entry.slice('file:'.length))
       for (const input of maintained) {
         if (!inside(directory, input)) continue
         owned.add(name)
@@ -353,8 +354,8 @@ export async function proveFilePackages(
         entry[0].slice((name + '@file:').length).replace(/^\.\//, '') === destination,
       'Lock does not pin the declared package directory for ' + name,
     )
-    const source = resolve(root, destination)
-    const install = resolve(root, 'node_modules', name)
+    const source = resolve(application, destination)
+    const install = resolve(application, 'node_modules', name)
     const metadata = resolve(source, 'package.json')
     const installedMetadata = resolve(install, 'package.json')
     const packageJson = json(metadata, capture(metadata, installedMetadata))
@@ -444,6 +445,7 @@ export async function proveFilePackages(
   }
   const receipt: FilePackageReceipt = {
     schema: 'file-packages-v1',
+    manifest: path(rootManifest),
     files: [...inputs].map(([file, bytes]) => ({ file: path(file), digest: packageDigest(bytes) })),
     imports: [...imports.values()],
     scopes: [...scopes.values()],

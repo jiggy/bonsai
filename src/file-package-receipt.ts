@@ -14,6 +14,7 @@ type ModuleScope = {
 
 export type FilePackageReceipt = {
   schema: 'file-packages-v1'
+  manifest: string
   files: { file: string; digest: string }[]
   imports: { from: string; specifier: string; to: string }[]
   scopes: ModuleScope[]
@@ -30,7 +31,9 @@ export function validFilePackageReceipt(value: unknown): value is FilePackageRec
   if (
     !record(value) ||
     value.schema !== 'file-packages-v1' ||
-    Object.keys(value).length !== 4 ||
+    Object.keys(value).length !== 5 ||
+    !local(value.manifest) ||
+    !/(?:^|\/)package\.json$/.test(value.manifest) ||
     !Array.isArray(value.files) ||
     !value.files.every(
       (row) =>
@@ -46,8 +49,8 @@ export function validFilePackageReceipt(value: unknown): value is FilePackageRec
   const input = (file: unknown) => local(file) && files.has(file)
   return (
     files.size === value.files.length &&
-    files.has('bun.lock') &&
-    files.has('package.json') &&
+    files.has(value.manifest.replace(/package\.json$/, 'bun.lock')) &&
+    files.has(value.manifest) &&
     Array.isArray(value.imports) &&
     value.imports.length > 0 &&
     value.imports.every(

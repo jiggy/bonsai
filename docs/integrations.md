@@ -215,8 +215,9 @@ Bonsai verifies those links in native compiler overlays without writing project
 files. Every augmentation stays charged, including declarations with no links.
 
 The bounded TSX collector can trace a copied Bun `file:` dependency to maintained
-TypeScript source. Keep the root dependency declaration and the selected package
-sources in inventory, with the directory pinned by `bun.lock`. The package needs
+TypeScript source. The directory owning the standalone compiler configuration
+also owns `package.json`, `bun.lock`, and the copied installation. Keep the
+dependency declaration and selected package sources in inventory. The package needs
 TypeScript ESM exports selected by the default Bun profile. An exact subpath or
 one matching wildcard can supply the entry. A separate React Native condition
 can coexist with the default entry. Relative imports must resolve to matching

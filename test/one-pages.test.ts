@@ -55,7 +55,7 @@ test('a reviewed One page connects an action to the maintained TSX export', (t) 
     'node_modules/widget/index.d.ts':
       'export interface Options {}\nexport declare function Row(props: {base: number} & { [K in keyof Options]: Options[K] }): any',
     'preview-types.ts':
-      'export {}; declare module "widget" { interface Options { spacing: string } }',
+      'export {}; declare module "widget" { interface Options { spacing?: string } }',
     'bindings.ts':
       'import { open } from "./tests/preview-action.ts"; export const actions = { open: open }',
     'tests/preview-action.ts': 'export function open() { return { available: true } }',

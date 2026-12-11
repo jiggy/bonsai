@@ -20,15 +20,16 @@ import { createFixture } from './project.ts'
 
 test('a copied file package retains authored ancestry and requires fresh installed closure bytes', async () => {
   const { root, dispose } = createFixture({}, 'file-packages-', resolve('work'))
+  const application = join(root, 'app')
   const leaf = 'vendor/labels/leaf.tsx'
   const copy = 'node_modules/labels/leaf.tsx'
   const entry = 'node_modules/labels/index.ts'
-  const marker = join(root, 'registry-loaded')
-  const write = (file: string, text: string) => writeFixture(root, file, text)
-  const read = (file: string) => readFileSync(join(root, file), 'utf8')
+  const marker = join(application, 'registry-loaded')
+  const write = (file: string, text: string) => writeFixture(application, file, text)
+  const read = (file: string) => readFileSync(join(application, file), 'utf8')
   const bun = (...args: string[]) => {
     const result = spawnSync(process.execPath, args, {
-      cwd: root,
+      cwd: application,
       encoding: 'utf8',
       env: { ...process.env, BUN_INSTALL_CACHE_DIR: join(root, 'cache') },
     })
@@ -79,8 +80,8 @@ test('a copied file package retains authored ancestry and requires fresh install
       'Feature: View title\n Scenario: Read the title\n  When I invoke "view" with {}\n  Then response "title" equals "fresh"\n',
   }
   const config: Config = {
-    maintained: Object.keys(authored),
-    bindings: 'bindings.ts',
+    maintained: Object.keys(authored).map((file) => 'app/' + file),
+    bindings: 'app/bindings.ts',
     policy: {
       bootstrap: 1000,
       bootstrapSurface: 1,
@@ -92,6 +93,7 @@ test('a copied file package retains authored ancestry and requires fresh install
   const raw = () =>
     bun('-e', 'import { actions } from "./bindings.ts"; console.log(actions.view().title)')
   try {
+    writeFixture(root, 'package.json', '{"type":"module"}')
     for (const [file, text] of Object.entries(authored)) write(file, text)
     write(
       'vendor/react/package.json',
@@ -111,14 +113,15 @@ test('a copied file package retains authored ancestry and requires fresh install
     assert.deepEqual(collected.source.problems, [])
     const receipt = collected.filePackages
     assert.ok(receipt)
+    assert.equal(receipt.manifest, 'app/package.json')
     const candidate = await snapshot(root, config, false)
     assert.deepEqual(candidate.source.problems, [])
     assert.equal(candidate.fingerprint, packageFingerprint(baseline, receipt))
     assert.notEqual(candidate.fingerprint, baseline)
-    assert.equal(candidate.ancestry[leaf + '#label']?.length, 1)
-    assert.ok(candidate.unrooted.includes(leaf + '#unused'))
-    assert.ok(candidate.unrooted.includes('vendor/labels/unused.ts#untouched'))
-    assert.ok(candidate.unrooted.includes('vendor/labels/native.ts#title'))
+    assert.equal(candidate.ancestry['app/' + leaf + '#label']?.length, 1)
+    assert.ok(candidate.unrooted.includes('app/' + leaf + '#unused'))
+    assert.ok(candidate.unrooted.includes('app/vendor/labels/unused.ts#untouched'))
+    assert.ok(candidate.unrooted.includes('app/vendor/labels/native.ts#title'))
     assert.deepEqual(
       candidate.source.files.map(({ file, tokens }) => [file, tokens]),
       measureSource(root, maintained).files.map(({ file, tokens }) => [file, tokens]),
@@ -141,7 +144,7 @@ test('a copied file package retains authored ancestry and requires fresh install
 
     const external = await collectRustSource(
       root,
-      maintained.filter((file) => !file.startsWith('vendor/labels/')),
+      maintained.filter((file) => !file.startsWith('app/vendor/labels/')),
       config.bindings,
     )
     assert.deepEqual(external.source.problems, [])
@@ -172,7 +175,7 @@ test('a copied file package retains authored ancestry and requires fresh install
         undefined,
         receipt,
       ),
-      /Local package input changed at node_modules\/labels\/leaf\.tsx/,
+      /Local package input changed at app\/node_modules\/labels\/leaf\.tsx/,
     )
     assert.equal(existsSync(marker), false)
     assert.throws(() => verifyFilePackageReceipt(root, receipt), /Local package input changed/)
@@ -196,11 +199,12 @@ test('a copied file package retains authored ancestry and requires fresh install
       recaptureFilePackageReceipt(root, receipt),
       /Bun now resolves labels differently/,
     )
-    rmSync(join(root, 'views/node_modules'), { recursive: true })
+    rmSync(join(application, 'views/node_modules'), { recursive: true })
 
     // Archive contents may have a parent installation, which must not stand in for the base.
     const historical = join(root, 'archive')
-    for (const file of [...maintained, 'bun.lock']) writeFixture(historical, file, read(file))
+    for (const file of [...maintained, 'app/bun.lock'])
+      writeFixture(historical, file, readFileSync(join(root, file), 'utf8'))
     const base = await snapshot(historical, config, false, undefined, undefined, {
       historical: true,
     })
