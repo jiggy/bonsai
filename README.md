@@ -324,3 +324,18 @@ three transformed references contain 4,184 raw tokens in total, about
 place. Prefer the strict exact-copy rule for the current bundle.
 Transformation-specific credit needs a material retained duplicate and
 independently reproducible proof of the derived bytes before reconsideration.
+
+### Foundation review and the combined Action result
+
+The [raw comparison for PR #74](foundation-pr74-raw-review.json) matches the
+current main baseline and the exact candidate by policy, inventory scope
+and all 337 observation IDs. Both runs completed under the feedback limit
+and rejected solely on size. The candidate reduces retained cost and the
+gap by 252 raw tokens at the unchanged ceiling. Integration remains a
+maintainer decision.
+
+The [separate x64 Action result for the combined page candidate](e9629db-root-action.json)
+completed the same 337 observations in 19.77 seconds and rejected solely
+on raw size. The earlier timing-incomplete Action measurements remain
+part of the history. The exact combined workflow also passed its regular
+and packed-consumer verification.

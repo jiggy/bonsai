@@ -1,0 +1,40 @@
+{
+  "decision": "eligible for ordinary reviewed integration by the observed measurements",
+  "approval": "pending maintainer merge authority",
+  "records": [
+    {
+      "head": "546d09733e37c86ba1663cabf3b4a282209f7239",
+      "archive": "546d097-root.zip",
+      "reportDigest": "135cb831069dffec4a59a2840610cb827dbdeb689931bc0f2c2e62df2fb4cb72",
+      "status": "reject",
+      "rawTokens": 741703,
+      "allowance": 24371,
+      "gap": 717332,
+      "scope": "37a039fa7d0c619141f606d6e4a07ecf25199ccad8c847a20ab92324bb03fe7d",
+      "budgetPolicy": "682b865871462d7485617c8931d3c7c4702d7cec5a9381a17ee354af8dee93d1",
+      "observationsDigest": "cdea53585f9057ca69cc2bdb53c43bf7abbe327837db6348a1e955b00b8be5dd",
+      "observations": 337,
+      "feedbackMs": 19293.791601
+    },
+    {
+      "head": "cca25439570177e9a143b8ba0337b339465d321d",
+      "archive": "cca2543-pr-root.zip",
+      "reportDigest": "432842d9e31a5cc09ff2fe31975e0ff90bc2ed9125b69d07410d099f69c8929d",
+      "status": "reject",
+      "rawTokens": 741451,
+      "allowance": 24371,
+      "gap": 717080,
+      "scope": "37a039fa7d0c619141f606d6e4a07ecf25199ccad8c847a20ab92324bb03fe7d",
+      "budgetPolicy": "682b865871462d7485617c8931d3c7c4702d7cec5a9381a17ee354af8dee93d1",
+      "observationsDigest": "cdea53585f9057ca69cc2bdb53c43bf7abbe327837db6348a1e955b00b8be5dd",
+      "observations": 337,
+      "feedbackMs": 13027.938920999999
+    }
+  ],
+  "delta": {
+    "rawTokens": -252,
+    "allowance": 0,
+    "gap": -252
+  },
+  "limitMs": 20000
+}
