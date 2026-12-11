@@ -1,0 +1,319 @@
+{
+  "checker": "b663ff05647c889623d224f58688ae1d8a31a606",
+  "artifacts": {
+    "b663ff0-pr-root.zip": {
+      "host": "arm64",
+      "run": 48829021409,
+      "attempt": 1,
+      "artifact": 16545358560,
+      "sha256": "229240ebf4ef76f36ca1a023ee8d57df852bb1123be742c35f4d505ceb465afd",
+      "reports": {
+        "bonsai-self-check.json": {
+          "reportDigest": "cc762f4d022eaebadcd318d3acf16f4dfa7a8f7a5954b72c2bef8552c6f6020e",
+          "retained": 741094,
+          "ceiling": 24371,
+          "requiredReduction": 716723,
+          "surface": 91,
+          "status": "reject",
+          "violations": [
+            "Retained size exceeds ceiling by 716723 tokens"
+          ],
+          "passingReceipts": 337,
+          "complete": true,
+          "feedback": {
+            "elapsedMs": 19191.111321,
+            "limitMs": 20000
+          },
+          "context": {
+            "schema": "bonsai-execution-v1",
+            "checker": {
+              "name": "@jigging/bonsai",
+              "version": "0.0.0-alpha.3",
+              "digest": "7a4198b6492a209b7f5967beaecfbed1483621df1817621c017636902b944b10"
+            },
+            "runtime": {
+              "name": "bun",
+              "version": "1.4.4",
+              "options": "95cb9b4f84ceff132cc7a875d8c192bf4997016a939ee64141c1fd628c0e8738"
+            },
+            "compiler": {
+              "name": "tsrs",
+              "version": "0.18.0-ts7.1.0-dev.20260929",
+              "digest": "c5311d51abcebda138d241d1ab5b7629a44a18129c3e66316539e008f98bc0d6"
+            }
+          }
+        }
+      }
+    },
+    "matched-b663ff0.zip": {
+      "host": "arm64",
+      "run": 48829077117,
+      "attempt": 1,
+      "artifact": 16546017662,
+      "sha256": "91b2fdb45dfe5f21d8030b6ac0b57fb87225a7cdbb69496feaa285e776f6d37e",
+      "reports": {
+        "base-check.json": {
+          "reportDigest": "9b2400f203d8eecd6c54027761aeaf6d794db676de36f066c059c195e5d47fdf",
+          "retained": 741703,
+          "ceiling": 24371,
+          "requiredReduction": 717332,
+          "surface": 91,
+          "status": "incomplete",
+          "violations": [
+            "Evidence collection interrupted: Error: Verification feedback deadline expired",
+            "Required evidence is missing, incomplete, or belongs to another candidate",
+            "Retained size exceeds ceiling by 717332 tokens"
+          ],
+          "passingReceipts": 0,
+          "complete": false,
+          "feedback": {
+            "elapsedMs": 20028.8372,
+            "limitMs": 20000
+          },
+          "context": {
+            "schema": "bonsai-execution-v1",
+            "checker": {
+              "name": "@jigging/bonsai",
+              "version": "0.0.0-alpha.3",
+              "digest": "7a4198b6492a209b7f5967beaecfbed1483621df1817621c017636902b944b10"
+            },
+            "runtime": {
+              "name": "bun",
+              "version": "1.4.4",
+              "options": "95cb9b4f84ceff132cc7a875d8c192bf4997016a939ee64141c1fd628c0e8738"
+            },
+            "compiler": {
+              "name": "tsrs",
+              "version": "0.18.0-ts7.1.0-dev.20260929",
+              "digest": "c5311d51abcebda138d241d1ab5b7629a44a18129c3e66316539e008f98bc0d6"
+            }
+          },
+          "git": [
+            "revision=546d09733e37c86ba1663cabf3b4a282209f7239",
+            "tree=60beeb7691312ebccda638fd33a6f76922ba3af8",
+            "558374f34d2ff4b96f77e587db3eda3ef2812867"
+          ]
+        },
+        "reviewed-check.json": {
+          "reportDigest": "5a06405702b08a9f59e3cafc865bfee003254924e056cbb7bcbbd384f217f0a4",
+          "retained": 741095,
+          "ceiling": 24371,
+          "requiredReduction": 716724,
+          "surface": 91,
+          "status": "incomplete",
+          "violations": [
+            "Evidence collection interrupted: Error: Verification feedback deadline expired",
+            "Required evidence is missing, incomplete, or belongs to another candidate",
+            "Retained size exceeds ceiling by 716724 tokens"
+          ],
+          "passingReceipts": 0,
+          "complete": false,
+          "feedback": {
+            "elapsedMs": 20012.05681,
+            "limitMs": 20000
+          },
+          "context": {
+            "schema": "bonsai-execution-v1",
+            "checker": {
+              "name": "@jigging/bonsai",
+              "version": "0.0.0-alpha.3",
+              "digest": "7a4198b6492a209b7f5967beaecfbed1483621df1817621c017636902b944b10"
+            },
+            "runtime": {
+              "name": "bun",
+              "version": "1.4.4",
+              "options": "95cb9b4f84ceff132cc7a875d8c192bf4997016a939ee64141c1fd628c0e8738"
+            },
+            "compiler": {
+              "name": "tsrs",
+              "version": "0.18.0-ts7.1.0-dev.20260929",
+              "digest": "c5311d51abcebda138d241d1ab5b7629a44a18129c3e66316539e008f98bc0d6"
+            }
+          },
+          "git": [
+            "revision=3ec84ccbe2dca803bcb279ba11fcb052fa8c1827",
+            "tree=70be20f9f35aadf0bd803763320f54db59234771",
+            "558374f34d2ff4b96f77e587db3eda3ef2812867"
+          ]
+        },
+        "candidate-check.json": {
+          "reportDigest": "c2492a3d9467003a914db828ecbbde561551b1981c6c1fbaabf6b745702b5e70",
+          "retained": 741094,
+          "ceiling": 24371,
+          "requiredReduction": 716723,
+          "surface": 91,
+          "status": "incomplete",
+          "violations": [
+            "Evidence collection interrupted: Error: Verification feedback deadline expired",
+            "Required evidence is missing, incomplete, or belongs to another candidate",
+            "Retained size exceeds ceiling by 716723 tokens"
+          ],
+          "passingReceipts": 0,
+          "complete": false,
+          "feedback": {
+            "elapsedMs": 20015.635188,
+            "limitMs": 20000
+          },
+          "context": {
+            "schema": "bonsai-execution-v1",
+            "checker": {
+              "name": "@jigging/bonsai",
+              "version": "0.0.0-alpha.3",
+              "digest": "7a4198b6492a209b7f5967beaecfbed1483621df1817621c017636902b944b10"
+            },
+            "runtime": {
+              "name": "bun",
+              "version": "1.4.4",
+              "options": "95cb9b4f84ceff132cc7a875d8c192bf4997016a939ee64141c1fd628c0e8738"
+            },
+            "compiler": {
+              "name": "tsrs",
+              "version": "0.18.0-ts7.1.0-dev.20260929",
+              "digest": "c5311d51abcebda138d241d1ab5b7629a44a18129c3e66316539e008f98bc0d6"
+            }
+          },
+          "git": [
+            "revision=b663ff05647c889623d224f58688ae1d8a31a606",
+            "tree=c9737c7c835eb5b2d6b240305981880054fb9c14",
+            "558374f34d2ff4b96f77e587db3eda3ef2812867"
+          ]
+        }
+      }
+    },
+    "matched-b663ff0-x64.zip": {
+      "host": "x64",
+      "run": 48829833311,
+      "attempt": 1,
+      "artifact": 16546213172,
+      "sha256": "95ce92f114351ec3b7f408a7a23aecd6357237ab15a3a70ee9bae2f7f5c0cda2",
+      "reports": {
+        "base-check.json": {
+          "reportDigest": "6ac0be8b6cc7f7792d7fa9aa14e83f9b1614fd375e19bc6c04a4e0c7ea4911e2",
+          "retained": 741703,
+          "ceiling": 24371,
+          "requiredReduction": 717332,
+          "surface": 91,
+          "status": "incomplete",
+          "violations": [
+            "Evidence collection interrupted: Error: Verification feedback deadline expired",
+            "Required evidence is missing, incomplete, or belongs to another candidate",
+            "Retained size exceeds ceiling by 717332 tokens"
+          ],
+          "passingReceipts": 0,
+          "complete": false,
+          "feedback": {
+            "elapsedMs": 20019.981080999998,
+            "limitMs": 20000
+          },
+          "context": {
+            "schema": "bonsai-execution-v1",
+            "checker": {
+              "name": "@jigging/bonsai",
+              "version": "0.0.0-alpha.3",
+              "digest": "7a4198b6492a209b7f5967beaecfbed1483621df1817621c017636902b944b10"
+            },
+            "runtime": {
+              "name": "bun",
+              "version": "1.4.4",
+              "options": "95cb9b4f84ceff132cc7a875d8c192bf4997016a939ee64141c1fd628c0e8738"
+            },
+            "compiler": {
+              "name": "tsrs",
+              "version": "0.18.0-ts7.1.0-dev.20260929",
+              "digest": "6787db85fd09b90fb23929138fba73a5a1a65574091a48357f8724d656d696ca"
+            }
+          },
+          "git": [
+            "revision=546d09733e37c86ba1663cabf3b4a282209f7239",
+            "tree=60beeb7691312ebccda638fd33a6f76922ba3af8",
+            "558374f34d2ff4b96f77e587db3eda3ef2812867"
+          ]
+        },
+        "reviewed-check.json": {
+          "reportDigest": "14f0a6b9597ba70f0354d35355931a1264c15c6ab0660b6d1a1c54a9ff32f2ac",
+          "retained": 741095,
+          "ceiling": 24371,
+          "requiredReduction": 716724,
+          "surface": 91,
+          "status": "incomplete",
+          "violations": [
+            "Evidence collection interrupted: Error: Verification feedback deadline expired",
+            "Required evidence is missing, incomplete, or belongs to another candidate",
+            "Retained size exceeds ceiling by 716724 tokens"
+          ],
+          "passingReceipts": 0,
+          "complete": false,
+          "feedback": {
+            "elapsedMs": 20023.386437,
+            "limitMs": 20000
+          },
+          "context": {
+            "schema": "bonsai-execution-v1",
+            "checker": {
+              "name": "@jigging/bonsai",
+              "version": "0.0.0-alpha.3",
+              "digest": "7a4198b6492a209b7f5967beaecfbed1483621df1817621c017636902b944b10"
+            },
+            "runtime": {
+              "name": "bun",
+              "version": "1.4.4",
+              "options": "95cb9b4f84ceff132cc7a875d8c192bf4997016a939ee64141c1fd628c0e8738"
+            },
+            "compiler": {
+              "name": "tsrs",
+              "version": "0.18.0-ts7.1.0-dev.20260929",
+              "digest": "6787db85fd09b90fb23929138fba73a5a1a65574091a48357f8724d656d696ca"
+            }
+          },
+          "git": [
+            "revision=3ec84ccbe2dca803bcb279ba11fcb052fa8c1827",
+            "tree=70be20f9f35aadf0bd803763320f54db59234771",
+            "558374f34d2ff4b96f77e587db3eda3ef2812867"
+          ]
+        },
+        "candidate-check.json": {
+          "reportDigest": "12f5dd819340b7b49208e10d9599f2683502d61c6d6e5242a64cc85aa3c17d4c",
+          "retained": 741094,
+          "ceiling": 24371,
+          "requiredReduction": 716723,
+          "surface": 91,
+          "status": "incomplete",
+          "violations": [
+            "Evidence collection interrupted: Error: Verification feedback deadline expired",
+            "Required evidence is missing, incomplete, or belongs to another candidate",
+            "Retained size exceeds ceiling by 716723 tokens"
+          ],
+          "passingReceipts": 0,
+          "complete": false,
+          "feedback": {
+            "elapsedMs": 20033.275342,
+            "limitMs": 20000
+          },
+          "context": {
+            "schema": "bonsai-execution-v1",
+            "checker": {
+              "name": "@jigging/bonsai",
+              "version": "0.0.0-alpha.3",
+              "digest": "7a4198b6492a209b7f5967beaecfbed1483621df1817621c017636902b944b10"
+            },
+            "runtime": {
+              "name": "bun",
+              "version": "1.4.4",
+              "options": "95cb9b4f84ceff132cc7a875d8c192bf4997016a939ee64141c1fd628c0e8738"
+            },
+            "compiler": {
+              "name": "tsrs",
+              "version": "0.18.0-ts7.1.0-dev.20260929",
+              "digest": "6787db85fd09b90fb23929138fba73a5a1a65574091a48357f8724d656d696ca"
+            }
+          },
+          "git": [
+            "revision=b663ff05647c889623d224f58688ae1d8a31a606",
+            "tree=c9737c7c835eb5b2d6b240305981880054fb9c14",
+            "558374f34d2ff4b96f77e587db3eda3ef2812867"
+          ]
+        }
+      }
+    }
+  }
+}

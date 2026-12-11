@@ -137,3 +137,18 @@ have the same reported retained charge. For these two observations, a simple
 threshold high enough for the publisher repair also fits the version carrying
 redundant report work. Consider the checks and cost deltas together when
 reviewing necessary increases. No target has been approved from these data.
+
+## Follow-up native collector revision for PR #75
+
+The complete checkout at `b663ff0` rejected solely on size at 741,094 raw
+tokens against 24,371. All 337 observations passed in 19.19 seconds within its
+20-second allowance. The ordinary complete-root job also passed its complete
+archive case. The archived three-tree comparisons separately used the same
+checker and policy on each host. Both the ARM64 and x64 runs lacked finished
+verification within the 20-second cutoff for every tree. Their inventory counts
+remain recorded and no matched admission conclusion follows from those runs.
+Preserve both forms in [the exact records](b663ff0-verification.json).
+
+A [local package identity probe](local-package-identity.md) reproduces the need
+to establish the installed module's transitive source before attributing it to a
+measured package. It is an exploratory runtime observation.
