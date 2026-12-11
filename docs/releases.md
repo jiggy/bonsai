@@ -7,6 +7,10 @@ digest, and publishes a new package version to `latest`. Each official GitHub
 release records the source commit, npm's first-publication time in UTC, the
 archive digest, and the CI run.
 
+New official releases also carry the advisory `bonsai-checkpoint.json` asset
+from the root check on the same source commit, CI run, and run attempt as the
+tested archive. Release notes record the attempt and checkpoint SHA-256.
+
 ## Set up the publisher once
 
 1. In [GitHub Actions settings](https://github.com/jiggy/bonsai/settings/actions),
@@ -43,6 +47,16 @@ An already published version is skipped. A newer main push takes precedence
 over an older queued release. A run that only validated a later formatting
 commit needs CI on that exact pushed commit before publication.
 
+CI retains the full root report and its compact history projection in a
+run-and-attempt artifact for seven days. Before requesting npm OIDC, the
+publisher checks the checkpoint's revision, its full-report SHA-256, and
+the recorded observation completion. After
+npm confirms the archive digest and its first-publication time, the record job
+checks the qualified checkpoint bytes again and attaches them to the GitHub
+draft. GitHub must report the matching uploaded asset digest before the draft
+becomes public. The release asset preserves the measured root verdict for
+history. Keep the full report separately when needed for investigation.
+
 After publication, check `npm view @jigging/bonsai dist-tags` and run
 `bonsai version` in a fresh installation. The published package includes the
 tested lockfile and licensing records.
@@ -52,9 +66,23 @@ publisher settings and rerun the failed job while that source is current.
 If the archive expired, rerun CI for the current main commit.
 The GitHub record job allows a few minutes for npm to expose the publication
 metadata. If it fails after npm accepts the archive, rerun the failed record
-job. For an ambiguous upload result, check the exact version on npm
-first. If it exists, recover its GitHub record with the verified CI source
-commit, registry publication time, and matching archive digest.
+job. It resumes only a draft with the exact source tag, publication metadata,
+and CI attempt. An identical uploaded checkpoint is reused. A matching public
+release completes the retry without another write. For an ambiguous npm
+upload result, check the exact version on npm first. Use the original qualified
+archive and checkpoint bytes to recover its GitHub record. A conflicting
+record or asset needs maintainer review. Preserve all earlier releases and
+leave an unavailable checkpoint unrecorded if the original bytes have expired.
 
 The workflow publishes prerelease versions to `latest` so the default install
 sees them. GitHub labels those versions as prereleases.
+
+Before enabling this release path on real versions, qualify it in a disposable
+repository. Confirm that wrong revisions, mismatched report digests, missing
+same-attempt artifacts, and an advanced main block publication qualification.
+Interrupt record delivery before asset upload, after upload, and after making
+the release public. Retry with the original inputs and confirm one release ID,
+one asset, and the same npm source, digest, and first-publication time. Alter
+one asset's bytes in a disposable draft and confirm a retry leaves it intact
+and reports the conflict. Check an existing official release created before
+checkpoint attachment and preserve its record and assets byte for byte.

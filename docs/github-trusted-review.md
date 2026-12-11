@@ -125,6 +125,60 @@ and incomplete verdicts produce failing checks. Missing, mismatched, stale, or
 unsigned receipts leave the required check without a pass. A changed ref after
 publication needs a new check on its new commit. [GitHub Check Runs API](https://docs.github.com/en/rest/checks/runs#create-a-check-run)
 
+## Review a Bonsai root transition
+
+This opt-in review applies to `jiggy/bonsai` with `main` as the base. Its
+target is the single sustainable ceiling calculated by the protected policy.
+First qualify the independent verifier and durable controller described below.
+After maintainer approval, the controller pins the SHA-256 of a reviewed
+condition in `BONSAI_ROOT_TRANSITION_SHA256`. Keep the condition and digest
+under independent control. The condition has four fields.
+
+| Field | Value |
+| --- | --- |
+| `schema` | `bonsai-root-transition-v1` |
+| `owner` | Accountable maintainer |
+| `expiresAt` | Expiry in integer UTC epoch seconds |
+| `policySha256` | SHA-256 of the current protected `bonsai.json` blob's bytes |
+
+For each attempt, the verifier uses the resolved request to check the exact
+combined candidate and current integrated `main` tree under the same protected
+configuration, checker, toolchain, and execution profile. Reconcile both complete
+reports and the actual checker exit codes in trusted storage. Validate exact
+observations, intent, binding receipts, supporting evidence, and all other gate
+requirements. Preserve the reports as emitted. A condition ends at expiry or
+the first actual pass. Record closure durably against the condition digest and
+never sign another open receipt for it.
+
+The signer uses `bonsai-github-qualified-root-v1` in the same canonical receipt
+and includes a `rootTransition` object. It supplies `configurationSha256`,
+the durable `open` state, and two report bindings named `base` and `candidate`.
+Each binding carries `sha256` for the whole report, `exitCode` for the actual
+checker exit, and `completedAt` in integer UTC epoch seconds. The signature
+binds those roles to their commits, trees, and policy through `requestSha256`
+and to the current attempt. Each full report must finish within five minutes
+before signing. The existing receipt freshness window also applies.
+
+```sh
+bash .github/trusted-review/reference.sh publish \
+  --receipt verdict.json --signature verdict.sig --verifier-key verifier.pem \
+  --root-transition reviewed-condition.json --base-report latest-main.json \
+  --candidate-report combined-candidate.json
+```
+
+The publisher resolves the live GitHub request and checks the signed reports
+and their measured scope, effective-policy and pricing digests, execution
+identities, and measurement schemas. It returns `integration` with a separate
+status and reason. A qualified pair of size-only rejections is `eligible` when
+both charged size and the gap to the ceiling stay at or below the latest
+integrated values. The output shows both reports' charge, ceiling, and gap.
+Missing protected inputs produce `unqualified`, and a failed comparison or
+closed condition produces `blocked`. The GitHub check conclusion and both
+full reports retain the actual checker verdicts. The repository's existing
+stabilization rules still govern integration. Any future protected integration
+decision must use fresh eligibility at merge time, including another expiry
+and live-base check.
+
 ## Qualification and enforcement
 
 Three deployment dependencies must be in place before requiring this check:
@@ -160,5 +214,17 @@ Use a disposable repository to establish these outcomes before promotion:
 - The dedicated App's required check cannot be satisfied by a same-name
   candidate job, a PR-head-only status, or a stale result. Verify both PR and
   merge-group gating in the intended repository configuration.
+
+Before a separate Bonsai-root integration decision is enabled, verify that a
+size-only reduction and unchanged charge and gap are eligible with unchanged
+checker rejections. Then recheck against the newly lowered integrated base.
+Check charge growth and gap growth independently, including a lower ceiling
+with lower charge. Exercise a stale base, expired or closed condition, actual
+pass, wrong owner-pinned condition digest, wrong project, mismatched execution
+or policy identity, substituted report bytes, swapped base and candidate,
+duplicate or missing observations, failed supporting evidence, exit/report
+disagreement, and a second blocker. Each case must leave root non-growth
+ineligible. Confirm that the reported checker verdict and full report bytes
+are preserved in all cases.
 
 The reference and existing repository workflows do not activate any rules.

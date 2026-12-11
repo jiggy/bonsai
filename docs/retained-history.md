@@ -15,6 +15,8 @@ measurement, verification, authorization, scope, and policy identities. The
 importer checks internal agreement, such as raw totals, weighted attribution,
 overage arithmetic and observation receipts. Imported facts are advisory.
 Report digests and Git labels support investigation and cannot attest execution.
+New official releases retain the projection as `bonsai-checkpoint.json` with
+its original CI run and attempt recorded in the release notes. [Release records](releases.md)
 
 ## Compare a policy against saved measurements
 
@@ -55,7 +57,7 @@ This process is a proposal for the Bonsai root while it carries inherited
 overage. The active gate still evaluates and reports under the effective root
 policy. Eligibility, if independently reviewed in a protected workflow, is a
 separate disposition on a size rejection. Only freshly bound full reports
-from an independently trusted run can support that disposition.
+from an independently trusted run can support that disposition. [Protected publisher interface](github-trusted-review.md#review-a-bonsai-root-transition)
 
 1. Assign an accountable maintainer, a UTC expiry, and one sustainable target
    under the reviewed global ceiling. End the condition at the first actual

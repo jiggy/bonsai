@@ -34,7 +34,7 @@ The agent workflow, adoption guide, and other selected public references are can
 
 `verification.md` owns concrete supporting-runner configuration, exercised format/runtime versions, quality-floor semantics, snapshot/evidence identities, and their authentication limits.
 
-`releases.md` owns Changesets and release PR setup, npm Trusted Publishing, qualification of the tested archive, and recovery of official release records.
+`releases.md` owns Changesets and release PR setup, npm Trusted Publishing, qualification of the tested archive and advisory checkpoint, and write-once official release record recovery.
 
 `integrations.md` owns literal domain-step definitions, literal file-based HTTP route connections, and the bounded Jig binding adapter. Keep independent observations, canonical action identities, contributing definition provenance, static ancestry, and approved-package freshness distinct. Document the explicit HTTP root, suffix, named export, and maintained action function. Keep direct handler execution distinct from deployed framework routing, middleware, and context.
 
@@ -50,7 +50,9 @@ GitHub Action adoption requires an independently protected required-workflow def
 including exact scope review, protected image and policy selection, observational
 container limits, signed exact-tree publication, and qualification gaps. Describe
 the observer's output as diagnostic until the independent verifier, durable
-publisher, and GitHub rules are qualified for the deployment.
+publisher, and GitHub rules are qualified for the deployment. Document the
+Bonsai-root condition, its signed full-report inputs, and the separate expiring
+integration disposition at that boundary.
 
 Keep the Action adapter's MIT grant distinct from the Bread-licensed checker.
 For company purchases, use the full commit identified by a covered official

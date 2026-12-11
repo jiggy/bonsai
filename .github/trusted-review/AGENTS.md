@@ -14,6 +14,7 @@ and separate signed-verdict publisher entry point.
 - Validate the current PR test merge commit or live merge-group ref against GitHub. Bind the exact commit and tree, protected base and policy bytes, checker image, and execution profile to the request.
 - Materialize candidate files from the exact Git tree. Run candidate handlers and supporting runners in bounded disposable execution without publisher credentials or trusted filesystem writes.
 - Keep observations explicitly non-authoritative. The publishing controller runs separately, verifies a qualified signed verdict for the current attempt, and uses the exact combined commit for publication. Keep the deployment gaps explicit in [the operator guide](../../docs/github-trusted-review.md).
+- An optional Bonsai-root integration result requires a protected condition, an open condition receipt, and both fresh full reports bound to the exact request. Compare against the live integrated main tree under the same reviewed rules. Preserve the checker verdict and report bytes. Expiry and release from the condition require the independently controlled review and publication boundary.
 - Keep reference material outside `.github/workflows/`. Changes here carry the root license and do not alter the reusable Action's MIT boundary.
 
 ## Work Guidance

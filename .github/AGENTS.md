@@ -52,7 +52,7 @@ Formatting covers Biome-managed files. Read-only validation installs the pinned 
 
 `release.test.sh` exercises real Changesets generation and verification in a disposable Git repository. Keep coverage for multiple entries, multiline notes, and preserved release history.
 
-`ci.yml` supplies the exact tested tarball for a main push. `npm-publish.yml` accepts only a successful current main push of that workflow and downloads the archive from its exact run and attempt. Check the version and integrity before requesting npm OIDC. Recheck main, CI, and the archive after queueing. Publish without a candidate checkout or lifecycle scripts. The record job polls for public registry metadata within its own deadline. Require the registry digest to match before recording the source commit, digest, and first-publication time in the GitHub release. Keep registry publication and repository writes in separate jobs. See [npm release setup](../docs/releases.md).
+`ci.yml` supplies the exact tested tarball and root checkpoint inputs for a main push. `npm-publish.yml` accepts only a successful current main push and downloads both artifacts from the same run and attempt. Qualify the archive version and integrity and match the advisory checkpoint's full revision and report digest before requesting npm OIDC. Recheck main, CI, and the archive after queueing. Publish without a candidate checkout or lifecycle scripts. The record job confirms registry integrity and first-publication time, checks the qualified checkpoint bytes, and attaches `bonsai-checkpoint.json` before making the GitHub release public. Retry only the matching release record and asset. Preserve existing tags, assets, and published notes. Keep registry publication and repository writes in separate jobs. See [npm release setup](../docs/releases.md).
 
 `runner-adapters` separately runs `test:runners` with Bun and Node 24 in a read-only job. Its disposable consumer installs pinned framework versions and verifies actual Vitest/Cucumber/Stryker reports, coverage, and skipped-work rejection. Preserve formatted-commit validation and include this job in the reported formatting-commit conclusion. The ordinary suite remains network-free.
 
@@ -77,8 +77,9 @@ The browser job enables `BONSAI_BROWSER_PREVIEWS=1` only for its fictional consu
 The native platform job also runs `test/cli-base-paths.test.ts` on both macOS architectures. Preserve coverage of physical and symlinked Git roots, worktrees, read-only inspection, invocation-relative policy paths, and rejection of actual subdirectories. Its real native checks use the same selected compiler override as installation regressions.
 
 The dedicated full-root feedback step sets `BONSAI_SELF_CHECK_REPORT` to the runner's temporary directory. The native root regression saves its actual decision, snapshot, and command timings before assertions. Always upload that report as `bonsai-self-check` when available, retaining failures as well as successes for 14 days. This records existing verification, without another full check or changed deadline.
-Attach the compact checkpoint from that same report and the checked-out
-revision. Maintainers can retain selected checkpoints beyond artifact expiry.
+Project the compact checkpoint from that same report and the checked-out
+revision. Keep the diagnostic artifact available on failed runs and use a
+separate run-and-attempt artifact for an exact main push's release inputs.
 
 Root regression jobs also summarize optional `BONSAI_SPEC_TRACE` nested-command timings, including unfinished commands, from the same measured run; diagnostic records carry no evidence authority. CI emits a compact actual root verdict, observation completion, ancestry count, and timing summary from the already-saved self-check report before archiving it. This is measured diagnostic output, not another verification run or a changed feedback deadline.
 

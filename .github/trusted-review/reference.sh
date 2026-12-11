@@ -335,6 +335,126 @@ def observe_candidate(output):
 CHECK_NAME = 'Bonsai trusted admission'
 RECEIPT_FIELDS = {'schema', 'qualification', 'attempt', 'requestSha256', 'issuedAt', 'verdict'}
 CONCLUSIONS = {'pass': 'success', 'reject': 'failure', 'incomplete': 'failure'}
+REPORT_EXITS = {'pass': 0, 'reject': 1, 'incomplete': 2}
+SHA256 = re.compile(r'[0-9a-f]{64}')
+ROOT_REPORT_LIMIT = 32 * 1024 * 1024
+
+
+def bound_root_report(path, binding, issued_at, profile, subject):
+    raw = read_bounded(path, ROOT_REPORT_LIMIT)
+    require(set(binding) == {'sha256', 'exitCode', 'completedAt'}
+            and binding['sha256'] == digest(raw)
+            and type(binding['completedAt']) is int
+            and issued_at - 300 <= binding['completedAt'] <= issued_at,
+            f'{subject} full report digest or completion time does not match the fresh receipt')
+    report = json.loads(raw)
+    decision, snapshot = report['decision'], report['snapshot']
+    verdict = decision['status']
+    require(type(binding['exitCode']) is int and binding['exitCode'] == REPORT_EXITS[verdict],
+            f'{subject} checker exit disagrees with the full report')
+    require(verdict != 'incomplete', f'{subject} root check is incomplete')
+
+    identity = snapshot['identity']
+    evidence = snapshot['evidence']
+    require(snapshot['schema'] == 'bonsai-snapshot-v1' and snapshot['analysis']['status'] == 'complete'
+            and snapshot['source']['problems'] == [] and snapshot['contracts']['problems'] == []
+            and snapshot['unrooted'] == [] and snapshot['verification']['profile'] == profile
+            and identity['schema'] == 'bonsai-execution-v1'
+            and all(SHA256.fullmatch(value) for value in (
+                snapshot['fingerprint'], identity['checker']['digest'],
+                identity['compiler']['digest'], identity['runtime']['options'],
+            )), f'{subject} root analysis, ancestry, or execution identity is incomplete')
+    required = [check['id'] for check in snapshot['contracts']['checks']]
+    observed = [check['id'] for check in evidence['checks'] if check['status'] == 'passed']
+    require(evidence['schema'] == 'bonsai-evidence-v2' and evidence['complete'] is True
+            and evidence['profile'] == profile and evidence['identity'] == identity
+            and evidence['fingerprint'] == snapshot['fingerprint']
+            and required and all(isinstance(check, str) and check for check in required)
+            and len(required) == len(set(required)) == len(evidence['checks'])
+            and sorted(required) == sorted(observed), f'{subject} root observations are incomplete or mismatched')
+    intent = snapshot.get('intent', {})
+    require(intent.get('mode') != 'enforce' or (intent['problems'] == [] and intent['violations'] == []),
+            f'{subject} does not meet the reviewed intent plan')
+    runners = [(runner['id'], runner['adapter']) for runner in snapshot.get('runners', [])]
+    results = snapshot.get('runnerEvidence', [])
+    require(len(runners) == len({runner_id for runner_id, _ in runners}) == len(results)
+            and sorted(runners) == sorted((result['id'], result['adapter']) for result in results)
+            and all(result['schema'] == 'bonsai-runner-evidence-v1' and result['status'] == 'passed'
+                    and result['complete'] is True and result['identity'] == identity
+                    and result['fingerprint'] == snapshot['fingerprint'] for result in results),
+            f'{subject} supporting verification is incomplete or mismatched')
+
+    inventory, measurement = snapshot['retainedInventory'], decision['retainedMeasurement']
+    basis = {field: inventory[field] for field in ('scope', 'policy', 'budgetPolicy', 'replayBasis')}
+    model = measurement['model']
+    require(inventory['schema'] == 'retained-inventory-v2'
+            and all(SHA256.fullmatch(value) for value in basis.values())
+            and measurement['schema'] == 'retained-measurement-v1'
+            and model in ('raw-v1', 'weighted-v1', 'weighted-v2'),
+            f'{subject} has no comparable retained measurement')
+    charged = measurement['units']
+    raw_tokens, ceiling, gap = (decision[field] for field in ('retained', 'ceiling', 'requiredReduction'))
+    require(all(type(value) is int and 0 <= value <= (1 << 53) - 1
+                for value in (charged, raw_tokens, ceiling, gap))
+            and raw_tokens == measurement['rawTokens'] and gap == max(0, charged - ceiling),
+            f'{subject} retained charge, ceiling, and required reduction disagree')
+    if model == 'raw-v1':
+        require(charged == raw_tokens and 'allowanceUnit' not in decision and 'retainedCost' not in decision,
+                f'{subject} raw charge does not match the checker decision')
+        overage = f'Retained size exceeds ceiling by {gap} tokens'
+    else:
+        require(decision['allowanceUnit'] == 'cost-units' and decision['retainedCost']['model'] == model
+                and decision['retainedCost']['units'] == charged,
+                f'{subject} weighted charge does not match the checker decision')
+        overage = f'Retained cost exceeds ceiling by {gap} cost units'
+    require((verdict == 'pass' and gap == 0 and decision['violations'] == [])
+            or (verdict == 'reject' and gap > 0 and decision['violations'] == [overage]),
+            f'{subject} has a blocker other than retained size')
+    return (basis, identity, model), {'verdict': verdict, 'charge': charged, 'ceiling': ceiling, 'gap': gap}
+
+
+def root_integration(args, receipt, request):
+    config_sha = os.environ.get('BONSAI_ROOT_TRANSITION_SHA256', '')
+    if not SHA256.fullmatch(config_sha) or 'rootTransition' not in receipt:
+        return {'status': 'unqualified', 'reason': 'Protected root condition and qualified full-report receipt are required'}
+    if not (args.root_transition and args.base_report and args.candidate_report):
+        return {'status': 'blocked', 'reason': 'Provide the reviewed root condition and both full reports'}
+    try:
+        require(request['repository'] == 'jiggy/bonsai' and request['baseRef'] == 'refs/heads/main',
+                'Root transition applies only to jiggy/bonsai main')
+        raw = read_bounded(args.root_transition, 4096)
+        signed = receipt['rootTransition']
+        require(set(signed) == {'configurationSha256', 'open', 'base', 'candidate'}
+                and config_sha == digest(raw) == signed['configurationSha256'],
+                'Root condition does not match the protected configuration and receipt')
+        condition = json.loads(raw)
+        require(set(condition) == {'schema', 'owner', 'expiresAt', 'policySha256'}
+                and condition['schema'] == 'bonsai-root-transition-v1'
+                and isinstance(condition['owner'], str) and 0 < len(condition['owner'].strip()) <= 80
+                and condition['policySha256'] == request['policySha256'],
+                'Root condition needs an accountable owner and the reviewed policy digest')
+        require(signed['open'] is True and type(condition['expiresAt']) is int
+                and time.time() < condition['expiresAt'], 'Root condition is closed or expired')
+        base_basis, base = bound_root_report(args.base_report, signed['base'], receipt['issuedAt'],
+                                            request['profile'], 'Integrated base')
+        candidate_basis, candidate = bound_root_report(args.candidate_report, signed['candidate'],
+                                                       receipt['issuedAt'], request['profile'], 'Candidate')
+        require(candidate['verdict'] == receipt['verdict'], 'Candidate verdict disagrees with the full report')
+        require(base['verdict'] == candidate['verdict'] == 'reject',
+                'Root non-growth requires two size-only rejections')
+        require(base_basis == candidate_basis, 'Latest base and candidate retained measurements are incomparable')
+    except (AttributeError, KeyError, TypeError) as error:
+        return {'status': 'blocked', 'reason': f'Malformed root condition or full report: {error}'}
+    except (OSError, ValueError) as error:
+        return {'status': 'blocked', 'reason': str(error)}
+
+    eligible = candidate['charge'] <= base['charge'] and candidate['gap'] <= base['gap']
+    return {
+        'status': 'eligible' if eligible else 'blocked',
+        'reason': ('Retained charge and gap did not grow' if eligible else 'Retained charge or gap grew'),
+        'base': base, 'candidate': candidate, 'model': base_basis[2],
+        'owner': condition['owner'], 'expiresAt': condition['expiresAt'],
+    }
 
 
 def publish(args):
@@ -364,8 +484,10 @@ def publish(args):
                                 env={'PATH': os.defpath}, capture_output=True, timeout=10, check=False)
     require(result.returncode == 0, 'Receipt signature did not verify')
     receipt = json.loads(payload)
-    require(isinstance(receipt, dict) and set(receipt) == RECEIPT_FIELDS and encode(receipt) == payload
-            and receipt['schema'] == 'bonsai-github-qualified-verdict-v1'
+    require(isinstance(receipt, dict) and encode(receipt) == payload
+            and ((set(receipt) == RECEIPT_FIELDS and receipt['schema'] == 'bonsai-github-qualified-verdict-v1')
+                 or (set(receipt) == RECEIPT_FIELDS | {'rootTransition'}
+                     and receipt['schema'] == 'bonsai-github-qualified-root-v1'))
             and receipt['qualification'] == qualification and receipt['attempt'] == attempt
             and type(receipt['issuedAt']) is int and receipt['verdict'] in CONCLUSIONS,
             'Receipt does not match the reviewed qualification and attempt')
@@ -375,6 +497,13 @@ def publish(args):
     request_sha = digest(encode(request))
     require(receipt['requestSha256'] == request_sha and 0 <= time.time() - receipt['issuedAt'] <= 300,
             'Receipt is stale or for a different GitHub tree, policy, checker, or profile')
+    transition_requested = bool(args.root_transition or args.base_report or args.candidate_report
+                                or 'rootTransition' in receipt)
+    integration = root_integration(args, receipt, request) if transition_requested else None
+    if integration is not None and integration['status'] == 'eligible':
+        current, _ = resolve_request(event, os.environ['GITHUB_EVENT_NAME'], os.environ['GITHUB_SHA'], token)
+        require(current == request and 0 <= time.time() - receipt['issuedAt'] <= 300
+                and time.time() < integration['expiresAt'], 'Root review or condition expired before delivery')
     body = {
         'name': CHECK_NAME, 'head_sha': request['candidateCommit'], 'status': 'completed',
         'conclusion': CONCLUSIONS[receipt['verdict']], 'external_id': f'{attempt}:{request_sha}',
@@ -383,8 +512,13 @@ def publish(args):
             'summary': f"Tree `{request['candidateTree']}` · reviewed base `{request['baseCommit']}`",
         },
     }
+    details = {'integration': integration} if integration is not None else {}
+    if integration is not None:
+        body['output']['summary'] += f"\n\nRoot integration {integration['status']}."
+        if integration['status'] == 'eligible':
+            body['output']['summary'] += ' Retained charge and gap did not grow.'
     if not args.submit:
-        print(encode({'mode': 'preview', 'request': request, 'check': body}).decode())
+        print(encode({'mode': 'preview', 'request': request, 'check': body, **details}).decode())
         return
     require(os.environ.get('BONSAI_PUBLISH_MODE') == 'qualified', 'Publisher is in preview mode')
     app_id = int(os.environ['BONSAI_PUBLISH_APP_ID'])
@@ -394,7 +528,7 @@ def publish(args):
             and result['head_sha'] == request['candidateCommit']
             and result['external_id'] == body['external_id'] and result['status'] == 'completed'
             and result['conclusion'] == body['conclusion'], 'GitHub response did not confirm the requested check')
-    print(encode({'checkId': result['id'], 'request': request}).decode())
+    print(encode({'checkId': result['id'], 'request': request, **details}).decode())
 
 
 def publisher_cli(argv):
@@ -404,8 +538,19 @@ def publisher_cli(argv):
     parser.add_argument('--receipt', required=True)
     parser.add_argument('--signature', required=True)
     parser.add_argument('--verifier-key', required=True)
+    parser.add_argument('--root-transition', type=Path, help='reviewed root condition pinned by the publisher')
+    parser.add_argument('--base-report', type=Path, help='full report from the latest integrated root tree')
+    parser.add_argument('--candidate-report', type=Path, help='full report from the exact combined root tree')
     parser.add_argument('--submit', action='store_true')
-    publish(parser.parse_args(argv))
+    args = parser.parse_args(argv)
+    try:
+        publish(args)
+    except (AttributeError, KeyError, OSError, TypeError, ValueError, subprocess.TimeoutExpired) as error:
+        if not (args.root_transition or args.base_report or args.candidate_report):
+            raise
+        reason = f'Protected publisher input unavailable: {error}' if isinstance(error, KeyError) else str(error)
+        print(encode({'integration': {'status': 'unqualified', 'reason': reason}}).decode(), file=sys.stderr)
+        raise SystemExit(1) from None
 
 
 if sys.argv[1:2] == ["observe"] and len(sys.argv) == 3:
