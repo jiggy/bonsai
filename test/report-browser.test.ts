@@ -333,7 +333,14 @@ test('generated reports support offline keyboard and explorer workflows', {
       true,
       'Mobile file workspace must contain its tables',
     )
-    checkpoints.push('390px viewport overflow and file workspace')
+    await page.locator('nav[aria-label="Report sections"] a[href="#features"]').click()
+    const featureKey = page.locator('#feature-map-key [data-feature="features/receipts.feature"]')
+    assert.equal(await featureKey.getAttribute('aria-pressed'), 'false')
+    await featureKey.press('Enter')
+    await assertFocus('#feature-inspector h3')
+    assert.equal(await featureKey.getAttribute('aria-pressed'), 'true')
+    assert.equal(await page.locator('#feature-inspector h3').innerText(), 'receipts.feature')
+    checkpoints.push('390px viewport overflow, file workspace and specification key')
     assert.deepEqual(
       blockedNetwork,
       [],

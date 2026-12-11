@@ -337,6 +337,7 @@ action–observation pairs, and required checks include every concrete observati
 `Rejected` means the gate found failed requirements such as assertions, ancestry,
 or budget. `Pass` means all required evidence and policy conditions passed. Raising
 the budget cannot resolve unbound handlers or unsupported analysis.
+[Diagnose a size rejection](#diagnose-a-size-rejection)
 
 ### Measure check duration
 
@@ -459,6 +460,12 @@ ceiling = floor(min(hardLimit,
 requiredReduction = max(0, retainedSize - ceiling)
 ```
 
+`bootstrap` is the base amount. It stays flat through `bootstrapSurface`, a
+threshold in unique action–observation pairs. Above that threshold, each doubling
+adds `perDoubling`, up to the `hardLimit` cap. The three allowance coefficients
+use raw tokens or reviewed weighted units. `maxFeedbackMs` limits check feedback
+in milliseconds.
+
 The initializer's 20,000-token bootstrap is a draft default. The inventory
 charges each maintained file once, including shared and unrooted material.
 TypeScript counting includes comments and charges literal payload in four-byte blocks.
@@ -526,6 +533,17 @@ role. Executable files, code-owned resources, known verification inputs,
 proof files, and undeclared material stay at full weight. Copies require
 eligible declared content and the same direct-byte proof.
 
+`weighted-v3` automatically charges eligible `AGENTS.md`, `SKILL.md`,
+`CLAUDE.md`, and `GEMINI.md` at the instruction weight and records their
+scope. Use the same exact-path declarations for custom governing documents
+and passive content. An exact `.woff2.base64.txt` declaration under
+`roles.content` can price an embedded font as passive content, including when
+executable code depends on it. Bun 1.4.4 or newer must verify canonical base64
+and the supported single-font CFF WOFF2 structure. The file remains in
+inventory, ancestry, and evidence. An invalid declaration makes the result
+incomplete. Executable files and required verification inputs retain their
+full charge.
+
 For weighted checks, `decision.retained` remains raw tokens and
 `decision.retainedCost.units` is the weighted total. `decision.allowanceUnit`
 identifies the unit of the ceiling and required reduction. Plain checks append
@@ -535,7 +553,14 @@ model, raw totals, per-file roles and charges in thousandths, and canonical
 digest for each verified copy. Per-file graphs stay in raw tokens. The Git
 base or an explicit reviewed policy supplies the active profile.
 
-Attribute cost to responsibilities for diagnosis under the one global allowance.
+### Diagnose a size rejection
+
+Compare the retained charge with the evaluated ceiling. In JSON,
+`decision.requiredReduction` is the gap in the allowance unit. Use the offline
+report's retained inventory or `decision.retainedMeasurement` to find the
+largest charges, then use `bonsai explain <file>` to see which obligations
+depend on the files you could simplify or remove. Recheck under the same rules
+and compare changes in retained charge, surface, and ceiling.
 [Decide what to do about exceptional cost](agent-workflow.md#decide-what-to-do-about-exceptional-cost)
 
 ### Save checkpoints and compare a policy
@@ -718,12 +743,14 @@ required supporting reports and floors, and
 
 This is a static ancestry approximation. Classes and function bodies are atomic.
 References establish eligibility. Runtime use and necessity require other
-evidence. Framework dispatch, queues, dependency injection, general asset
-reads, and dynamically accessed exports need adapters. Literal dynamic imports
-support statically selected named exports, including named destructuring within
-functions. General computed module paths and computed namespace selections remain
-incomplete within the collector's detection boundary. Binary assets and JSX
-also need dedicated adapters.
+evidence. The file-based HTTP adapter checks a declared route's handler
+connection. Framework dispatch, rendered behavior, queues, dependency injection,
+general asset reads, and dynamically accessed exports need separate support.
+Literal dynamic imports support statically selected named exports, including
+named destructuring within functions. General computed module paths and computed
+namespace selections remain incomplete within the collector's detection boundary.
+Binary assets and JSX also need dedicated adapters.
+[File-based HTTP routes](https://github.com/jiggy/bonsai/blob/main/docs/integrations.md#connect-a-literal-file-based-http-route)
 
 Bonsai's internal binding-loader adapter recognizes the exact collector pattern
 that imports a validated project target. Before importing, it checks the selected

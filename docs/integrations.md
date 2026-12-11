@@ -185,9 +185,10 @@ Use one project-relative root and a `.ts` suffix. Each action has an uppercase
 method and a non-root literal path with letters, digits, underscores, or hyphens
 in its segments. Index routes, parameterized paths, groups, wildcards, computed
 registrations, and wildcard-only method exports are outside this adapter's scope.
-Bonsai checks the file-to-method connection and invokes the maintained bridge.
-Exercise deployment routing, middleware, and framework-supplied context in the
-project's HTTP or browser suite. [Supporting verification](verification.md)
+Bonsai checks the file-to-method connection and verifies the response fields
+from the maintained bridge's direct handler call. Exercise deployment routing,
+middleware, and framework-supplied context through the deployed request path.
+Use the project's browser suite for rendered behavior. [Supporting verification](verification.md)
 
 ## Follow a literal local Jig binding
 

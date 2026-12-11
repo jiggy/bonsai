@@ -1,15 +1,16 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
+import { existsSync, rmSync, writeFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { inventory } from '../src/source.ts'
 import { analyzeSource } from './reference.ts'
 import { collectRustSource } from '../src/collector.ts'
 import { compileContracts } from '../src/contracts.ts'
 import { buildSnapshot } from '../src/retention.ts'
-import type { Config, Source } from '../src/model.ts'
+import type { Source } from '../src/model.ts'
 import { canonicalSource } from './native/client.ts'
 import { runCli } from './cli.ts'
+import { createProject } from './project.ts'
 
 const repository = resolve('.')
 const behavior = `Feature: Child process
@@ -34,35 +35,20 @@ process.stdout.write(JSON.stringify({ status: answer() }))
 `
 
 function fixture(handler = launcher, extra: Record<string, string> = {}) {
-  mkdirSync(resolve('work'), { recursive: true })
-  const root = mkdtempSync(resolve('work/subprocess-ancestry-'))
-  const content = {
-    'package.json': '{"type":"module"}',
-    'handler.ts': handler,
-    'bindings.ts':
-      "import { sample } from './handler.ts'\nexport const actions = { sample: sample }\n",
-    'child.ts': child,
-    'sample.feature': behavior,
-    ...extra,
-  }
-  for (const [file, text] of Object.entries(content)) {
-    mkdirSync(dirname(resolve(root, file)), { recursive: true })
-    writeFileSync(resolve(root, file), text)
-  }
-  const config: Config = {
-    maintained: [...Object.keys(content), 'bonsai.json'],
-    bindings: 'bindings.ts',
-    policy: {
-      bootstrap: 10000,
-      bootstrapSurface: 1,
-      perDoubling: 0,
-      hardLimit: 10000,
-      maxFeedbackMs: 15000,
+  return createProject(
+    {
+      'package.json': '{"type":"module"}',
+      'handler.ts': handler,
+      'bindings.ts':
+        "import { sample } from './handler.ts'\nexport const actions = { sample: sample }\n",
+      'child.ts': child,
+      'sample.feature': behavior,
+      ...extra,
     },
-  }
-  const save = () => writeFileSync(resolve(root, 'bonsai.json'), JSON.stringify(config))
-  save()
-  return { root, config, save, dispose: () => rmSync(root, { recursive: true, force: true }) }
+    {},
+    'subprocess-ancestry-',
+    resolve('work'),
+  )
 }
 
 async function both(project: ReturnType<typeof fixture>) {

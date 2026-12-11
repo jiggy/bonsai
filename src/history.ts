@@ -8,6 +8,7 @@ import type { Config, Decision, Policy, Snapshot } from './model.ts'
 import { ceiling, retained, validatePolicy } from './policy.ts'
 import {
   digest,
+  isWeightedModel,
   lexicalMetrics,
   projectRetainedCost,
   replayBasis,
@@ -154,7 +155,7 @@ function actualDecision(value: Actual) {
     cost !== undefined &&
     (!cost ||
       value.allowanceUnit !== 'cost-units' ||
-      !['weighted-v1', 'weighted-v2'].includes(cost.model) ||
+      !isWeightedModel(cost.model) ||
       !count(cost.units) ||
       !count(cost.derivedTokens) ||
       cost.derivedTokens > value.retained)
@@ -210,6 +211,7 @@ function validCheckpoint(value: Checkpoint) {
   const expectedMeasurement = inventory && identity && measuredLexical(inventory, identity)
   if (
     (inventoryTokens !== undefined && inventoryTokens !== actual.retained) ||
+    (actual.retainedCost?.model === 'weighted-v3' && measurement === undefined) ||
     (inventory?.lexical !== undefined && identity !== undefined && !expectedMeasurement) ||
     (measurementIdentity !== undefined &&
       (!measurementIdentity ||

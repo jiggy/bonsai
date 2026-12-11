@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { inventory } from '../src/source.ts'
 import { collectRustSource } from '../src/collector.ts'
@@ -8,8 +8,8 @@ import { analyzeSource } from './reference.ts'
 import { canonicalSource } from './native/client.ts'
 import { compileContracts } from '../src/contracts.ts'
 import { buildSnapshot } from '../src/retention.ts'
-import type { Config } from '../src/model.ts'
 import { runCli } from './cli.ts'
+import { createProject } from './project.ts'
 
 const behavior = `Feature: Resource response
 Scenario: Read the greeting
@@ -24,32 +24,20 @@ export function sample() {
 `
 
 function fixture(code = handler, extra: Record<string, string> = {}) {
-  mkdirSync(resolve('work'), { recursive: true })
-  const root = mkdtempSync(resolve('work/resource-dependencies-'))
-  const content = {
-    'package.json': '{"type":"module"}',
-    'handler.ts': code,
-    'bindings.ts':
-      "import { sample } from './handler.ts'\nexport const actions = { sample: sample }\n",
-    'message.txt': 'hello',
-    'sample.feature': behavior,
-    ...extra,
-  }
-  for (const [file, text] of Object.entries(content)) writeFileSync(resolve(root, file), text)
-  const config: Config = {
-    maintained: [...Object.keys(content), 'bonsai.json'],
-    bindings: 'bindings.ts',
-    policy: {
-      bootstrap: 10000,
-      bootstrapSurface: 1,
-      perDoubling: 0,
-      hardLimit: 10000,
-      maxFeedbackMs: 15000,
+  return createProject(
+    {
+      'package.json': '{"type":"module"}',
+      'handler.ts': code,
+      'bindings.ts':
+        "import { sample } from './handler.ts'\nexport const actions = { sample: sample }\n",
+      'message.txt': 'hello',
+      'sample.feature': behavior,
+      ...extra,
     },
-  }
-  const save = () => writeFileSync(resolve(root, 'bonsai.json'), JSON.stringify(config))
-  save()
-  return { root, config, save, dispose: () => rmSync(root, { recursive: true, force: true }) }
+    {},
+    'resource-dependencies-',
+    resolve('work'),
+  )
 }
 
 test('a literal UTF-8 resource has a read-only explanation after actual native verification', () => {

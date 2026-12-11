@@ -31,7 +31,7 @@ function fulfilled(evidence: Evidence, contracts: Contracts) {
   )
 }
 
-function isolated(workers = 2): Verification {
+function isolated(workers: number): Verification {
   return { profile: 'isolated-scenarios-v1', workers }
 }
 
@@ -117,16 +117,31 @@ Scenario: Another scenario
   }
 })
 
-function blockingProject(count = 4, crash = false, descendants = false) {
-  const text =
-    'Feature: Independent blocking actions\n' +
-    Array.from(
-      { length: count },
-      (_, id) => `Scenario: Case ${id}
+function blockingProject(
+  options: {
+    count?: number
+    crash?: boolean
+    descendants?: boolean
+    features?: Record<string, string>
+    workers?: number
+    feedbackMs?: number
+  } = {},
+) {
+  const { count = 4, crash, descendants, workers, feedbackMs = 15000 } = options
+  const features = options.features ?? {
+    'concurrent.feature':
+      'Feature: Independent blocking actions\n' +
+      Array.from(
+        { length: count },
+        (_, id) => `Scenario: Case ${id}
  When I invoke "block" with {"id":${id}}
  Then response "id" equals ${id}
 `,
-    ).join('\n')
+      ).join('\n'),
+  }
+  const contracts = compileContracts(
+    Object.entries(features).map(([file, text]) => ({ file, text })),
+  )
   const fixture = createProject({
     'package.json': '{"type":"module"}',
     'handler.ts': `import { existsSync, writeFileSync, renameSync } from 'node:fs'
@@ -151,10 +166,24 @@ renameSync(marker + '.pending', marker)
 const wait = new Int32Array(new SharedArrayBuffer(4))
 while (true) Atomics.wait(wait, 0, 0, 1000)
 `,
-    'concurrent.feature': text,
+    ...features,
   })
-  const contracts = compileContracts([{ file: 'concurrent.feature', text }])
-  const config = readConfig(fixture.root)
+  const cancellation = new AbortController()
+  const cancel = () => cancellation.abort()
+  const pending = (async () => {
+    const config = readConfig(fixture.root)
+    return runEvidence(
+      fixture.root,
+      config,
+      contracts,
+      identity(fixture.root, config),
+      feedbackMs,
+      cancellation.signal,
+      workers === undefined ? undefined : isolated(workers),
+    )
+  })()
+  // A run can reject while a test is still waiting for its live marker.
+  void pending.catch(() => {})
   const started = () => readdirSync(fixture.root).filter((name) => name.startsWith('started-'))
   const stopped = () => {
     for (const file of started()) {
@@ -166,11 +195,22 @@ while (true) Atomics.wait(wait, 0, 0, 1000)
       assert.throws(() => process.kill(pid, 0), { code: 'ESRCH' }, `Worker ${pid} is still alive`)
     }
   }
-  return { ...fixture, contracts, config, started, stopped }
+  return {
+    root: fixture.root,
+    contracts,
+    pending,
+    cancel,
+    started,
+    stopped,
+    async [Symbol.asyncDispose]() {
+      cancel()
+      await pending.catch(() => {})
+      fixture.dispose()
+    },
+  }
 }
 
 test('isolated verification queues action work before assertion count and retains authored checks and ties', async () => {
-  const fixture = blockingProject()
   const text = `Feature: Unequal independent journeys
 Scenario: Earlier assertion-heavy case
  When I invoke "block" with {"id":0}
@@ -189,45 +229,26 @@ Scenario: Later larger journey
  When I invoke "block" with {"id":3}
  Then response "id" equals 3
 `
-  writeFileSync(join(fixture.root, 'concurrent.feature'), text)
-  const contracts = compileContracts([{ file: 'concurrent.feature', text }])
-  const cancellation = new AbortController()
-  const pending = runEvidence(
-    fixture.root,
-    fixture.config,
-    contracts,
-    identity(fixture.root, fixture.config),
-    15000,
-    cancellation.signal,
-    isolated(1),
-  )
-  void pending.catch(() => {})
-  try {
-    const started: string[] = []
-    for (const id of [2, 3, 0, 1]) {
-      await until(
-        () => existsSync(join(fixture.root, `started-${id}`)),
-        `The next action must be input ${id}`,
-      )
-      started.push(`started-${id}`)
-      assert.deepEqual(fixture.started().sort(), [...started].sort())
-      writeFileSync(join(fixture.root, `release-${id}`), 'go')
-    }
-    const evidence = await pending
-    fulfilled(evidence, contracts)
-    assert.equal(evidence.profile, 'isolated-scenarios-v1')
-    const pids = fixture.started().map((file) => readFileSync(join(fixture.root, file), 'utf8'))
-    assert.equal(new Set(pids).size, 3, 'Each scenario must have its own application process')
-    fixture.stopped()
-  } finally {
-    cancellation.abort()
-    await pending.catch(() => {})
-    fixture.dispose()
+  await using fixture = blockingProject({ features: { 'concurrent.feature': text }, workers: 1 })
+  const started: string[] = []
+  for (const id of [2, 3, 0, 1]) {
+    await until(
+      () => existsSync(join(fixture.root, `started-${id}`)),
+      `The next action must be input ${id}`,
+    )
+    started.push(`started-${id}`)
+    assert.deepEqual(fixture.started().sort(), [...started].sort())
+    writeFileSync(join(fixture.root, `release-${id}`), 'go')
   }
+  const evidence = await fixture.pending
+  fulfilled(evidence, fixture.contracts)
+  assert.equal(evidence.profile, 'isolated-scenarios-v1')
+  const pids = fixture.started().map((file) => readFileSync(join(fixture.root, file), 'utf8'))
+  assert.equal(new Set(pids).size, 3, 'Each scenario must have its own application process')
+  fixture.stopped()
 })
 
 test('idle feature groups progress before overlapping busy groups while every lane stays available', async () => {
-  const fixture = blockingProject(6)
   const first = `Feature: Larger independent journeys
 Scenario: First journey
  When I invoke "block" with {"id":0}
@@ -248,85 +269,48 @@ Scenario: The idle feature continues
  When I invoke "block" with {"id":5}
  Then response "id" equals 5
 `
-  writeFileSync(join(fixture.root, 'concurrent.feature'), first)
-  writeFileSync(join(fixture.root, 'other.feature'), second)
-  fixture.config.maintained.push('other.feature')
-  writeFileSync(join(fixture.root, 'bonsai.json'), JSON.stringify(fixture.config))
-  const contracts = compileContracts([
-    { file: 'concurrent.feature', text: first },
-    { file: 'other.feature', text: second },
-  ])
-  const cancellation = new AbortController()
-  const pending = runEvidence(
-    fixture.root,
-    fixture.config,
-    contracts,
-    identity(fixture.root, fixture.config),
-    15000,
-    cancellation.signal,
-    isolated(2),
+  await using fixture = blockingProject({
+    features: { 'concurrent.feature': first, 'other.feature': second },
+    workers: 2,
+  })
+  await until(
+    () => existsSync(join(fixture.root, 'started-2')),
+    'Another feature must start while the larger journeys remain blocked',
   )
-  void pending.catch(() => {})
-  try {
-    await until(
-      () => existsSync(join(fixture.root, 'started-2')),
-      'Another feature must start while the larger journeys remain blocked',
-    )
-    assert.equal(existsSync(join(fixture.root, 'started-1')), false)
-    writeFileSync(join(fixture.root, 'release-2'), 'go')
-    await until(
-      () => existsSync(join(fixture.root, 'started-5')),
-      'The newly idle feature must progress while the first feature remains active',
-    )
-    assert.equal(existsSync(join(fixture.root, 'started-1')), false)
-    for (let id = 0; id < 6; id++) writeFileSync(join(fixture.root, `release-${id}`), 'go')
-    fulfilled(await pending, contracts)
-    assert.deepEqual(
-      fixture.started().sort(),
-      [0, 1, 2, 3, 4, 5].map((id) => `started-${id}`),
-    )
-  } finally {
-    cancellation.abort()
-    await pending.catch(() => {})
-    fixture.dispose()
-  }
+  assert.equal(existsSync(join(fixture.root, 'started-1')), false)
+  writeFileSync(join(fixture.root, 'release-2'), 'go')
+  await until(
+    () => existsSync(join(fixture.root, 'started-5')),
+    'The newly idle feature must progress while the first feature remains active',
+  )
+  assert.equal(existsSync(join(fixture.root, 'started-1')), false)
+  for (let id = 0; id < 6; id++) writeFileSync(join(fixture.root, `release-${id}`), 'go')
+  fulfilled(await fixture.pending, fixture.contracts)
+  assert.deepEqual(
+    fixture.started().sort(),
+    [0, 1, 2, 3, 4, 5].map((id) => `started-${id}`),
+  )
 })
 
 test('default verification uses available CPU capacity and never starts more workers than scenarios', async () => {
   const count = Math.min(6, availableParallelism() + 1)
   const active = Math.min(availableParallelism(), count)
-  const fixture = blockingProject(count)
-  const cancellation = new AbortController()
-  const pending = runEvidence(
-    fixture.root,
-    fixture.config,
-    fixture.contracts,
-    identity(fixture.root, fixture.config),
-    15000,
-    cancellation.signal,
+  await using fixture = blockingProject({ count })
+  await until(
+    () => fixture.started().length === active,
+    'The default must fill its CPU-sized scenario pool',
   )
-  void pending.catch(() => {})
-  try {
-    await until(
-      () => fixture.started().length === active,
-      'The default must fill its CPU-sized scenario pool',
-    )
-    assert.deepEqual(
-      fixture.started().sort(),
-      Array.from({ length: active }, (_, id) => `started-${id}`).sort(),
-    )
-    for (let id = 0; id < count; id++) writeFileSync(join(fixture.root, `release-${id}`), 'go')
-    const evidence = await pending
-    fulfilled(evidence, fixture.contracts)
-    assert.equal(evidence.profile, 'isolated-scenarios-v1')
-    const pids = fixture.started().map((file) => readFileSync(join(fixture.root, file), 'utf8'))
-    assert.equal(new Set(pids).size, count)
-    fixture.stopped()
-  } finally {
-    cancellation.abort()
-    await pending.catch(() => {})
-    fixture.dispose()
-  }
+  assert.deepEqual(
+    fixture.started().sort(),
+    Array.from({ length: active }, (_, id) => `started-${id}`).sort(),
+  )
+  for (let id = 0; id < count; id++) writeFileSync(join(fixture.root, `release-${id}`), 'go')
+  const evidence = await fixture.pending
+  fulfilled(evidence, fixture.contracts)
+  assert.equal(evidence.profile, 'isolated-scenarios-v1')
+  const pids = fixture.started().map((file) => readFileSync(join(fixture.root, file), 'utf8'))
+  assert.equal(new Set(pids).size, count)
+  fixture.stopped()
 })
 
 test('each queued application revalidates maintained inputs before importing its bindings', async () => {
@@ -373,102 +357,56 @@ Scenario: Queued application
 })
 
 test('isolated verification overlaps synchronous actions, bounds workers, and reports contract order', async () => {
-  const fixture = blockingProject()
-  const cancellation = new AbortController()
-  const pending = runEvidence(
-    fixture.root,
-    fixture.config,
-    fixture.contracts,
-    identity(fixture.root, fixture.config),
-    15000,
-    cancellation.signal,
-    isolated(),
-  )
-  void pending.catch(() => {})
-  try {
-    await until(() => fixture.started().length === 2, 'Two synchronous actions must start together')
-    assert.deepEqual(fixture.started().sort(), ['started-0', 'started-1'])
-    // Keep case zero blocked while its peer finishes and receives further cases.
-    // This proves the bound without a speed assertion and forces out-of-order completion.
-    for (const id of [1, 2]) {
-      writeFileSync(join(fixture.root, `release-${id}`), 'go')
-      await until(
-        () => existsSync(join(fixture.root, `started-${id + 1}`)),
-        `Case ${id + 1} must replace the completed worker`,
-      )
-      assert.equal(
-        fixture
-          .started()
-          .filter((file) => !existsSync(join(fixture.root, file.replace('started-', 'finished-'))))
-          .length,
-        2,
-      )
-    }
-    writeFileSync(join(fixture.root, 'release-3'), 'go')
-    await until(() => existsSync(join(fixture.root, 'finished-3')), 'The last case must finish')
-    writeFileSync(join(fixture.root, 'release-0'), 'go')
-    const evidence = await pending
-    fulfilled(evidence, fixture.contracts)
-    assert.equal(evidence.profile, 'isolated-scenarios-v1')
-    const pids = fixture.started().map((file) => readFileSync(join(fixture.root, file), 'utf8'))
-    assert.equal(new Set(pids).size, 4, 'Every scenario must use a fresh execution process')
-    fixture.stopped()
-  } finally {
-    cancellation.abort()
-    await pending.catch(() => {})
-    fixture.dispose()
+  await using fixture = blockingProject({ workers: 2 })
+  await until(() => fixture.started().length === 2, 'Two synchronous actions must start together')
+  assert.deepEqual(fixture.started().sort(), ['started-0', 'started-1'])
+  // Keep case zero blocked while its peer finishes and receives further cases.
+  // This proves the bound without a speed assertion and forces out-of-order completion.
+  for (const id of [1, 2]) {
+    writeFileSync(join(fixture.root, `release-${id}`), 'go')
+    await until(
+      () => existsSync(join(fixture.root, `started-${id + 1}`)),
+      `Case ${id + 1} must replace the completed worker`,
+    )
+    assert.equal(
+      fixture
+        .started()
+        .filter((file) => !existsSync(join(fixture.root, file.replace('started-', 'finished-'))))
+        .length,
+      2,
+    )
   }
+  writeFileSync(join(fixture.root, 'release-3'), 'go')
+  await until(() => existsSync(join(fixture.root, 'finished-3')), 'The last case must finish')
+  writeFileSync(join(fixture.root, 'release-0'), 'go')
+  const evidence = await fixture.pending
+  fulfilled(evidence, fixture.contracts)
+  assert.equal(evidence.profile, 'isolated-scenarios-v1')
+  const pids = fixture.started().map((file) => readFileSync(join(fixture.root, file), 'utf8'))
+  assert.equal(new Set(pids).size, 4, 'Every scenario must use a fresh execution process')
+  fixture.stopped()
 })
 
 test('isolated verification stops every worker on the shared deadline or cancellation', async () => {
   for (const mode of ['deadline', 'cancel'] as const) {
-    const fixture = blockingProject()
-    const cancellation = new AbortController()
-    const pending = runEvidence(
-      fixture.root,
-      fixture.config,
-      fixture.contracts,
-      identity(fixture.root, fixture.config),
-      mode === 'deadline' ? 1500 : 15000,
-      cancellation.signal,
-      isolated(),
-    )
-    void pending.catch(() => {})
-    try {
-      await until(() => fixture.started().length === 2, 'Both bounded workers must start')
-      if (mode === 'cancel') cancellation.abort()
-      await assert.rejects(pending, mode === 'deadline' ? /deadline expired/ : /interrupted/)
-      assert.deepEqual(fixture.started().sort(), ['started-0', 'started-1'])
-      fixture.stopped()
-      assert.ok(!readdirSync(fixture.root).some((file) => file.startsWith('finished-')))
-    } finally {
-      cancellation.abort()
-      await pending.catch(() => {})
-      fixture.dispose()
-    }
+    await using fixture = blockingProject({
+      workers: 2,
+      feedbackMs: mode === 'deadline' ? 1500 : 15000,
+    })
+    await until(() => fixture.started().length === 2, 'Both bounded workers must start')
+    if (mode === 'cancel') fixture.cancel()
+    await assert.rejects(fixture.pending, mode === 'deadline' ? /deadline expired/ : /interrupted/)
+    assert.deepEqual(fixture.started().sort(), ['started-0', 'started-1'])
+    fixture.stopped()
+    assert.ok(!readdirSync(fixture.root).some((file) => file.startsWith('finished-')))
   }
 })
 
 test('a crashed isolated worker aborts its peer and leaves queued scenarios unstarted', async () => {
-  const fixture = blockingProject(4, true)
-  try {
-    await assert.rejects(
-      runEvidence(
-        fixture.root,
-        fixture.config,
-        fixture.contracts,
-        identity(fixture.root, fixture.config),
-        15000,
-        undefined,
-        isolated(),
-      ),
-      /worker exited|complete report/i,
-    )
-    assert.deepEqual(fixture.started().sort(), ['started-0', 'started-1'])
-    fixture.stopped()
-  } finally {
-    fixture.dispose()
-  }
+  await using fixture = blockingProject({ crash: true, workers: 2 })
+  await assert.rejects(fixture.pending, /worker exited|complete report/i)
+  assert.deepEqual(fixture.started().sort(), ['started-0', 'started-1'])
+  fixture.stopped()
 })
 
 function noLiveProcess(pid: number) {
@@ -492,54 +430,34 @@ test('isolated cancellation and deadlines stop descendants of synchronous handle
   skip: process.platform === 'win32' && 'Process-group cleanup requires Unix',
 }, async () => {
   for (const mode of ['deadline', 'cancel'] as const) {
-    const fixture = blockingProject(4, false, true)
-    const cancellation = new AbortController()
     // First observe live descendants: this cleanup test needs startup margin
     // before its private deadline, which still includes all worker startup.
     const feedbackMs = mode === 'deadline' ? 5000 : 15000
-    const pending = runEvidence(
-      fixture.root,
-      fixture.config,
-      fixture.contracts,
-      identity(fixture.root, fixture.config),
-      feedbackMs,
-      cancellation.signal,
-      isolated(),
+    await using fixture = blockingProject({ descendants: true, workers: 2, feedbackMs })
+    await until(
+      () => [0, 1].every((id) => existsSync(join(fixture.root, `descendant-${id}`))),
+      'Both synchronous handlers must launch real descendants',
+      Math.min(5000, feedbackMs - 1000),
     )
-    void pending.catch(() => {})
-    try {
-      await until(
-        () => [0, 1].every((id) => existsSync(join(fixture.root, `descendant-${id}`))),
-        'Both synchronous handlers must launch real descendants',
-        Math.min(5000, feedbackMs - 1000),
+    const descendants = [0, 1].map((id) =>
+      Number(readFileSync(join(fixture.root, `descendant-${id}`), 'utf8')),
+    )
+    for (const pid of descendants) {
+      assert.ok(Number.isSafeInteger(pid) && pid > 0, 'A ready descendant publishes a positive PID')
+      assert.equal(
+        noLiveProcess(pid),
+        false,
+        `${mode}: descendant ${pid} must still be live before the stop condition`,
       )
-      const descendants = [0, 1].map((id) =>
-        Number(readFileSync(join(fixture.root, `descendant-${id}`), 'utf8')),
-      )
-      for (const pid of descendants) {
-        assert.ok(
-          Number.isSafeInteger(pid) && pid > 0,
-          'A ready descendant publishes a positive PID',
-        )
-        assert.equal(
-          noLiveProcess(pid),
-          false,
-          `${mode}: descendant ${pid} must still be live before the stop condition`,
-        )
-      }
-      if (mode === 'cancel') cancellation.abort()
-      await assert.rejects(pending, mode === 'deadline' ? /deadline expired/ : /interrupted/)
-      fixture.stopped()
-      await until(
-        () => descendants.every(noLiveProcess),
-        'Cancelling a scenario must stop its process-group descendants',
-      )
-      assert.deepEqual(fixture.started().sort(), ['started-0', 'started-1'])
-    } finally {
-      cancellation.abort()
-      await pending.catch(() => {})
-      fixture.dispose()
     }
+    if (mode === 'cancel') fixture.cancel()
+    await assert.rejects(fixture.pending, mode === 'deadline' ? /deadline expired/ : /interrupted/)
+    fixture.stopped()
+    await until(
+      () => descendants.every(noLiveProcess),
+      'Cancelling a scenario must stop its process-group descendants',
+    )
+    assert.deepEqual(fixture.started().sort(), ['started-0', 'started-1'])
   }
 })
 

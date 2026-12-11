@@ -3,6 +3,7 @@ import { resolve, relative, sep } from 'node:path'
 import { createHash } from 'node:crypto'
 import type { Config } from './model.ts'
 import { excludedBy } from './exclusions.ts'
+import { embeddedWoff2, passiveEmbeddedFont } from './retained-font.ts'
 
 export class InventoryError extends Error {
   constructor(path: string) {
@@ -55,14 +56,18 @@ export type MarkdownFingerprint = {
   digest: string
   format: 'executable' | 'passive' | 'text' | 'unclassified'
 }
+export type RetainedFingerprint = MarkdownFingerprint | { digest: string; format: 'passive-woff2' }
 
-// Version changes to eligibility or Markdown format facts. Keep readers for saved versions.
+// Version changes to eligibility or format facts. Keep readers for saved versions.
 export const retainedClassification = 'retained-roles-v2' as const
+export const retainedClassificationV3 = 'retained-roles-v3' as const
+
+const executableInput = (bytes: Buffer, mode: number) =>
+  (mode & 0o111) !== 0 || /^\uFEFF?#!/.test(bytes.toString('utf8', 0, 5))
 
 function markdownFingerprint(bytes: Buffer, mode: number): MarkdownFingerprint {
   const digest = createHash('sha256').update(bytes).digest('hex')
-  if ((mode & 0o111) !== 0 || /^\uFEFF?#!/.test(bytes.toString('utf8', 0, 5)))
-    return { digest, format: 'executable' }
+  if (executableInput(bytes, mode)) return { digest, format: 'executable' }
   try {
     const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
     if (!/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(text)) {
@@ -81,7 +86,7 @@ export function fingerprint(
   root: string,
   files: string[],
   config: Config,
-  markdown?: Map<string, MarkdownFingerprint>,
+  retainedFormats?: Map<string, RetainedFingerprint>,
 ): string {
   const inputs = withBinding(files, config.bindings)
   if (inputs !== files) {
@@ -91,18 +96,39 @@ export function fingerprint(
       throw new Error(`Binding must be a regular, non-excluded project file: ${config.bindings}`)
   }
   const hash = createHash('sha256').update('bonsai-snapshot-v2\0').update(JSON.stringify(config))
-  const protectedRoles = config.policy.retainedCost?.model === 'weighted-v2'
-  if (protectedRoles) hash.update('\0retained-classification\0' + retainedClassification)
+  const model = config.policy.retainedCost?.model
+  const automaticRoles = model === 'weighted-v3'
+  const protectedRoles = model === 'weighted-v2' || automaticRoles
+  const classification = automaticRoles ? retainedClassificationV3 : retainedClassification
+  if (protectedRoles) hash.update('\0retained-classification\0' + classification)
+  const physicalRoot = automaticRoles ? realpathSync(root) : undefined
   for (const file of inputs) {
     const absolute = resolve(root, file)
     const bytes = readFileSync(absolute)
     hash.update('\0' + file + '\0').update(bytes)
-    if ((markdown || protectedRoles) && /\.md$/i.test(file)) {
+    if ((retainedFormats || protectedRoles) && /\.md$/i.test(file)) {
       const stat = lstatSync(absolute)
       if (!stat.isFile()) throw new Error(`Markdown must be a regular file: ${file}`)
       const observed = markdownFingerprint(bytes, stat.mode)
-      markdown?.set(file, observed)
+      retainedFormats?.set(file, observed)
       if (protectedRoles) hash.update('\0retained-markdown\0' + observed.format)
+    }
+    if (physicalRoot && embeddedWoff2(file)) {
+      const stat = lstatSync(absolute)
+      const canonical = stat.isFile() && realpathSync(absolute) === resolve(physicalRoot, file)
+      const executable = executableInput(bytes, stat.mode)
+      hash.update(
+        '\0retained-font\0' + (executable ? 'executable' : canonical ? 'regular' : 'alias'),
+      )
+      if (!retainedFormats) continue
+      let format: RetainedFingerprint['format'] | undefined
+      if (executable) format = 'executable'
+      else if (canonical && passiveEmbeddedFont(bytes)) format = 'passive-woff2'
+      if (format)
+        retainedFormats.set(file, {
+          format,
+          digest: createHash('sha256').update(bytes).digest('hex'),
+        })
     }
   }
   // Dependency resolution inputs remain evidence inputs even when not retained inventory.

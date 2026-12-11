@@ -1,16 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import {
-  chmodSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from 'node:fs'
-import { dirname, isAbsolute, join, resolve } from 'node:path'
+import { chmodSync, existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
+import { isAbsolute, join, resolve } from 'node:path'
 import {
   jigEvidenceProblems,
   jigPackageDigest,
@@ -25,19 +16,15 @@ import { evaluate, validEvidence } from '../src/policy.ts'
 import { parseSnapshot, validSnapshot } from '../src/snapshot-schema.ts'
 import type { Contracts, Snapshot, Source } from '../src/model.ts'
 import { assumedIdentity } from './identity-fixture.ts'
+import { createFixture } from './project.ts'
 
 function fixture(extra: Record<string, string> = {}) {
-  mkdirSync(resolve('work'), { recursive: true })
-  const root = mkdtempSync(resolve('work/jig-evidence-'))
   const contents = {
     'flows/pilot/method.ts': 'export const x = 1\n',
     'flows/pilot/package.json': '{}\n',
     ...extra,
   }
-  for (const [file, content] of Object.entries(contents)) {
-    mkdirSync(dirname(join(root, file)), { recursive: true })
-    writeFileSync(join(root, file), content)
-  }
+  const { root, dispose } = createFixture(contents, 'jig-evidence-', resolve('work'))
   const files = Object.keys(contents).filter((file) => !file.split('/').includes('node_modules'))
   const fact = (): JigRouteFact => ({
     adapter: 'jig-binding-v1',
@@ -49,7 +36,7 @@ function fixture(extra: Record<string, string> = {}) {
     digest: jigPackageDigest(root, files, 'flows/pilot'),
     settings: { locale: 'en', copies: 2 },
   })
-  return { root, files, fact, dispose: () => rmSync(root, { recursive: true, force: true }) }
+  return { root, files, fact, dispose }
 }
 
 const revision = `sha256:${'1'.repeat(64)}`

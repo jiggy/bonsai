@@ -19,8 +19,9 @@ Implement Bonsai’s CLI and contract-rooted budget gate. See the
 - `intent.ts`, `intent-lifecycle.ts`, `historical-contracts.ts` and `product-review.ts` own intent
   navigation, authorization, history and advisory review. See
   [product scope and lifecycle](../docs/adoption.md#authorize-product-scope).
-- `retained-cost.ts` owns inventory facts and per-file charges. `history.ts` owns checkpoint
-  extraction and replay. See the [retained cost reference](../docs/usage.md#review-retained-cost)
+- `retained-cost.ts` owns inventory facts and per-file charges. `retained-font.ts` validates embedded
+  font proofs. `history.ts` owns checkpoint extraction and replay. See the
+  [retained cost reference](../docs/usage.md#review-retained-cost)
   and [replay guide](../docs/retained-history.md).
 - `report/` owns the offline report. See the child guide below.
 
@@ -211,11 +212,25 @@ Implement Bonsai’s CLI and contract-rooted budget gate. See the
   Enduring allowance is computed over the eligible union of pairs and temporary allowance is the
   difference to the same capped full surface. Unresolved analysis, scope or bindings block the
   projection.
-- Keep file roles, reasons, weight, exact thousandths and verified canonical copies in the
-  evaluator's recorded measurement. Sum before rounding once. Protect executable, governing and
-  verification inputs, bind role and format facts to measured bytes, and keep undeclared files at
-  full weight. Preserve frozen v1 aggregate replay and per-file v2 evidence. See
-  [retained cost](../docs/usage.md#review-retained-cost).
+- Record raw tokens, roles, reasons, weight, exact thousandths and each direct copy's verified
+  canonical digest. Sum before rounding once for the single ceiling. V2 uses disjoint exact
+  Markdown declarations for governing and passive content. V3 also recognizes eligible governing
+  names automatically. Other undeclared files carry full weight. V3 instruction charges record
+  `instructionScope` for recognized and custom names and preserve the legacy instruction list and
+  scopes. Custom governing names require versioned passive Markdown facts. Protect executable and
+  known verification inputs, including
+  proof files, before granting roles. Use explicit executability where classified by scope.
+- Keep code-owned resources at full weight except for exact v3 content declarations with a valid
+  embedded-font proof. Verify canonical base64, a single CFF OpenType WOFF2 font, container and
+  table bounds, supported table structure and full Brotli consumption. Exclude collections,
+  arbitrary tables, metadata and private payloads. Decode only on Bun 1.4.4 or newer for the Brotli
+  fix. Inventory records the original `woff2Digest` only for a canonical regular file allowed by
+  protected source and verification roles. Keep its file and graph facts and apply content weight
+  without Markdown copy treatment.
+- Bind `retained-roles-v2` and `retained-roles-v3` and their format facts to their respective
+  fingerprints. V3 binds font canonical status and executable mode. Missing role proofs leave the
+  gate incomplete and the row at full weight. V3 replay requires captured v3 inventory eligibility.
+  Preserve aggregate-only v1 and per-file v2 replay. See [retained cost](../docs/usage.md#review-retained-cost).
 - Preserve observed verdicts independently of advisory replay and report explicit scope, inventory,
   metric, classifier, policy and verification changes. Full-config replay matches saved non-budget
   context. Budget-only replay prices each record's own evidence. Keep actual UTC observation time,

@@ -185,7 +185,8 @@ try {
             measurement.derivedTokens !== decision.retainedCost?.derivedTokens)))) ||
     (decision.status !== 'incomplete' &&
       (snapshot.retainedInventory?.schema === 'retained-inventory-v2' ||
-        costModel === 'weighted-v2') &&
+        costModel === 'weighted-v2' ||
+        costModel === 'weighted-v3') &&
       measurement === undefined) ||
     (capacity !== undefined &&
       !(['enduringSurface', 'enduringCeiling', 'temporaryAllowance'] as const).every((key) =>

@@ -1,9 +1,8 @@
 # Next milestones
 
-Until the first mature release, Bonsai's own allowance overrun is non-blocking
-for development. Continue reporting the actual root verdict and retained cost;
-do not change inventory, coefficients, obligations, or deadlines to turn it into
-a pass. Prioritize correctness and usable verification before self-host pruning.
+Bonsai reports its actual root verdict during stabilization and uses
+[manual non-growth review](retained-history.md#review-a-temporary-root-non-growth-condition)
+for integration during the approved window.
 
 ### Exit stabilization
 
@@ -19,12 +18,6 @@ policy. Require every configured observation and no unrooted production. At
 that transition, update the stabilization regression to require actual acceptance.
 Verify the packed consumer separately as part of release qualification.
 
-For inherited overage, review the proposed temporary root non-growth condition
-against the latest integrated tree using full comparable reports. Keep the
-sustainable target and actual rejection visible. Use compact checkpoints to
-review the trajectory and separately proposed calibration. [Root transition
-review and retained history](retained-history.md)
-
 Bonsai's configured core inventory covers checker, contracts, verification,
 guidance, and distribution tooling. The website and independent examples are
 separate maintained surfaces. Root pricing, licensing, and Changesets capture
@@ -38,11 +31,10 @@ Bonsai's own `.feature` contracts execute through the real CLI against the
 complete committed inventory. The native backend uses tsrs for TypeScript
 semantics without a reference compiler pass; development tests compare it with
 TypeScript separately. Its unused Oxc predecessor was deleted. Full self-budget
-acceptance still requires retained-code reduction and remaining development/test
-associations; complete feature evidence is separate from a budget pass. Fixed
-Bun/Node entry points connect the CLI and its workers, preserving unused exports
-and test/production boundaries. Test-helper chains inherit existing production
-subjects without letting shared support justify unrelated code.
+acceptance still requires retained-cost reduction. Fixed Bun/Node entry points
+connect the CLI and its workers, preserving unused exports and test/production
+boundaries. Test-helper chains inherit existing production subjects without
+letting shared support justify unrelated code.
 
 Profiles expose command, source, and verification durations, including interrupted
 work. Native benchmarks use fresh processes and retain evidence completion state.
@@ -108,8 +100,7 @@ disposable repository: a candidate that enlarges its local allowance still uses
 the protected policy; forged or replayed worker output cannot obtain success; a
 changed merge tree needs fresh evidence; and two changes that each fit alone are
 rejected when their combined retained cost exceeds the ceiling. Keep the
-combined-cost example in a calibrated consuming fixture while Bonsai's own
-pre-maturity overrun remains non-blocking development information.
+combined-cost example in a calibrated consuming fixture.
 
 The versioned evidence boundary precedes external runner integration; runner
 coverage/mutation requirements become mandatory only when their concrete
@@ -126,7 +117,9 @@ above still govern promotion to a required check.
 
 ## 4. Expand only from concrete demand
 
-Choose the next framework adapter from a real consuming project: HTTP route registration, queue handlers, dependency injection, or another language. Preserve one generated registry and one evaluator. Avoid feature budget ledgers, confidence scores, and semantic uniqueness scoring.
+Choose the next adapter from a real consuming project's verification needs.
+Preserve one generated registry and one evaluator. Avoid feature budget ledgers,
+confidence scores, and semantic uniqueness scoring.
 
 ## Connect product intent to contract review
 
