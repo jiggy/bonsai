@@ -157,18 +157,18 @@ layers by preserving their meaningful obligations at the actual boundary.
 
 ### Decide what to do about exceptional cost
 
-- **Inherent difficulty.** Decide whether the user outcome warrants the full
-  cost. If the change cannot fit, propose a smaller promise or defer it.
-- **Avoidable implementation cost.** Simplify or replace the implementation
-  and verify the same obligations. Measure what the candidate actually saves.
-- **Extra scope.** Remove work outside the authorized change. Use scope review
-  to change an existing promise.
-- **Possible measurement distortion.** Compare like-for-like checkpoints and
-  bring the evidence to a separate policy review. Keep reporting the actual
-  verdict under the effective policy.
+Identify the smallest authorized change that delivers a valuable outcome.
+Confirm what the active inventory and metric actually charge. Remove extra
+scope and simplify the implementation. Recheck the obligations and measure
+what the candidate saves. If the work still cannot fit, consider a smaller
+promise or defer it. Use scope review to change a promise.
 
-Keep one global allowance and report changes to it separately from measured
-retained savings. [Retained cost and policy review](usage.md#review-retained-cost)
+If the metric misstates the cost or the allowance is a poor fit for essential,
+valuable work even when accurately measured, bring comparable reports and the
+reason for the proposed change to separate policy approval. Keep the actual
+verdict under the effective policy and report measured retained savings
+separately from changes to the one global allowance.
+[Retained cost and policy review](usage.md#review-retained-cost)
 
 ## 5. Resolve the verdict
 
@@ -176,7 +176,7 @@ Run the effective gate on the exact candidate and act on its result:
 
 | Result | Next action |
 | --- | --- |
-| `reject` for size | Use `requiredReduction` to guide actual deletion or simplification. |
+| `reject` for size | [Find what drives the retained charge and gap](usage.md#diagnose-a-size-rejection). |
 | `reject` for ancestry | Explain the reported components. Restore the real contract connection or remove unsupported scope. |
 | `reject` for verification or timing | Repair behavior or verification while preserving the obligations, floors, and deadline. |
 | `incomplete` | Resolve the named analysis, configuration, or evidence gap and run again. |

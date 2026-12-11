@@ -277,3 +277,86 @@ test('one reviewed accounting model prices the same inventory in checks and chec
     /Can't verify retained copy guide-copy\.md against guide\.md/,
   )
 })
+
+test('weighted-v3 charges scoped instructions and only verified passive fonts at their declared role', (t) => {
+  const asset = 'assets/report.woff2.base64.txt'
+  const verification = 'fixtures/report.woff2.base64.txt'
+  const instructions = 'src/AGENTS.md'
+  const font = readFileSync(
+    new URL('../src/report/assets/fonts/OpenRunde-Regular.woff2.base64.txt', import.meta.url),
+    'utf8',
+  )
+  const project = createProject(
+    {
+      'orders.py': 'def order(request):\n    return {"accepted": True}\n',
+      'bindings.py': 'from orders import order\nactions = {"order": order}\n',
+      'order.feature':
+        'Feature: Accept an order\n Scenario: Submit\n  When I invoke "order" with {}\n  Then response "accepted" equals true\n',
+      [instructions]: 'Preserve the accepted order.\n',
+      [asset]: font,
+      [verification]: font,
+    },
+    { bootstrap: 100000, hardLimit: 100000 },
+  )
+  t.after(project.dispose)
+  project.config.bindings = 'bindings.py'
+  project.save()
+  commitBase(project.root)
+  const proposed = join(project.root, 'proposed.json')
+  const weights = { instructions: 1500, content: 250 }
+  const args = ['check', '--root', project.root, '--no-report', '--serial', '--json']
+  const run = (cost: NonNullable<Config['policy']['retainedCost']>) => {
+    writeFileSync(
+      proposed,
+      JSON.stringify({
+        ...project.config,
+        policy: { ...project.config.policy, retainedCost: cost },
+      }),
+    )
+    const result = runCli([...args, '--policy', proposed])
+    return { status: result.status, report: JSON.parse(result.stdout) }
+  }
+  const legacy = run({ model: 'weighted-v2', weights, roles: {} })
+  assert.equal(legacy.status, 0)
+  const charge = (report: typeof legacy.report, path: string) =>
+    report.decision.retainedMeasurement.files.find((row: { path: string }) => row.path === path)
+  assert.equal(charge(legacy.report, instructions).weight, 1000)
+  const cost = { model: 'weighted-v3', weights, roles: { content: [asset] } } as const
+  const current = run({ ...cost, roles: { content: [asset] } })
+  assert.equal(current.status, 0, JSON.stringify(current.report.decision))
+  assert.equal(current.report.decision.retained, legacy.report.decision.retained)
+  assert.equal(charge(current.report, instructions).reason, 'recognized-instructions')
+  assert.equal(charge(current.report, instructions).instructionScope, 'src')
+  assert.equal(charge(current.report, instructions).weight, 1500)
+  assert.equal(charge(current.report, asset).reason, 'declared-passive-font')
+  assert.equal(charge(current.report, asset).weight, 250)
+  assert.equal(charge(current.report, verification).weight, 1000)
+
+  const revision = execFileSync('git', ['rev-parse', 'HEAD'], {
+    cwd: project.root,
+    encoding: 'utf8',
+  }).trim()
+  const { maxFeedbackMs: _feedback, ...policy } = project.config.policy
+  const budgetPath = join(project.root, 'budget.json')
+  writeFileSync(budgetPath, JSON.stringify({ ...policy, retainedCost: cost }))
+  const replay = (report: typeof current.report) => {
+    const result = runCli(
+      ['history', '-', '--revision', revision, '--budget', budgetPath, '--json'],
+      {
+        input: JSON.stringify(report),
+      },
+    )
+    assert.equal(result.status, 0, result.stderr)
+    return JSON.parse(result.stdout).comparison.records[0]
+  }
+  assert.equal(replay(current.report).retained, current.report.decision.retainedCost.units)
+  assert.match(replay(legacy.report).unavailable, /lacks weighted-v3 role proofs/)
+
+  writeFileSync(join(project.root, asset), font.trimEnd() + 'AA==\n')
+  const invalid = run({ ...cost, roles: { content: [asset, verification] } })
+  assert.equal(invalid.status, 2)
+  for (const path of [asset, verification]) {
+    assert.equal(charge(invalid.report, path).weight, 1000)
+    assert.ok(invalid.report.decision.violations.some((item: string) => item.includes(path)))
+  }
+})

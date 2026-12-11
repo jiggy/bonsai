@@ -34,6 +34,8 @@ imports, and the original verdict. Distinguish custom governing Markdown from
 executable and required verification inputs. Verify stale copies separately. The
 offline HTML must embed the same file charges and inventory as the JSON.
 Check the nested settings in human and plain output as well as JSON.
+Exercise automatic instruction scope, passive font pricing, and fresh
+classification requirements with the real CLI under weighted-v3.
 
 Assert outputs, streams, exit codes, and candidate behavior. Check presentation regressions use real PTYs and inspect ANSI foreground/dim state on meaningful text, including wrapped continuations and independently redirected streams. Use isolated fixtures and remove them in cleanup. CLI tests must exercise the executable rather than duplicate its parser.
 

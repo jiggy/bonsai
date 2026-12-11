@@ -533,6 +533,17 @@ role. Executable files, code-owned resources, known verification inputs,
 proof files, and undeclared material stay at full weight. Copies require
 eligible declared content and the same direct-byte proof.
 
+`weighted-v3` automatically charges eligible `AGENTS.md`, `SKILL.md`,
+`CLAUDE.md`, and `GEMINI.md` at the instruction weight and records their
+scope. Use the same exact-path declarations for custom governing documents
+and passive content. An exact `.woff2.base64.txt` declaration under
+`roles.content` can price an embedded font as passive content, including when
+executable code depends on it. Bun 1.4.4 or newer must verify canonical base64
+and the supported single-font CFF WOFF2 structure. The file remains in
+inventory, ancestry, and evidence. An invalid declaration makes the result
+incomplete. Executable files and required verification inputs retain their
+full charge.
+
 For weighted checks, `decision.retained` remains raw tokens and
 `decision.retainedCost.units` is the weighted total. `decision.allowanceUnit`
 identifies the unit of the ceiling and required reduction. Plain checks append
@@ -739,7 +750,7 @@ Literal dynamic imports support statically selected named exports, including
 named destructuring within functions. General computed module paths and computed
 namespace selections remain incomplete within the collector's detection boundary.
 Binary assets and JSX also need dedicated adapters.
-[File-based HTTP routes](integrations.md#connect-a-literal-file-based-http-route)
+[File-based HTTP routes](https://github.com/jiggy/bonsai/blob/main/docs/integrations.md#connect-a-literal-file-based-http-route)
 
 Bonsai's internal binding-loader adapter recognizes the exact collector pattern
 that imports a validated project target. Before importing, it checks the selected

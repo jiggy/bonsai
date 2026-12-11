@@ -6,7 +6,7 @@ Explain Bonsai’s product purpose, supported behavior, and limits.
 
 - `usage.md` owns command behavior, report destinations and delivery, configuration,
   binding syntax, adapter limits, governed inventory, budget coefficients, retained
-  costs, size diagnosis, and checkpoint commands. `cli.md` records the generated
+  costs and role eligibility, size diagnosis, and checkpoint commands. `cli.md` records the generated
   command reference and `check-ux-review.md` records CLI review evidence.
 - `design.md` owns design principles and implementation boundaries, including HTML
   projection of recorded verdicts, raw chart tokens, and measured file charges.

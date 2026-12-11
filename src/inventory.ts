@@ -117,13 +117,18 @@ export function fingerprint(
       const stat = lstatSync(absolute)
       const canonical = stat.isFile() && realpathSync(absolute) === resolve(physicalRoot, file)
       const executable = executableInput(bytes, stat.mode)
-      hash.update('\0retained-font\0' + (executable ? 'executable' : canonical ? 'regular' : 'alias'))
+      hash.update(
+        '\0retained-font\0' + (executable ? 'executable' : canonical ? 'regular' : 'alias'),
+      )
       if (!retainedFormats) continue
       let format: RetainedFingerprint['format'] | undefined
       if (executable) format = 'executable'
       else if (canonical && passiveEmbeddedFont(bytes)) format = 'passive-woff2'
       if (format)
-        retainedFormats.set(file, { format, digest: createHash('sha256').update(bytes).digest('hex') })
+        retainedFormats.set(file, {
+          format,
+          digest: createHash('sha256').update(bytes).digest('hex'),
+        })
     }
   }
   // Dependency resolution inputs remain evidence inputs even when not retained inventory.

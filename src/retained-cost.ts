@@ -201,8 +201,7 @@ export function validateRetainedCostPolicy(cost: RetainedCostPolicy | undefined)
         authority(path) ||
         authority(canonical) ||
         Object.hasOwn(copies, canonical) ||
-        (cost.model !== 'weighted-v1' &&
-          !(content?.includes(path) && content.includes(canonical))),
+        (cost.model !== 'weighted-v1' && !(content?.includes(path) && content.includes(canonical))),
     )
   )
     throw new Error(

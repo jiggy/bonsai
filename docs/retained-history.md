@@ -89,6 +89,10 @@ inventory makes the projection unavailable. Older aggregate-only inventory
 supports the raw and weighted-v1 models. Weighted-v2 needs captured per-file
 eligibility and copy proofs for its declared roles. A governing document with a
 custom name needs the `retained-roles-v2` classification record.
+Weighted-v3 needs a fresh checkpoint with `retained-roles-v3` facts. Its
+automatic instruction roles and declared WOFF2 proofs cannot be recovered
+from older saved inventories. Keep the original result alongside the new
+measurement when pricing the same tree.
 
 Compare neighboring records for discontinuities in scope, measurement,
 classification, authorization, verification, and policy. The lexical identity
