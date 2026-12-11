@@ -1,8 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import ts from 'typescript'
-import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
-import { dirname, relative, resolve } from 'node:path'
+import { existsSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { relative, resolve } from 'node:path'
 import { inventory } from '../src/inventory.ts'
 import { compileContracts } from '../src/contracts.ts'
 import { buildSnapshot } from '../src/retention.ts'
@@ -11,6 +11,7 @@ import { createJigRouteAdapter } from '../src/jig-routes.ts'
 import { jigPackageDigest } from '../src/jig-evidence.ts'
 import { createCompilerSession } from './compiler.ts'
 import { runCli } from './cli.ts'
+import { createFixture } from './project.ts'
 import { analyzeSource } from './reference.ts'
 
 const behavior = `Feature: Named authoring route
@@ -29,8 +30,6 @@ export function pilot(input: unknown) {
 `
 
 function fixture(extra: Record<string, string> = {}) {
-  mkdirSync(resolve('work'), { recursive: true })
-  const root = mkdtempSync(resolve('work/jig-routes-'))
   const content = {
     'package.json': '{"private":true,"type":"module"}',
     'tsconfig.json': '{"compilerOptions":{}}',
@@ -64,10 +63,7 @@ function fixture(extra: Record<string, string> = {}) {
       'export declare function handle(handler: () => Promise<unknown>): Promise<void>;\n',
     ...extra,
   }
-  for (const [file, text] of Object.entries(content)) {
-    mkdirSync(dirname(resolve(root, file)), { recursive: true })
-    writeFileSync(resolve(root, file), text)
-  }
+  const { root, dispose } = createFixture(content, 'jig-routes-', resolve('work'))
   const config: Config = {
     maintained: [
       ...Object.keys(content).filter((file) => !file.startsWith('node_modules/')),
@@ -83,7 +79,7 @@ function fixture(extra: Record<string, string> = {}) {
     },
   }
   writeFileSync(resolve(root, 'bonsai.json'), JSON.stringify(config))
-  return { root, config, dispose: () => rmSync(root, { recursive: true, force: true }) }
+  return { root, config, dispose }
 }
 
 const compiler = createCompilerSession()

@@ -1,37 +1,27 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { snapshot } from '../src/project.ts'
 import type { Config } from '../src/model.ts'
+import { createFixture } from './project.ts'
 
 function fixture(handler: string) {
-  const root = mkdtempSync(join(tmpdir(), 'bonsai-imports-'))
-  writeFileSync(join(root, 'package.json'), '{"type":"module"}')
-  writeFileSync(join(root, 'handler.ts'), handler)
-  writeFileSync(
-    join(root, 'format.ts'),
-    `export function format() { return { status: 'ok' } }
+  const sources = {
+    'package.json': '{"type":"module"}',
+    'handler.ts': handler,
+    'format.ts': `export function format() { return { status: 'ok' } }
 export function unused() { return 42 }
 `,
-  )
-  writeFileSync(
-    join(root, 'bindings.ts'),
-    `import { handle } from './handler.ts'
+    'bindings.ts': `import { handle } from './handler.ts'
 export const actions = { 'handle': handle }
 `,
-  )
-  writeFileSync(
-    join(root, 'behavior.feature'),
-    `Feature: Loading
+    'behavior.feature': `Feature: Loading
 Scenario: Handle
  When I invoke "handle" with {}
  Then response "status" equals "ok"
 `,
-  )
+  }
   const config: Config = {
-    maintained: ['package.json', 'handler.ts', 'format.ts', 'bindings.ts', 'behavior.feature'],
+    maintained: Object.keys(sources),
     bindings: 'bindings.ts',
     policy: {
       bootstrap: 1000,
@@ -41,7 +31,7 @@ Scenario: Handle
       maxFeedbackMs: 15000,
     },
   }
-  return { root, config, dispose: () => rmSync(root, { recursive: true, force: true }) }
+  return { ...createFixture(sources, 'bonsai-imports-'), config }
 }
 
 test('literal dynamic imports trace selected named and aliased exports without rooting siblings', async () => {
