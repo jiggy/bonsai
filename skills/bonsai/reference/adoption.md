@@ -4,16 +4,19 @@ Use this guide when the project has no established Bonsai gate. First choose a u
 
 ## 1. Check applicability
 
-Inspect the consuming project's language, module resolution, product entry points, and verification commands. Read the [adapter limits](usage.md#limits-and-next-steps) before deciding the scope of adoption.
+Inspect the project's language, module resolution, entry points, and verification
+commands against the supported [TypeScript](usage.md#limits-and-next-steps),
+[Python](usage.md#native-python-projects), and experimental
+[standalone Rust](https://github.com/jiggy/bonsai/blob/main/docs/standalone-rust.md) boundaries. Identify unsupported
+connections explicitly, including side-effect registrations. Scope an in-process
+pilot to real, supported behavior and state that limit in its report.
 
-TypeScript uses named handlers and a literal exported `actions` registry. [Native Python projects](usage.md#native-python-projects) use `.py` bindings with a literal `actions` dictionary and installed CPython within the documented version range. That adapter supports a bounded standard-library slice, not third-party Python frameworks or mixed-language applications. Bun remains the CLI runtime.
-
-For a literal file-based TypeScript HTTP route, check whether the [named method adapter](https://github.com/jiggy/bonsai/blob/main/docs/integrations.md#connect-a-literal-file-based-http-route) can verify the connection. Exercise the framework's actual routing and middleware separately. For queues, dependency injection, side-effect registrations, general assets, or another language, identify the missing connection explicitly. Authored Rust is not supported by the production adapter. An in-process pilot can cover a real supported behavior, provided its report states that limited scope.
-
-For a handler launching a Bun/Node child, read the [fixed child entry-point syntax](usage.md#fixed-child-entry-points). Literal module-relative URLs and immutable path aliases can
-connect maintained TypeScript startup code without retaining unused exports.
-Computed paths, shells, and arbitrary wrappers still need tracing support. Do not
-add contracts merely to hide an unsupported connection.
+Check the [fixed Bun/Node child launch forms](usage.md#fixed-child-entry-points)
+and, for file-based TypeScript HTTP routes, the
+[named method adapter](https://github.com/jiggy/bonsai/blob/main/docs/integrations.md#connect-a-literal-file-based-http-route).
+Exercise deployed routing and middleware separately. Resolve unsupported
+connections through scope review or adapter work. Extra contracts cannot repair
+an unsupported connection.
 
 **Done:** list the supported maintained scope and every unsupported boundary. A limited pilot is described as a pilot; whole-project adoption requires the intended scope to be analyzable.
 
@@ -27,57 +30,43 @@ bonsai --help
 ```
 
 Run subsequent commands from the consuming project's root. Record `bonsai version`
-and select an exact package version for CI. Supported TypeScript prebuilt platforms need
-no Cargo or Rust compiler; see the [platform guide](native-prototype.md#install-and-run) for other targets.
-
-TypeScript analysis uses the Rust TypeScript backend. Existing `--engine rust` commands work for TypeScript; `--engine typescript` is unsupported. Python selects its adapter from the `.py` binding file without an engine flag. Repair missing prerequisites within the documented platform support before adopting the gate.
+and pin the package version in CI. Check the
+[prebuilt platform and installation guide](native-prototype.md#install-and-run)
+and [engine migration notes](usage.md#cli-migration) when repairing prerequisites.
 
 **Done:** the checker runs independently of the consuming project's package scripts and its version is recorded.
 
 ## 3. Define the maintained inventory
 
-Run `bonsai init` to create `bonsai.json` without writing the schema by hand. It discovers maintained paths, reuses conventional registries and contracts, and creates commented starters when absent. Existing files are preserved and project code never runs. The result lists exclusions and draft settings. Use the [configuration guide](usage.md#configuration-and-environment) and `bonsai config show` to inspect them. Include production code, contracts, bindings, relevant tests, fixtures, and maintained configuration within the declared adoption scope.
-
-Compare the inventory against the actual tree. Every scoped maintained artifact must be accounted for; local dependencies must be included. Identify generated outputs and external dependencies deliberately. Rooting a symbol does not erase its file's retained cost, and excluding a troublesome directory narrows the gate's guarantee.
-
-Review the initializer's saved `exclude` patterns as part of that scope. They
-capture project Gitignore rules and default cache, lockfile, and nested-project
-exclusions. Checks use the saved configuration, including the base version under
-`--base`; later candidate ignore-file edits do not change the trusted scope.
+Run `bonsai init` to create `bonsai.json` and review the proposed inventory and
+saved exclusions with `bonsai config show`. Compare them with the actual tree.
+Account for production code and its local dependencies, contracts, bindings,
+relevant tests, fixtures, and maintained configuration. Identify generated output
+and external dependencies explicitly. Every exclusion narrows what the gate
+covers. [Initialization and saved scope](usage.md#start-using-bonsai-in-a-project)
 
 Choose project-wide coefficients and a feedback deadline from the measured baseline and the project's intended constraint. The initializer's defaults and example numbers are starting points, not calibrated acceptance rules. Record the calibration rationale; keep the resulting acceptance policy stable during ordinary implementation work.
 
-For releases with supporting runners, use [supporting verification](verification.md) to configure the concrete adapters and reviewed coverage or mutation floors under `runners`. Pin framework dependencies and define their test and coverage scope deliberately. Commands share the existing feedback deadline with product verification. Put fresh reports outside maintained inputs; report paths cannot overlap authored inventory. Supporting results grant no ancestry or allowance, and a configured requirement cannot be replaced by an unintegrated passing suite.
+If the gate requires supporting suites, pin their dependencies and review
+their report formats, selection, and coverage or mutation floors under
+`runners`. A passing suite outside the configured check cannot supply the
+required evidence. [Supporting verification](verification.md)
 
 **Done:** each maintained path exists, the binding file is included or qualifies as a [shared TypeScript registry](usage.md#set-the-constraint), the scope has no unexplained exclusions, required verification is explicit, and the policy's initial allowance and deadline have a recorded rationale.
 
 ## 4. Connect one real behavior
 
-Use the [contract and TypeScript binding example](usage.md#describe-behavior-once), or the [Python binding example](usage.md#native-python-projects), as the syntax reference. Adapt the example to a real product behavior and its actual named handler.
+Start with a complete useful journey. For example, connect the real handler
+that lets a buyer place an available order, then observe the correct items and
+payable total in a usable order record. Add buyer-important boundaries such as
+the [quantity rule](bdd.md#an-adopters-example) after establishing that journey.
 
-The literal `actions` registry serves both static resolution and runtime execution. Keep action identifiers and response selectors explicit. Put cases and expected outcomes in `.feature` files; Bonsai expands each example and owns the response assertions. Check the [supported grammar](usage.md#describe-behavior-once) before introducing other Gherkin forms.
-
-Start with the complete useful journey: for example, a buyer places an available order and receives the correct items and payable total in a usable order record. Connect acceptance to the real handler and inspect that result before building ancillary validation infrastructure. Then add examples for boundaries that matter to the buyer. The following syntax example covers only the quantity rule; it supplements, rather than replaces, the successful order journey:
-
-```gherkin
-Feature: Place orders only for valid quantities
-  Scenario Outline: Decide whether an order quantity is valid
-    When I invoke "place-order" with {"quantity": <quantity>}
-    Then response "status" equals "<status>"
-    Examples:
-      | quantity | status   |
-      | 1        | accepted |
-      | 0        | rejected |
-      | 1.5      | rejected |
-```
-
-Register `place-order` to the actual application handler. Context belongs in explanatory prose and inputs; arbitrary domain `Given` steps are not supported by this DSL. The same product rule should survive a replacement implementation. Running application code, asserting public JSON, or putting a test in Gherkin does not by itself meet that bar.
-
-Choose canonical external operation names and domain observations. Reuse them across fixture contexts and examples; do not relabel technical bookkeeping as product facts or introduce an opaque `scenarioPassed` flag. These examples earn one `place-order`/`status` pair while retaining every concrete obligation. The engine counts literal normalized pairs, so review every pair for product significance; semantic eligibility is not automatically enforced. Technical proofs and helper aliases must not create headroom.
-
-Keep incidental schema layout, backend identities, exact compiler diagnostics, and similar proofs in technical tests. Preserve those regression assertions when moving them out of features, with recorded destinations and verified results. Public compatibility, safety, and rejection promises can warrant features when users depend on them. Report any resulting allowance reduction separately from actual code savings; all maintained tests and support still consume retained space.
-
-For a new behavior, demonstrate its intended failing acceptance example before implementation. For existing behavior being adopted, begin with a green control and show a controlled violation is rejected. Keep that retrospective evidence distinct from a spec-first red step. Arrange data and invoke real handlers in bindings; leave expected outcomes and assertions in the contracts.
+Use the [TypeScript contract and binding](usage.md#describe-behavior-once) or
+[Python binding](usage.md#native-python-projects) as a syntax reference.
+Keep expected outcomes in the contracts. Use the BDD workflow to choose
+canonical observations, review every counted pair, preserve technical coverage,
+and collect meaningful new or retrospective evidence.
+[Behavior-driven development](bdd.md)
 
 Run `bonsai check --json`. Resolve every unrooted component within the declared scope by connecting it to required behavior or removing unsupported material. Expand contracts to the intended adoption scope before claiming the entire inventory is justified.
 

@@ -27,16 +27,9 @@ Code is a maintained liability. Product behavior, implementation ancestry, and v
 
 ## Development contract
 
-[The BDD workflow](bdd.md) governs development of Bonsai and the workflow taught
-to consuming agents. Discover and agree on stakeholder rules and distinguishing
-examples before selecting test mechanics. Product specifications express context
-and consequences that survive a replacement implementation. Gherkin, a real CLI,
-public JSON, and red/green or fault evidence alone do not establish that level.
-
-Reviewed product observations supply one global allowance; the current engine
-still counts literal normalized action–selector pairs. Human review must reject
-incidental implementation metadata and aliases as product scope. No semantic
-counter or additional allowance ledger is implied. Use stable public actions.
+Use the [BDD workflow](bdd.md) to agree on stakeholder rules and distinguish
+product observations from technical proofs. The engine counts literal normalized
+action–selector pairs, so review their semantic eligibility before adding them.
 
 Intent review traces existing code ancestry through scenario commitments and
 jobs. Enforcement matches exact scenario fingerprints, including duplicates,
@@ -46,14 +39,9 @@ profiles. Every authored check still runs.
 A protected replacement plan can take effect only at the reviewed transition,
 identified by the actual Git base's plan. [Adoption workflow](adoption.md#authorize-product-scope)
 
-Use meaningful red/green/refactor for new behavior and green controls with
-controlled violations for specifications added retrospectively. Keep technical
-proofs in the relevant tests, preserving their assertions when migrating them
-out of features. Report surface and allowance changes separately from retained
-code savings. Keep specification support outside published runtime sources, and
-preserve product promises unless their scope change is authorized. Complete
-behavior evidence, structural ancestry, retained size, and trusted admission
-remain separate claims.
+Keep specification support outside published runtime sources. Behavioral
+evidence, structural ancestry, retained size, and trusted admission remain
+separate claims.
 
 ## Internal boundaries
 
@@ -111,36 +99,12 @@ or new nested project markers cannot silently narrow a trusted base inventory.
 
 ## Verification execution profiles
 
-`check` defaults to `isolated-scenarios-v1`: independent scenarios may overlap,
-with one worker per runtime-reported available CPU, bounded by the scenario count.
-Each scenario gets a fresh application subprocess and module cache; its steps
-remain sequential. Files, databases, and services are still shared resources.
-
-`check --serial` selects `in-process-v1`: all scenarios run in contract order in
-one fresh application subprocess, retaining module state within that run. This
-is an invocation choice; project configuration contains no execution-mode or
-worker-count setting. Even a one-worker concurrent plan keeps per-scenario
-isolation, so shared-state suites must explicitly use `--serial`.
-
-Both profiles require every observation and retain deterministic result ordering.
-All workers use one feedback deadline, including startup and cleanup; an
-interrupted or incomplete worker cannot produce accepted evidence. Snapshots
-record the selected runtime profile and worker count, and the evaluator requires
-evidence with that profile. The maintained content and effective project policy
-remain fingerprinted independently of the invocation's execution mode.
-
-Versioned snapshots and product evidence also carry installed checker/toolchain
-content and Bun/preload identities. Application workers compare checker/runtime content before
-loading bindings and carry the validated analysis compiler receipt; the final
-integrity phase detects later content changes.
-Structural-only facts can omit identity, but they cannot satisfy acceptance.
-
-An effective configuration can additionally require concrete supporting runners.
-Their commands share the same feedback deadline and must replace prior reports.
-Vitest assertions, Cucumber execution messages, coverage counts, and Stryker
-mutation results remain separate evidence facts. Missing or insufficient configured
-results block the one evaluator; they never create ancestry or allowance. See
-[supporting verification](verification.md) for actual format/runtime boundaries.
+The [verification profiles](usage.md#concurrent-and-serial-verification) map
+default concurrency to `isolated-scenarios-v1` and `check --serial` to
+`in-process-v1`. The invocation profile is validated separately from the
+candidate fingerprint. The same evaluator requires matching profile and
+[execution identities](verification.md#versioned-facts), all observations, and
+every configured [supporting result](verification.md).
 
 ## Optional structural quality
 
@@ -150,26 +114,15 @@ and independent function-like bodies; no compiler loads in policy evaluation.
 Snapshots expose validated additive facts, not execution observations.
 Only an explicit depth limit affects acceptance: missing required facts are
 incomplete, and an established excess rejects. Legacy configurations and
-whole-file retained costs are unchanged. README defines the counting boundaries.
+whole-file retained costs are unchanged. See
+[counting and supported syntax](usage.md#optional-control-flow-nesting-limit).
 
 ## Timing boundaries
 
-The command profile measures elapsed wall time from the runtime clock origin through
-console report preparation, with separate stages for setup, base work, configuration,
-candidate collection and verification, and evaluation. Final serialization, output
-delivery, and cleanup follow that reported total. Candidate timings nest within
-the command profile; base work stays outside candidate feedback.
-
-The parent retains partial measurements when verification or the command is
-interrupted. Completed phases retain durations, interrupted work retains its elapsed
-duration, and skipped work has a null duration. Timing facts remain available when
-no complete verification evidence exists and cannot substitute for that evidence.
-The separate feedback measurement preserves its policy boundary before the final
-integrity check; collecting timings never changes a limit or gate decision.
-
-Source analysis nests retained-size measurement, compiler setup, type checking,
-and dependency graph collection. Rust records native worker overhead separately. These child phases remain available in parent reports,
-including partial failures.
+Preserve the [command and candidate timing endpoints](usage.md#measure-check-duration)
+and nested source phases, including partial measurements after interruption.
+Final integrity and report delivery follow candidate feedback. Timing facts
+remain independent of verification evidence.
 
 ## Self-verification
 
@@ -192,27 +145,19 @@ subprocess entries expose their real dependencies to the same graph collector.
 The maintained `native/README.md` migration note preserves the directory selected
 by historical policies while the tools remain measured under `test/`.
 
-Literal dynamic imports resolve selected exports without retaining unused siblings.
-The internal binding-loader adapter recognizes only this checker's collector and
-target implementations, matching module contents and symbol linkage even in archived
-copies. A declarative TypeScript registry outside the retained inventory still
-appears in analysis and the snapshot fingerprint. Runtime validation checks the
-registry path and effective fingerprint before importing. Acceptance requires the matching
-adapter, binding path, and fingerprint receipt. The source boundary retains its
-location without granting registry-wide handler ancestry. Other computed imports
-remain incomplete.
+The internal binding loader matches its installed implementations by module
+contents and symbol linkage, including in archives. It requires the matching
+adapter, binding path, and effective fingerprint receipt before accepting
+runtime evidence. A declarative registry outside retained inventory stays in
+analysis and the fingerprint. [Computed import boundary](usage.md#limits-and-next-steps)
 
-The fixed subprocess adapter resolves literal module-relative URLs and immutable
-`fileURLToPath` path aliases at named `node:child_process` calls. It authorizes the
-default Bun/Node runtime, never a shell or overridden executable. Launch locations
-supply static `entry-point` edges to executable top-level statements and immediately
-effectful initializers in the maintained child module. Inert exports stay unrooted.
-These relationships connect the self-host CLI, evidence worker, and native lexical
-worker without new authored manifests or runtime-evidence receipts. Computed or
-cwd-relative targets receive no relationship; recognized targets outside the measured
-TypeScript inventory block verification. At the selected child entry, class
-definition effects also supply startup ancestry; dormant method/constructor bodies
-and instance initializers do not. Runtime imports and re-exports now add separate `module-initialization` relationships to effectful maintained startup. Type-position references carry `runtime: false`; runtime eligibility propagates independently of structural ancestry. A later runtime path revisits a component without duplicating its obligations. Registry initialization never opens ordinary registry edges, and test support never grants production ancestry. Module cycles deduplicate reachability through shared zero-token module startup nodes without simulating ESM ordering. The full maintained file remains charged. Implicit initialization never joins verification test registrations; test subject admission continues to use explicit references. Ambiguous preserved/inherited/legacy/decorator import modes and Bun tsconfig overrides remain incomplete until worker-context semantics are supported. Computed loading and resource reads beyond the literal UTF-8 adapter remain adapter gaps.
+Static `entry-point` edges connect the self-host CLI, evidence worker, and
+native lexical worker without additional manifests or runtime receipts.
+`module-initialization` edges track effectful runtime imports separately.
+A later runtime path can revisit a component first reached with
+`runtime: false` without duplicating obligations. Registry initialization never
+opens ordinary registry edges. Test subject admission still uses explicit
+references. [Child entry points and initialization](usage.md#fixed-child-entry-points)
 
 The full-root regressions require exact observation IDs, candidate fingerprints,
 binding receipts, and all three executable boundaries. CI archives the native
@@ -220,16 +165,9 @@ regression report for evidence and timing comparisons without running another ch
 The root's saved feedback ceiling and retained-code limits remain in
 force; passing the regression does not assert full root acceptance.
 
-Literal text resource reads use resolved named `node:fs` `readFileSync` imports,
-direct unshadowed global module-relative URL literals, and literal UTF-8 encoding.
-A generated whole-file data component receives the read owner's static reference;
-it never roots executable declarations in a file read as text. Inventory file
-cost remains authoritative and deduplicated. The initial production/binding-only
-slice validates supported textual formats, UTF-8 bytes, regular canonical inventory
-membership, and URL bounds. Recognized computed URL forms are unsupported;
-ordinary runtime inputs and test fixture ownership remain outside this adapter.
-Removing the final recognized reader removes its generated dependency facts, not
-the maintained file's cost. See the README for the precise syntax and formats.
+The [literal text resource adapter](usage.md#literal-text-resources) attaches
+static read references to whole-file data components. Retained inventory owns
+file cost regardless of how many recognized readers remain.
 
 ## Native semantic backend
 
