@@ -339,3 +339,13 @@ completed the same 337 observations in 19.77 seconds and rejected solely
 on raw size. The earlier timing-incomplete Action measurements remain
 part of the history. The exact combined workflow also passed its regular
 and packed-consumer verification.
+
+### Fresh installation of the staged catalog
+
+The [staged catalog installation](e9629db-staged-catalog-installation.json)
+uses a Git archive of the exact combined page candidate and the catalog's
+pinned `skills@1.10.1` installer. Both copied skills match every canonical
+file by SHA-256. A separate fresh consumer installed experience-design alone
+with byte-for-byte parity, including the MIT license and provider reference.
+This staged measurement precedes the public catalog refresh and fresh
+installation of the eventual published revision.
