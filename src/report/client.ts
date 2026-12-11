@@ -772,7 +772,7 @@ export function reportClient(D: ReportData) {
           const xx = x(f.tokens),
             yy = y(f.sourceSpecs)
           const label = f.path.split('/').pop()
-          return `<g role="button" tabindex="0" data-file="${e(f.path)}" aria-label="${e(f.path)}, ${n(f.tokens)} full tokens, ${f.sourceSpecs} specifications, ${n(f.source.without)} tokens in components without links" aria-pressed="${state.file === f.path}" class="scatter-point ${f.source.gaps ? 'has-unrooted' : ''} ${state.file === f.path ? 'is-selected' : ''}"><circle cx="${xx}" cy="${yy}" r="9"/><circle class="selection-ring" cx="${xx}" cy="${yy}" r="15"/>${
+          return `<g role="button" tabindex="0" data-file="${e(f.path)}" aria-label="${e(f.path)}, ${n(f.tokens)} full tokens, ${f.sourceSpecs} specifications, ${n(f.source.without)} tokens in components without links" aria-pressed="${state.file === f.path}" class="scatter-point ${f.source.gaps ? 'has-unrooted' : ''}"><circle cx="${xx}" cy="${yy}" r="9"/><circle class="selection-ring" cx="${xx}" cy="${yy}" r="15"/>${
             labels.has(f)
               ? `<text x="${xx + (xx > w - 150 ? -14 : 14)}" y="${yy - 14}" text-anchor="${xx > w - 150 ? 'end' : 'start'}">${e(label)}</text>`
               : ''
@@ -927,6 +927,12 @@ export function reportClient(D: ReportData) {
       )
     $('feature-section-summary').textContent =
       features.length + ' specification files · size, sharing and exact links'
+    $('feature-map-key').innerHTML = completeFeatures
+      .map(
+        (f, i) =>
+          `<button type="button" class="feature-key-row" data-feature="${e(f.id)}" aria-pressed="${state.feature === f.id}"><span class="feature-key-number" aria-hidden="true">${i + 1}</span><span><strong>${e(f.name)}</strong><span class="caption">${n(f.tokens)} component tokens · ${f.files.length} files touched</span></span></button>`,
+      )
+      .join('')
     renderFeatureInspector()
     renderFeatureMap()
   }
@@ -1061,28 +1067,11 @@ export function reportClient(D: ReportData) {
           distance = Math.hypot(xx - labelX, yy - labelY) || 1
         const edgeX = labelX + (13 * (xx - labelX)) / distance,
           edgeY = labelY + (13 * (yy - labelY)) / distance
-        return `<g class="feature-map-point scatter-point ${state.feature === f.id ? 'is-selected' : ''}" role="button" tabindex="0" data-feature="${e(f.id)}" aria-pressed="${state.feature === f.id}" aria-label="${index}. ${e(f.path)}: ${n(f.tokens)} source component tokens, ${f.files.length} distinct files">${offset ? `<polyline class="feature-point-leader" points="${xx},${yy} ${edgeX},${edgeY}"/>` : ''}<circle class="feature-source-dot" data-feature-location="${e(f.id)}" data-tokens="${f.tokens}" data-files="${f.files.length}" cx="${xx}" cy="${yy}" r="3"/><circle class="feature-point-badge" data-feature-label="${e(f.id)}" cx="${labelX}" cy="${labelY}" r="13"/><circle class="selection-ring" cx="${labelX}" cy="${labelY}" r="19"/><text class="feature-marker-number" x="${labelX}" y="${labelY}">${index}</text></g>`
+        return `<g class="feature-map-point scatter-point" role="button" tabindex="0" data-feature="${e(f.id)}" aria-pressed="${state.feature === f.id}" aria-label="${index}. ${e(f.path)}: ${n(f.tokens)} source component tokens, ${f.files.length} distinct files">${offset ? `<polyline class="feature-point-leader" points="${xx},${yy} ${edgeX},${edgeY}"/>` : ''}<circle class="feature-source-dot" data-feature-location="${e(f.id)}" data-tokens="${f.tokens}" data-files="${f.files.length}" cx="${xx}" cy="${yy}" r="3"/><circle class="feature-point-badge" data-feature-label="${e(f.id)}" cx="${labelX}" cy="${labelY}" r="13"/><circle class="selection-ring" cx="${labelX}" cy="${labelY}" r="19"/><text class="feature-marker-number" x="${labelX}" y="${labelY}">${index}</text></g>`
       })
       .join('')
     $('feature-scatter').innerHTML =
       `<svg viewBox="0 0 ${w} ${h}" data-domain-x="${maxX}" data-domain-y="${maxY}" role="group" aria-label="Specification implementation size versus distinct files touched. Each numbered label selects one specification. Small dots preserve exact positions; nearby labels move for readability. Missing-handler footprints are not plotted."><text x="${left}" y="18" class="axis-title">Distinct files touched</text>${yDomain.ticks.map((i) => `<line x1="${left}" x2="${w - right}" y1="${y(i)}" y2="${y(i)}" class="grid-line"/><text x="${left - 14}" y="${y(i) + 4}" text-anchor="end">${i}</text>`).join('')}${xDomain.ticks.map((v) => `<text x="${x(v)}" y="${h - bottom + 25}" text-anchor="middle">${axisNumber(v)}</text>`).join('')}<text x="${(w + left - right) / 2}" y="${h - 8}" text-anchor="middle" class="axis-title">Reachable source component tokens</text>${plot}</svg>`
-    $('feature-map-key').innerHTML = points
-      .map(
-        ({ f, index }) =>
-          `<button type="button" class="feature-key-row" data-feature="${e(f.id)}" aria-pressed="${state.feature === f.id}"><span class="feature-key-number" aria-hidden="true">${index}</span><span><strong>${e(f.name)}</strong><span class="caption">${n(f.tokens)} component tokens · ${f.files.length} files touched</span></span></button>`,
-      )
-      .join('')
-    $('feature-map-mobile').innerHTML =
-      `<table><caption class="sr-only">Complete specification footprints</caption><thead><tr><th>Specification</th><th>Declaration tokens</th><th>Files touched</th></tr></thead><tbody>${completeFeatures.map((f) => `<tr><td>${featureButton(f.id, f.name)}</td><td>${n(f.tokens)}</td><td>${f.files.length}</td></tr>`).join('')}</tbody></table>`
-    $('feature-map-incomplete').innerHTML =
-      `<strong>Partial or unspecified footprints are not plotted as complete.</strong><div class="related">${partialFeatures
-        .map((f) =>
-          featureButton(
-            f.id,
-            `${f.name} · ${f.tokens ? n(f.tokens) + ' component tokens known' : 'no complete measurement'} · ${f.partial}`,
-          ),
-        )
-        .join('')}</div>`
   }
   function renderFeatureInspector() {
     if (!features.length) {
@@ -1609,6 +1598,16 @@ export function reportClient(D: ReportData) {
   renderFileInspector()
   renderFileTable()
   renderInventory()
+  if (partialFeatures.length)
+    $('feature-map-incomplete').innerHTML =
+      `<strong>Partial or unspecified footprints are not plotted as complete.</strong><div class="related">${partialFeatures
+        .map((f) =>
+          featureButton(
+            f.id,
+            `${f.name} · ${f.tokens ? n(f.tokens) + ' component tokens known' : 'no complete measurement'} · ${f.partial}`,
+          ),
+        )
+        .join('')}</div>`
   renderFeatures()
   renderMatrix()
   renderUnrooted()
