@@ -448,3 +448,14 @@ checkout completed in 18.77 seconds and the full committed archive in 18.79
 seconds. Their verification identities, required observations and measured
 files match the governing raw checkout. The root configuration remains
 unchanged. [Verified review record](8eecd0c-weighted-review.json) · [Complete paired reports](8eecd0c-weighted-review.zip) · [Hosted job](https://github.com/jiggy/bonsai/actions/runs/48863905129/job/150261918763)
+
+### Offline report on the exact candidate
+
+The original browser job stopped during Playwright dependency provisioning
+when the runner's Microsoft apt feed returned HTTP 403. A separate read-only
+job checked the exact `8eecd0c` tree with the same pinned Playwright and
+Chromium, using the Ubuntu runner's installed libraries. All five browser
+checkpoints passed and the report made no network requests. Desktop and
+390-pixel captures show the verdict and recovery link in the overview and
+legible file selection and costs at both widths. The archived reports keep
+both the rejected and incomplete cases. [Browser review](8eecd0c-browser-review.json) · [Captures and reports](8eecd0c-browser-qualification.zip) · [Hosted job](https://github.com/jiggy/bonsai/actions/runs/48864926389/job/150265510381)

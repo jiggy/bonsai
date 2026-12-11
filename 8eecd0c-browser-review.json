@@ -1,0 +1,39 @@
+{
+  "revision": "8eecd0c14b624610067a2db0af0e5b78854745e9",
+  "tree": "863b488862d08aa35d6be33f9a54c4602fefa474",
+  "run": 48864926389,
+  "job": 150265510381,
+  "attempt": 1,
+  "artifact": 16565252027,
+  "artifactSha256": "bddc55674a219fee7ceb0a5d0936e7162e4fc7f707165b024400ad8b90ffc831",
+  "resultsDigest": "665a29c76807adf0ddc4a46d69f13802f0aab6d7b6de84ef8b4e2d8ea653de31",
+  "originalSetupFailure": {
+    "run": 48863268566,
+    "job": 150259745723,
+    "reason": "Playwright dependency provisioning stopped on an HTTP 403 from the Microsoft apt feed before browser assertions."
+  },
+  "environment": "Same Ubuntu x64 runner label, pinned Playwright and Chromium, existing system libraries.",
+  "results": {
+    "successful": true,
+    "playwright": "1.64.1",
+    "checkpoints": [
+      "keyboard file inspection, mixed component scope and return focus",
+      "lightest feature ranking, matrix navigation and matching file scope",
+      "effective maintained overlap, empty entry and no-component inventory filter",
+      "unlinked responsibilities and honest missing-binding footprint",
+      "390px viewport overflow, file workspace and specification key"
+    ],
+    "failures": [],
+    "blockedNetwork": [],
+    "previews": [],
+    "previewBytes": 0,
+    "visualReview": "Screenshots are real browser captures; human visual review is separate from these assertions."
+  },
+  "visuallyReviewed": [
+    "desktop-overview.png",
+    "desktop-file-workspace.png",
+    "mobile-overview.png",
+    "mobile-file-workspace.png"
+  ],
+  "visualFindings": "The verdict and recovery link remain visible in the overview. The file selection and linked scope are legible at both widths. Mobile navigation retains its horizontal continuation within the navigation strip."
+}
