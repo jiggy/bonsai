@@ -124,7 +124,10 @@ Verify Bonsai’s acceptance, source facts and CLI behavior.
 - [One page regressions](one-pages.test.ts) exercise actual native TSX collection through the CLI,
   including layout, overload, destructuring and augmentation ancestry. Keep incomplete controls for
   missing or contradictory settings, matching asset imports and external type references. Preserve
-  full charge and unrooted results for unused declarations and test-only imports.
+  full charge and unrooted results for unused declarations and test-only imports. The journey
+  regression exercises the ordered roots and receipt transport in both profiles, with fixture
+  receipts for missing or stale results, byte drift and ambiguous routes. Consumer harnesses
+  exercise actual browser activation and rendered arrival.
 - [File-package regressions](file-packages.test.ts) keep the copied authored source evidence, installed
   dependency context, freshness and ownership exclusions. Verify before the first application import.
   Keep separate browser evidence for the actual built interaction.

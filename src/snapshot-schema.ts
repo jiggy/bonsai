@@ -5,6 +5,7 @@ import { validEvidence, validateVerification } from './policy.ts'
 import { validRunnerEvidence, validateRunnerRequirements } from './runners.ts'
 import { validDomainStepDefinitions } from './domain-steps.ts'
 import { validJigRouteFacts } from './jig-evidence.ts'
+import { validOnePageJourneys } from './one-page-journey.ts'
 import { validIntentAssessment } from './intent.ts'
 import { retainedInventoryMatchesSource, validRetainedInventory } from './retained-cost.ts'
 
@@ -112,6 +113,7 @@ function source(value: unknown): value is Snapshot['source'] {
     (value.stepRegistry === undefined || text(value.stepRegistry)) &&
     (value.stepDefinitions === undefined || validDomainStepDefinitions(value.stepDefinitions)) &&
     (value.jigRoutes === undefined || validJigRouteFacts(value.jigRoutes)) &&
+    (value.onePageJourneys === undefined || validOnePageJourneys(value.onePageJourneys)) &&
     (value.bindingImports === undefined ||
       array(
         value.bindingImports,

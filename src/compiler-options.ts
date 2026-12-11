@@ -3,6 +3,7 @@ import { lstatSync, readFileSync, realpathSync } from 'node:fs'
 import { dirname, relative, resolve } from 'node:path'
 import { defaultBunOptions } from './runtime-options.ts'
 import { isTsxFile } from './typescript-files.ts'
+import { hasAmbiguousJsonKeys } from './typescript-syntax.ts'
 
 export const sourceCompilerOptions: ts.CompilerOptions = {
   target: ts.ScriptTarget.ES2023,
@@ -16,18 +17,6 @@ export const sourceCompilerOptions: ts.CompilerOptions = {
 
 const object = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value)
-
-function hasAmbiguousConfigKeys(node: ts.Node): boolean {
-  if (ts.isObjectLiteralExpression(node)) {
-    const keys = new Set<string>()
-    for (const property of node.properties) {
-      if (!property.name || !ts.isStringLiteral(property.name) || keys.has(property.name.text))
-        return true
-      keys.add(property.name.text)
-    }
-  }
-  return ts.forEachChild(node, hasAmbiguousConfigKeys) ?? false
-}
 
 function supportedTsxOption([key, value]: [string, unknown]): boolean {
   switch (key) {
@@ -132,7 +121,7 @@ export function tsxCompilerConfig(
     return unsupported(
       `Unsupported TSX configuration in ${location}. Use a standalone tsconfig.json`,
     )
-  if (hasAmbiguousConfigKeys(ts.parseJsonText(file, text)))
+  if (hasAmbiguousJsonKeys(ts, ts.parseJsonText(file, text)))
     return unsupported(`Use unique, quoted configuration keys in ${location}`)
 
   const { paths, ...options } = json.compilerOptions

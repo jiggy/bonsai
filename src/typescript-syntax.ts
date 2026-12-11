@@ -1,5 +1,17 @@
 import type TypeScript from 'typescript'
 
+export function hasAmbiguousJsonKeys(ts: typeof TypeScript, node: TypeScript.Node): boolean {
+  if (ts.isObjectLiteralExpression(node)) {
+    const keys = new Set<string>()
+    for (const property of node.properties) {
+      if (!property.name || !ts.isStringLiteral(property.name) || keys.has(property.name.text))
+        return true
+      keys.add(property.name.text)
+    }
+  }
+  return ts.forEachChild(node, (child) => hasAmbiguousJsonKeys(ts, child)) ?? false
+}
+
 export function bindingIdentifiers(
   ts: typeof TypeScript,
   name: TypeScript.BindingName,

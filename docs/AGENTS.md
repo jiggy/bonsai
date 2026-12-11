@@ -38,7 +38,8 @@ Explain Bonsai’s purpose, supported behavior and limits.
   oracle outside runtime.
 - Preserve integration definition provenance, canonical actions, independent observations and
   approval freshness. Specify the HTTP root, suffix, export and maintained action independently of
-  routing, middleware, context and rendered behavior.
+  routing, middleware, context and rendered behavior. Document One journey receipts, served-byte
+  binding and browser obligations within the cooperative verifier boundary.
 - Keep observed verdicts distinct from projected fit, full-config from budget-only replay, and
   repricing from inventory reduction. Keep curated checkpoint summaries in `retained-history.json`
   and original non-release reports and replay inputs in the archive linked from retained history.

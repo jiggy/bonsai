@@ -114,8 +114,10 @@ Implement Bonsai’s CLI and contract-rooted budget gate. See the
   registry import and after verification. Never install dependencies during a check.
 - [One page selection](one-pages.ts) binds named default production functions and literal ancestor
   layouts to the exact maintained build manifest and path table. The registered browser callable
-  inherits test ancestry. Expose a missing or contradictory route as incomplete. Independent
-  browser verification establishes rendered behavior.
+  inherits test ancestry. A reviewed SSG-to-SPA pair selects two independent roots atomically.
+  Require its document and client chunk bytes and validate a fresh browser receipt per action
+  occurrence in both profiles. Keep receipts outside the product surface and candidate source
+  inventory rules. Missing or contradictory routes or receipts leave the check incomplete.
 
 ### Native collection and tool identity
 

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { writeFileSync } from 'node:fs'
+import { rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Decision, Snapshot } from '../src/model.ts'
 import { runCli } from './cli.ts'
@@ -211,4 +211,153 @@ test('a reviewed One page connects an action to the maintained TSX export', (t) 
   assert.ok(
     missingConfig.snapshot.source.problems.some((problem) => problem.includes('tsconfig.json')),
   )
+})
+
+test('a One journey requires matching evidence from each occurrence and roots both pages', (t) => {
+  const buildInfo = 'dist/buildInfo.json'
+  const start = './start+ssg.tsx'
+  const destination = './studio/preview+spa.tsx'
+  const document = 'dist/client/start.html'
+  const chunk = 'dist/client/assets/preview.js'
+  const manifest = {
+    oneOptions: { router: { root: 'routes' } },
+    manifest: {
+      pageRoutes: [
+        { urlPath: '/start', file: start, type: 'ssg', layouts: [{ contextKey: './_layout.tsx' }] },
+        {
+          urlPath: '/studio/preview',
+          file: destination,
+          type: 'spa',
+          layouts: [{ contextKey: './studio/_layout.tsx' }],
+        },
+      ],
+    },
+    pathToRoute: { '/start': start, '/studio/preview': destination },
+    routeToBuildInfo: {
+      [start]: { htmlPath: '/start.html' },
+      [destination]: { clientJsPath: chunk },
+    },
+  }
+  const action = (fault = '') => `
+import { createHash } from 'node:crypto'
+import { readFileSync, appendFileSync } from 'node:fs'
+let previous: unknown
+export function open(input: unknown, journey: unknown) {
+  const digest = (file: string) => createHash('sha256')
+    .update(readFileSync(new URL('../' + file, import.meta.url))).digest('hex')
+  const url = 'http://127.0.0.1/studio/preview?from=start'
+  const receipt = {
+    journey, opened: 'http://127.0.0.1/start', activatedHref: url, arrivedUrl: url,
+    manifestDigest: digest('${buildInfo}'), documentDigest: digest('${document}'),
+    chunkDigest: digest('${chunk}'),
+  }
+  ${fault}
+  previous = receipt
+  return { available: true, 'one-page-journey': receipt }
+}`
+  const project = createProject({
+    'package.json': '{"type":"module"}',
+    'tsconfig.json': JSON.stringify({
+      compilerOptions: {
+        target: 'ESNext',
+        module: 'ESNext',
+        moduleResolution: 'Bundler',
+        jsx: 'react-jsx',
+        allowImportingTsExtensions: true,
+        types: ['bun'],
+        paths: { '~/*': ['./*'] },
+      },
+    }),
+    'node_modules/@types/bun/index.d.ts': `
+declare module 'node:crypto' { export const createHash: any }
+declare module 'node:fs' { export const readFileSync: any; export const appendFileSync: any }
+`,
+    'bindings.ts': 'import { open } from "./tests/open.ts"; export const actions = { open: open }',
+    'tests/open.ts': action(),
+    'routes/start+ssg.tsx': 'export default function Start() { return null }',
+    'routes/_layout.tsx': 'export default function Layout() { return null }',
+    'routes/studio/preview+spa.tsx': 'export default function Preview() { return null }',
+    'routes/studio/_layout.tsx': 'export default function Studio() { return null }',
+    'preview.feature': `Feature: Open preview
+ Scenario: Use the preview link twice
+  When I invoke "open" with {}
+  Then response "available" equals true
+  When I invoke "open" with {}
+  Then response "available" equals true
+`,
+    [buildInfo]: JSON.stringify(manifest),
+    [document]: '<a href="/studio/preview?from=start">Preview</a>',
+    [chunk]: 'export const page = "Preview"',
+  })
+  t.after(project.dispose)
+  project.config.exclude = ['node_modules']
+  project.config.maintained = project.config.maintained.filter(
+    (file) => file !== document && file !== chunk,
+  )
+  project.config.onePages = { buildInfo, actions: { open: ['/start', '/studio/preview'] } }
+  project.save()
+  const write = (file: string, value: string) => writeFileSync(join(project.root, file), value)
+  const check = (status: number, ...args: string[]) => {
+    const result = runCli(['check', '--root', project.root, '--json', '--no-report', ...args])
+    assert.ok(result.stdout, result.stderr)
+    const report = JSON.parse(result.stdout) as { snapshot: Snapshot; decision: Decision }
+    assert.equal(result.status, status, report.decision.violations.join('\n'))
+    return report
+  }
+  const passing = check(0)
+  const observations = passing.snapshot.contracts.checks.map(({ id }) => id)
+  for (const component of [
+    'routes/start+ssg.tsx#Start',
+    'routes/_layout.tsx#Layout',
+    'routes/studio/preview+spa.tsx#Preview',
+    'routes/studio/_layout.tsx#Studio',
+    'tests/open.ts#open',
+  ])
+    assert.deepEqual(passing.snapshot.ancestry[component], observations)
+  assert.equal(passing.decision.surface, 1)
+  assert.equal(passing.snapshot.evidence?.onePageJourneys?.verified.length, 2)
+  assert.equal(check(0, '--serial').snapshot.evidence?.onePageJourneys?.verified.length, 2)
+
+  for (const fault of [
+    'if (previous) return { available: true, "one-page-journey": previous }',
+    'return { available: true }',
+    'receipt.opened = "http://127.0.0.2/start"',
+    'receipt.arrivedUrl = url + "&wrong=true"',
+    'receipt.chunkDigest = "0".repeat(64)',
+  ]) {
+    write('tests/open.ts', action(fault))
+    const incomplete = check(2)
+    assert.ok(incomplete.snapshot.evidence?.checks.every(({ status }) => status === 'passed'))
+    assert.match(
+      incomplete.decision.violations.join('\n'),
+      /journey receipts are missing or mismatched/,
+    )
+  }
+  write(
+    'tests/open.ts',
+    action('if (previous) return { available: true, "one-page-journey": previous }'),
+  )
+  assert.equal(check(2, '--serial').snapshot.evidence?.onePageJourneys?.verified.length, 1)
+  write('tests/open.ts', action(`appendFileSync(new URL('../${chunk}', import.meta.url), ' ')`))
+  assert.match(check(2).decision.violations.join('\n'), /build output changed during verification/)
+  write('tests/open.ts', action())
+  rmSync(join(project.root, chunk))
+  assert.match(check(2).decision.violations.join('\n'), /preview\.js/)
+  write(chunk, 'export const page = "Preview"')
+
+  const routes = manifest.manifest.pageRoutes
+  for (const pageRoutes of [routes.slice(0, 1), [...routes, routes[0]!]]) {
+    write(buildInfo, JSON.stringify({ ...manifest, manifest: { pageRoutes } }))
+    const invalid = check(2)
+    assert.equal(invalid.snapshot.source.actions.open, undefined)
+    assert.equal(invalid.snapshot.ancestry['routes/start+ssg.tsx#Start'], undefined)
+  }
+  write(buildInfo, JSON.stringify(manifest))
+  write('unused.ts', 'export function unused() { return null }')
+  project.config.maintained.push('unused.ts')
+  project.save()
+  write('tests/open.ts', `import { unused } from '../unused.ts'\n${action('unused()')}`)
+  const disconnected = check(1).snapshot
+  assert.ok(disconnected.unrooted.includes('unused.ts#unused'))
+  assert.ok(disconnected.source.files.find(({ file }) => file === 'unused.ts')?.tokens)
 })

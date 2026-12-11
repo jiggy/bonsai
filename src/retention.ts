@@ -17,6 +17,10 @@ type Visit = { id: string; runtime: boolean; production: boolean }
 // Bits record the four combinations of runtime and production eligibility.
 const runtimeProduction = 1 << 3
 
+function actionRoots(source: Source, action: string) {
+  return [source.actions[action], source.onePageJourneys?.actions[action]?.start]
+}
+
 function reach(
   { components, outgoing }: Graph,
   registry: string | undefined,
@@ -64,7 +68,7 @@ function requiredJigRoutes(
   graph?: Graph,
 ): NonNullable<Source['jigRoutes']> {
   if (!source.jigRoutes?.length) return []
-  const handlers = new Set(contracts.checks.map(({ action }) => source.actions[action]))
+  const handlers = new Set(contracts.checks.flatMap(({ action }) => actionRoots(source, action)))
   const roots: Visit[] = []
   for (const id of handlers) if (id) roots.push({ id, runtime: true, production: true })
   if (source.registry && contracts.checks.length)
@@ -106,8 +110,8 @@ export function buildSnapshot(
   let registry: string[] | undefined
   let steps: string[] | undefined
   for (const check of roots) {
-    const handler = source.actions[check.action]
-    if (handler) {
+    for (const handler of actionRoots(source, check.action)) {
+      if (!handler) continue
       let members = handlers.get(handler)
       if (!members) handlers.set(handler, (members = reachable(handler, true)))
       attach(check.id, members)
@@ -205,12 +209,15 @@ export function explain(snapshot: Snapshot, query: string, intent?: IntentConfig
   const handlerRoutes = new Map<string, Map<string, Route>>()
   let registryRoutes: Map<string, Route> | undefined
   const productionPath = (action: string, target: string) => {
-    const handler = snapshot.source.actions[action]
-    if (!handler) return undefined
-    let parents = handlerRoutes.get(handler)
-    if (!parents) handlerRoutes.set(handler, (parents = routes(handler, () => true, true)))
-    const direct = path(parents, target)
-    if (direct || !snapshot.source.registry || target === snapshot.source.registry) return direct
+    if (!snapshot.source.actions[action]) return undefined
+    for (const handler of actionRoots(snapshot.source, action)) {
+      if (!handler) continue
+      let parents = handlerRoutes.get(handler)
+      if (!parents) handlerRoutes.set(handler, (parents = routes(handler, () => true, true)))
+      const direct = path(parents, target)
+      if (direct) return direct
+    }
+    if (!snapshot.source.registry || target === snapshot.source.registry) return undefined
     registryRoutes ??= routes(snapshot.source.registry, () => true, true)
     return path(registryRoutes, target)
   }

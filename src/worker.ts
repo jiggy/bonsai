@@ -7,7 +7,7 @@ import { projectBindingTarget } from './binding-target.ts'
 import type { FilePackageReceipt } from './file-package-receipt.ts'
 import { isMainThread, parentPort, Worker } from 'node:worker_threads'
 import type { ExecutionIdentity } from './identity.ts'
-import type { Config, ActionSelection, ActionResult, ActionRequest } from './model.ts'
+import type { Config, ActionResult, ActionRequest } from './model.ts'
 
 const clone = structuredClone
 const stop = process.exit.bind(process)
@@ -98,7 +98,7 @@ async function loadActions(
       requests,
     )
   const module = (await import(target.url)) as {
-    actions: Record<string, (input: unknown) => unknown>
+    actions: Record<string, (input: unknown, journey?: ActionRequest['journey']) => unknown>
   }
   return module.actions
 }
@@ -228,13 +228,7 @@ if (isMainThread) {
         let next = 1
         let active = false
         listen('message', async (event: MessageEvent) => {
-          const request = readMessage(event) as {
-            kind: string
-            id: number
-            action: string
-            input: unknown
-            selections: ActionSelection[]
-          }
+          const request = readMessage(event) as ActionRequest
           if (active || next > message.operations) stop(1)
           active = true
           const id = next++
@@ -248,7 +242,9 @@ if (isMainThread) {
             try {
               if (!hasOwn(actions, action) || typeof actions[action] !== 'function')
                 throw new Error('Unbound action: ' + action)
-              const response = await actions[action]!(input)
+              const response = request.journey
+                ? await actions[action]!(input, request.journey)
+                : await actions[action]!(input)
               const observations: NonNullable<ActionResult['observations']> = []
               setPrototype(observations, null)
               for (let index = 0; index < selections.length; index++) {
