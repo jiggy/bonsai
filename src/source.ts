@@ -77,6 +77,31 @@ function fileKind(file: string, bindings: string): Component['kind'] {
       : 'production'
 }
 
+function overloadSignatures(ast: ts.SourceFile, checker: ts.TypeChecker) {
+  const signatures = new Map<ts.Node, ts.FunctionDeclaration[]>()
+  const merged = new Set<ts.Node>()
+  for (const [index, statement] of ast.statements.entries()) {
+    if (!ts.isFunctionDeclaration(statement) || !statement.name || !statement.body) continue
+    const symbol = checker.getSymbolAtLocation(statement.name)
+    if (!symbol) continue
+    const group: ts.FunctionDeclaration[] = []
+    for (let before = index - 1; before >= 0; before--) {
+      const signature = ast.statements[before]!
+      if (
+        !ts.isFunctionDeclaration(signature) ||
+        signature.name?.text !== statement.name.text ||
+        signature.body ||
+        checker.getSymbolAtLocation(signature.name) !== symbol
+      )
+        break
+      group.push(signature)
+      merged.add(signature)
+    }
+    if (group.length) signatures.set(statement, group.reverse())
+  }
+  return { signatures, merged }
+}
+
 /** Shared Bonsai rules consume resolved semantic facts. */
 export function collectSourceGraph(
   root: string,
@@ -126,12 +151,19 @@ export function collectSourceGraph(
     const executable = runtimeBearing(ast)
     if (executable === undefined) delete measured.executable
     else measured.executable = executable
+    const overloads = hasTsx ? overloadSignatures(ast, checker) : undefined
     for (const statement of ast.statements) {
-      if (ts.isImportDeclaration(statement) || ts.isExportDeclaration(statement)) continue
+      if (
+        ts.isImportDeclaration(statement) ||
+        ts.isExportDeclaration(statement) ||
+        overloads?.merged.has(statement)
+      )
+        continue
       const declarations = ts.isVariableStatement(statement)
         ? [...statement.declarationList.declarations]
         : [statement]
       for (const node of declarations) {
+        const signatures = overloads?.signatures.get(node)
         const named = node as ts.NamedDeclaration
         const pattern = hasTsx && ts.isVariableDeclaration(node) && !ts.isIdentifier(node.name)
         const name = pattern
@@ -142,7 +174,10 @@ export function collectSourceGraph(
           id: `${file}#${name}`,
           name,
           kind: fileKind(file, bindings),
-          tokens: countTokens(node.getText(), !tsx),
+          tokens:
+            countTokens(node.getText(), !tsx) +
+            (signatures?.reduce((cost, member) => cost + countTokens(member.getText(), !tsx), 0) ??
+              0),
         }
         if (named.name && !ts.isIdentifier(named.name) && !pattern)
           source.problems.push(`Unsupported declaration: ${component.id}`)
@@ -151,6 +186,7 @@ export function collectSourceGraph(
             `Duplicate or overloaded component requires an adapter: ${component.id}`,
           )
         nodes.set(node, component)
+        if (signatures) for (const signature of signatures) nodes.set(signature, component)
         source.components.push(component)
         const names = pattern ? bindingIdentifiers(ts, node.name) : named.name ? [named.name] : []
         for (const declaration of names) {

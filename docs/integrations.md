@@ -205,7 +205,8 @@ registry separate from the TSX files. Bonsai checks its explicit maintained
 script roots with the resolved compiler options. Keep any `bunfig.toml` in that
 inventory and limit it to `env = false`. JSX inside functions supports named and
 member tags and follows the values in spread attributes. A top-level
-destructuring declaration is one retained component. Compiler or runtime
+destructuring declaration or contiguous function overload family is one retained
+component, with all source charged. Compiler or runtime
 setting conflicts leave source analysis incomplete.
 
 ```json

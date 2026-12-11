@@ -4,9 +4,30 @@ Implement Bonsai’s CLI and contract-rooted budget gate.
 
 ## Ownership
 
-`cli.ts` owns invocation and lifecycle. `cli-interface.ts` defines flags, command metadata, help, and shared presentation rules. `cli-completion.ts` generates command-aware shell completions from that metadata. Keep both independent of project analysis so metadata commands remain fast. `init.ts` creates local configuration and unfinished contract starters from filesystem discovery. `exclusions.ts` compiles saved ignore rules and scopes initialization's Gitignore patterns. `project.ts` joins contracts, source, retention, and evidence. `collector.ts` validates native semantic responses and manages the worker and compiler lifecycle. `native-install.ts` resolves checker-local prebuilt binaries and gives distribution-aware installation repairs. `native-session.ts` owns invocation-scoped native worker sharing, its private local transport, and cleanup. `tsrs-worker.ts` runs the Bun asynchronous SDK; `tsrs-adapter.ts` maps native semantics onto the shared source graph rules without a JS compiler program. Query identifiers only when their name can match an owned declaration in its own file, shared script global, public export, import/destructuring binding, primitive subprocess path alias, loader parameter, or the URL/process adapter globals. Always query the exact dynamic binding target; retain native resolution for all possible matches, aliases, and shadows. Query identifier symbols at exact token positions, retaining native node queries for whole expressions. Preserve exact native/local text equality and every diagnostic category. Materialize native AST wrappers only along required expression spans; keep full source text and required local value declarations; symbol-key memoization is scoped to one fresh analysis, never shared source facts. `timing.ts` records monotonic phase durations, including partial and skipped work. `binding-target.ts` validates the effective project binding target before execution. `policy.ts` decides acceptance. `check-diagnostics.ts` explains analysis blockers. `check-report.ts` groups human check reports by cause and file, bounds details with `--limit`, and selects cause-specific recovery while preserving raw machine facts. Development acceptance arrangements live in `features/support/`, outside the published runtime sources.
+`cli.ts` owns invocation. `cli-interface.ts` and `cli-completion.ts` share
+command metadata independently of project analysis. `init.ts` creates local
+starters and `exclusions.ts` owns ignore rules. `project.ts` joins source,
+contracts, retention, and evidence. `policy.ts` decides acceptance.
+`check-diagnostics.ts` and `check-report.ts` own recovery and bounded human
+details. Preserve full machine facts. `timing.ts` tracks monotonic durations for partial and skipped
+work alongside completed phases.
 
-`worker.ts` imports the measured application and returns selected values; it never receives assertions or owns evidence. `action-process.ts` supplies the ordered plan without assertions, authenticates the completed result, and owns deadlines and process-group cleanup. `evidence.ts` evaluates every observation and constructs receipts and evidence in the verifier process.
+`collector.ts`, `native-session.ts`, and `native-install.ts` own validation,
+worker lifetime, private transport, and prebuilt binary selection and repair.
+`tsrs-worker.ts` and `tsrs-adapter.ts` supply pinned native facts to the graph.
+Query possible local declarations, shared globals, exports, imported and
+destructured names, and adapter-specific references, including the exact dynamic
+binding target. Resolve matches, aliases, and shadows natively. Use exact token
+positions for identifiers and required native spans for whole expressions.
+Require matching source bytes, full diagnostics and necessary value
+declarations. Cache symbol keys only within one fresh analysis.
+
+`binding-target.ts` validates the registry before execution. `worker.ts` imports
+the measured application and returns selected values. `action-process.ts`
+supplies the plan without assertions, authenticates results, and owns deadlines
+and process-group cleanup.
+`evidence.ts` keeps assertions and observation receipts in the verifier.
+Development acceptance arrangements live in `features/support/`.
 
 `inventory.ts` owns filesystem scope and content fingerprints without loading the TypeScript compiler. Verification workers use this lean boundary; `source.ts` reexports its existing inventory API for compatibility. Inventory resolves the root once per synchronous walk while individually checking every maintained path and freshly hashing all selected bytes; no cross-walk fingerprint cache is allowed.
 
@@ -115,15 +136,16 @@ scope, and runtime alias targets must agree with Bun. Accept a maintained regula
 Bun settings, resolution overrides, unsupported compiler options, and missing
 facts leave analysis incomplete.
 
-Collect TSX modules with the ordinary `file#name` declarations, explicit JSX
-references and separate structural and runtime edges. Support simple tag names
-and fragments inside functions with explicit attributes. Block JSX directives,
-spreads and unsupported names. Keep the action registry in TypeScript, preserve
-ordinary production-root rules and charge every TSX and asset file under the
-effective inventory policy. TSX emitted-file coverage classification stays
-unknown. `typescript-files.ts` shares lexical file selection with control-depth
-and module initialization. `runtime-options.ts` shares the Bun argument and
-environment guard with the CLI parent without loading the compiler there.
+Collect TSX with ordinary source accounting and separate runtime and structural
+edges. Resolve named and member JSX tags inside functions by native symbol.
+Follow spread attributes and shorthand values, grouping destructured bindings
+into their owning declaration. Group contiguous native-identified overloads
+with one implementation. Charge all signatures and retain their type references.
+Block JSX directives and unsupported names.
+Keep the registry in TypeScript and charge every maintained TSX and asset file.
+TSX emitted-file coverage stays unknown. Share file selection in
+`typescript-files.ts`, lexical names in `typescript-syntax.ts`, and compiler-free
+Bun guards in `runtime-options.ts`.
 
 `contracts.ts` uses Gherkin's public parser/compiler API with one local incrementing ID callback per feature file, shared by its AstBuilder and pickle compiler. Preserve IDs and source locations across outline rows and split files. Avoid loading the separate Cucumber Messages schema barrel solely for its trivial ID generator; Gherkin supplies its own compatible transitive Messages dependency.
 
@@ -137,10 +159,6 @@ built One manifest and path table. The selected page is the production root;
 its registered browser callable inherits ancestry only as test support. Require
 both build and source facts in inventory. On a missing or contradictory
 connection, remove the action root and report incomplete source analysis.
-
-Share lexical JSX names and binding-pattern identifiers in `typescript-syntax.ts`.
-Within the measured TSX program, resolve member tags through native symbols,
-follow spread values, and retain top-level destructuring as one component.
 
 `jig-routes.ts` recognizes the literal local Jig binding subset by imported symbol identity and explicit project cwd. Connect only selected package startup and reviewed configuration declarations; unrelated packages remain unrooted. `jig-evidence.ts` computes the official FLOW-Package/0 digest over complete maintained package bytes and reads installed Jig approval before application import and after all verification. Require matching selected package/settings/digest and stable approval/revision under the existing deadline. Never run review, use editable lock metadata as approval evidence, or run Jig during explain. Runtime eligibility determines required route receipts; type-only ancestry and test support cannot activate routes. These receipts establish freshness and selection, not hostile-executable authenticity or runtime coverage.
 
@@ -222,12 +240,16 @@ Failed observations may add a diagnostic `response` preview when the action retu
 
 The internal `project-bindings-v1` adapter recognizes only the known application worker's `loadActions` import of `target.url`, where a const target comes directly from `projectBindingTarget` with the loader's own project/config/fingerprint parameters. Match both modules' contents to the installed checker implementation, including in archives; symbol linkage alone or filenames never authorize a loader. Validate maintained membership and fingerprint before loading; require a matching binding-import receipt in evidence. Record source provenance without granting registry-export ancestry. Other computed imports, including lookalike helpers, remain unsupported. Pass the effective configuration through the worker; never substitute candidate-local scope for trusted policy input.
 
-TypeScript `check` and `explain` use pinned tsrs diagnostics and semantics. Native binding suffixes select the explicit Python or standalone Rust adapter and their own exact analysis receipts. Keep `--engine rust` as a compatibility spelling and reject other engine values with actionable usage guidance. Never run a reference JS compiler program, binder, or checker in production. TypeScript scanning and local lexical AST parsing are permitted for exact accounting. Keep complete diagnostic categories, original ambient type discovery, source locations, binding receipts, and shared graph rules. Known default-library directive differences and lexical parser gaps must remain explicit blockers. Native metadata records backend/version, `native-diagnostics`, and `complete` or `unsupported`. Base and candidate use the native checker.
+TypeScript analysis uses pinned tsrs for both the base and candidate. Native
+binding suffixes select the Python and Rust adapters and their receipts. Keep
+`--engine rust` as a compatibility spelling and give a repair for other values.
+Keep the JavaScript compiler program and oracle out of runtime. Preserve native
+metadata, ambient type discovery, and explicit diagnostics for unsupported
+default-library or lexical paths. Group dynamic import export lookups per
+resolved module within each analysis. Query whole property-call targets only
+for direct binding-loader initializers.
 
-Prefetch symbols for the graph's consumed nodes: identifiers, literal dynamic-import specifiers, component declaration names, and binding-loader target expressions. Retain whole property-call callees only for direct variable initializers, the form required by the binding loader; ordinary calls use their property-name identifiers. Preserve unsupported-declaration facts and loader expression exceptions when narrowing requests. Group dynamic module identities before asynchronous export lookups so repeated imports issue one lookup per module within that fresh analysis.
-
-Native semantic batches must return exactly one result per requested location;
-truncated or surplus batches fail before source facts can be admitted.
+Require exact native batch cardinality before admitting source facts.
 
 Keep the shared frontend, streams, styles, deadlines, and recovery options.
 Resolve native dependencies from the checker. Select static-musl when the Linux
@@ -272,7 +294,43 @@ even after the isolated verifier validates the frozen binding receipt once.
 
 Application code never runs in the runtime that owns assertions, required IDs, identity, binding receipts, or evidence serialization. Each application subprocess hosts a separate worker heap with no verifier IPC descriptor. Drain and close bootstrap input, replace it with a null descriptor, and keep the fresh authentication key in the main heap before starting the candidate thread. Terminate that thread before opening the exclusive result file; authenticate the bounded complete result after successful process exit. Pass only the selected compiler receipt into application execution; keep the authentication key and authenticated outer result path in Bun. Python uses its completed external process plan below instead of a JavaScript candidate thread. Preserve cleanup on cancellation, malformed results, and worker death. Transfer and start the private native message port before candidate import and ignore the public parent port. Do not put signing keys or evidence in the candidate heap. Capture native channel/cloning operations before import; never call mutable port methods afterward. Establish envelopes without prototypes before invoking candidate code. Accept only private-port responses matching the requested action, order, and every selector. Candidate-supplied evidence, malformed frames, replays, and interrupted calls cannot pass. Keep non-transferable selected values failed; unrelated accessors, proxies, and non-transferable fields must not execute merely to render a diagnostic preview. This JavaScript/process boundary does not sandbox OS privileges or filesystem access.
 
-`python.ts` owns the bounded installed-CPython transport, interpreter receipt, AST/tokenize source validation, and completed action-plan transport. `python-program.ts` embeds its standard-library program as charged checker source; this is not Python per-function self-analysis. Analysis never imports candidate code. Actions verify per-module analyzed digests and freeze all owned bytes before initialization; source-only loaders compile the same validated UTF-8 text used by analysis; reject alternate encoding cookies before any initializer. OS exports are limited to getpid, and all builtin open calls are unsupported: mutation or creation/truncation success can reveal excluded path state. Resolve reflection checks by builtin identity so allowlisted re.compile remains supported. Resolve relative from-list members without inventing a leading dot. Reject explicit deletion of Python names and module-level exception aliases that implicitly delete statically resolved bindings, because stale static bindings can otherwise fall back to forbidden builtins. Keep ordinary container-item deletion separate. Reject all dunder import aliases before resolving imports so module metadata cannot redirect Python package loading. Explicit scalar math/string data exports may be read; keep escaped callables/modules blocked and validate fully qualified calls by their allowlisted identity. Loaders compile frozen content and bypass existing bytecode caches. Missing or mismatched bytes block before any candidate code. Startup/analysis interruptions preserve measured inventory, interrupted timings, and no fabricated identity/evidence. Keep startup flags isolated/site-free and hash actual interpreter/configured and mapped libpython plus preloaded standard-module source/cache/extension bytes. Module initializers resolve against prior bindings, including defaults and annotations; defer ordinary function bodies to the stable final module scope. Check transitive initializer dependencies and preserve annotation-only declarations as non-binding metadata and reject compound name rebinding, cyclic module initialization, and wildcard imports. Resolve external-call restrictions by identity so maintained functions named read/system remain callable. Restrict candidate standard-library imports and attributes to explicit exports; block escaped builtin/stdlib values, subprocess launchers, and module metadata mutation. Later installed stdlib imports remain available through validated stdlib package paths; the receipt is analyzer context, not complete transitive application dependency attestation. Do not require Python on TypeScript paths or install backends during checks. Unsupported syntax/imports/mixed executable languages and missing required metrics remain incomplete. Python workers share the existing verifier's profiles, deadlines, selected-value protocol, parent assertions, fingerprint receipt, and process-group cleanup; never add a second evidence evaluator. Registry initialization must use the shared module-initialization edge and never root all handler values. Source.actions remains the actual production handler. Omit implicit startup hubs/edges for test files; explicit test references may inherit already supported production but cannot grant production ancestry. Classify conftest.py, test.py, and tests.py (including package-local and case variants) as test support before resolving imports. Production and binding imports of test modules remain unsupported. Eager module annotation expressions participate in initialization ancestry. Resolve from-list members as potential maintained submodules before kind/test checks. Generators and unresolved local attributes (including coroutine/frame traversal) are unsupported; only explicit scalar data fields are admitted. Recursively reject selected integers outside the JavaScript safe range before JSON transport, without rejecting unrelated fields. Pass selector plans to Python and serialize each selected value independently. Close bootstrap input before candidate import; stdout/stderr are non-authoritative sinks. Open the exclusive completed-result file only after every handler returns and consume it only after successful process exit. Keep signing keys and assertions in Bun. Capture codec/file operations before candidate import; directly supported attribute mutation and descriptor/device writes remain incomplete. This is not a hostile-Python sandbox. Optional Source.files executable/kind facts describe source independently of coverage. Python fingerprints additionally bind root uv/Poetry/Pipenv/pylock lockfile presence and bytes.
+`python.ts` owns installed-CPython analysis, interpreter identity, and action
+transport. Charge the embedded `python-program.ts` helper as checker source.
+Analysis never imports the application. Actions freeze owned UTF-8 bytes,
+verify each digest before initialization, and compile source without reading
+bytecode caches. Reject alternate encoding cookies. Use isolated, site-free
+startup and bind the actual interpreter, mapped libpython, preloaded stdlib
+bytes, and root Python lockfiles. Later library imports use validated stdlib
+paths. The receipt covers analyzer context.
+
+Resolve initializers, defaults, and eager annotations against prior bindings.
+Resolve function bodies against the stable final scope. Keep annotation-only
+metadata from becoming a runtime binding. Block cycles, wildcard imports,
+compound rewrites, explicit name deletion, and exception-alias cleanup that
+changes static bindings. Keep container-item deletion supported. Resolve
+relative from-list members before classifying submodules and test imports.
+Reject dunder aliases before package resolution. Resolve allowlisted calls and
+reflection by identity so maintained helpers and `re.compile` still work. Admit
+explicit scalar exports. Block unapproved OS operations, builtin `open`,
+reflection, generators, unknown local attributes, callable or module escapes,
+subprocess launchers, metadata mutation, and descriptor/device writes.
+
+Root actual handlers and share explicit registry initialization edges.
+Recognize `conftest.py`, `test.py`, and `tests.py` as test support, including
+package-local and case variants. Keep their imports out of production and
+binding modules. Test edges cannot root production. Keep kind and executable
+facts independent of coverage. Unsupported syntax, imports, mixed executable
+languages, and required metrics remain incomplete. Interruptions retain the
+inventory and timing without an identity or evidence claim. TypeScript paths
+require no Python backend.
+
+Reuse verifier profiles, deadlines, parent assertions, and process-group
+cleanup. Pass selectors to Python and independently encode selected values.
+Reject unsafe selected integers recursively. Capture codec and file operations
+and close bootstrap input before candidate import. Ignore stdout/stderr as
+evidence. Write the exclusive result only after the plan returns and consume
+it only after successful native exit. Keep signing keys in Bun. This is a
+bounded language adapter with the ordinary process privilege model.
 
 Supporting coverage may opt into `coverage.scope: "maintained-production"`.
 The collector supplies file `kind` and optional `executable` independently of

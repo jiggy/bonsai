@@ -52,7 +52,14 @@ test('a reviewed One page connects an action to the maintained TSX export', (t) 
       'import { open } from "./tests/preview-action.ts"; export const actions = { open: open }',
     'tests/preview-action.ts': 'export function open() { return { available: true } }',
     'copy.ts': 'function parts() { return { title: () => null } } export const { title } = parts()',
-    'routes/_layout.tsx': 'export default function Layout() { return null }',
+    'label.ts': [
+      'type Caption = "Preview"',
+      'export function label(value: Caption): Caption',
+      'export function label(value: number): number',
+      'export function label(value: string | number) { return value }',
+    ].join('\n'),
+    'routes/_layout.tsx':
+      'import { label } from "~/label.ts"; export default function Layout() { const meta = { label }; return <>{meta.label("Preview")}</> }',
     [file]:
       'import * as Parts from "~/copy.ts"; export default function Preview() { return <Parts.title {...{}} /> }',
     'preview.feature':
@@ -70,12 +77,23 @@ test('a reviewed One page connects an action to the maintained TSX export', (t) 
     return { status: result.status, ...report }
   }
   const connected = check()
-  assert.equal(connected.status, 0, connected.decision.violations.join('\n'))
   const observation = connected.snapshot.contracts.checks[0]!.id
   assert.equal(connected.snapshot.source.actions.open, `${file}#Preview`)
   assert.deepEqual(connected.snapshot.ancestry[`${file}#Preview`], [observation])
   assert.deepEqual(connected.snapshot.ancestry['tests/preview-action.ts#open'], [observation])
   assert.deepEqual(connected.snapshot.ancestry['routes/_layout.tsx#Layout'], [observation])
+  assert.deepEqual(connected.snapshot.ancestry['label.ts#label'], [observation])
+  assert.deepEqual(connected.snapshot.ancestry['label.ts#Caption'], [observation])
+  assert.equal(
+    connected.snapshot.source.components.filter(({ id }) => id === 'label.ts#label').length,
+    1,
+  )
+  assert.ok(
+    connected.snapshot.source.relationships.some(
+      (edge) =>
+        edge.from === 'label.ts#label' && edge.to === 'label.ts#Caption' && edge.runtime === false,
+    ),
+  )
   const pattern = connected.snapshot.source.components.find(
     (component) => component.file === 'copy.ts' && component.name.startsWith('<binding:'),
   )
@@ -86,6 +104,7 @@ test('a reviewed One page connects an action to the maintained TSX export', (t) 
       (edge) => edge.from === `${file}#Preview` && edge.to === pattern.id && edge.runtime !== false,
     ),
   )
+  assert.equal(connected.status, 0, connected.decision.violations.join('\n'))
   assert.equal(connected.snapshot.evidence?.complete, true)
   assert.equal(connected.snapshot.source.controlDepth?.complete, true)
   assert.equal(

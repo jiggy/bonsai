@@ -418,6 +418,7 @@ export async function createTsrsProgram(
     const nativeFiles = new Map<string, NativeSourceFile>()
     const nativeSpans = new Map<string, RemoteSpan>()
     const requests: { local: ts.Node; native?: NativeNode }[][] = []
+    const shorthand: { local: ts.Identifier; native: NativeNode }[] = []
     const elements: ts.ElementAccessExpression[] = []
     const importSpecifiers: ts.StringLiteralLike[] = []
     const importTargets: ts.Expression[] = []
@@ -439,6 +440,7 @@ export async function createTsrsProgram(
       const spans: Span = new Map()
       const candidates: ts.Node[] = []
       const expressions: ts.Expression[] = []
+      const properties: ts.ShorthandPropertyAssignment[] = []
       const declarationNames = new Set<ts.Node>()
       for (const statement of ast.statements) {
         if (ts.isImportDeclaration(statement) || ts.isExportDeclaration(statement)) continue
@@ -492,6 +494,15 @@ export async function createTsrsProgram(
           parent.parent.initializer === parent
         if (
           appPrefix &&
+          ts.isShorthandPropertyAssignment(node) &&
+          (referenceNames.has(node.name.text) || componentNames.has(node.name.text))
+        ) {
+          properties.push(node)
+          if (node.objectAssignmentInitializer) visit(node.objectAssignmentInitializer)
+          return
+        }
+        if (
+          appPrefix &&
           importSpecifier &&
           ts.isStringLiteralLike(node) &&
           node.text.startsWith('~/')
@@ -529,14 +540,15 @@ export async function createTsrsProgram(
       visit(ast)
       const remoteNodes = indexNativeSpans(
         remote,
-        [...candidates.filter((node) => !ts.isIdentifier(node)), ...expressions].map((node) => ({
-          start: node.getStart(ast),
-          end: node.end,
-          kind: ts.SyntaxKind[node.kind],
-        })),
+        [...candidates.filter((node) => !ts.isIdentifier(node)), ...expressions, ...properties].map(
+          (node) => ({
+            start: node.getStart(ast),
+            end: node.end,
+            kind: ts.SyntaxKind[node.kind],
+          }),
+        ),
       )
-      const queries = candidates.map((local) => {
-        if (ts.isIdentifier(local)) return { local }
+      const nativeFor = (local: ts.Node): NativeNode => {
         const native = remoteNodes.get(
           nodeKey(local.getStart(ast), local.end, ts.SyntaxKind[local.kind]),
         )
@@ -544,8 +556,13 @@ export async function createTsrsProgram(
           throw new Error(
             `Unsupported native AST mapping: ${file}:${local.getStart(ast)} (${ts.SyntaxKind[local.kind]})`,
           )
-        return { local, native }
-      })
+        return native
+      }
+      const queries = candidates.map((local) =>
+        ts.isIdentifier(local) ? { local } : { local, native: nativeFor(local) },
+      )
+      for (const property of properties)
+        shorthand.push({ local: property.name, native: nativeFor(property) })
       localSpans.set(canonical(file), spans)
       nativeFiles.set(canonical(file), remote)
       nativeSpans.set(canonical(file), remoteNodes)
@@ -599,6 +616,11 @@ export async function createTsrsProgram(
         throw new Error(`Invalid native symbol batch: expected ${entries.length} results`)
       entries.forEach((entry, index) => locations.set(entry.local, add(response[index])))
     })
+    await Promise.all(
+      shorthand.map(async ({ local, native }) =>
+        locations.set(local, add(await checker.getShorthandAssignmentValueSymbol(native))),
+      ),
+    )
     if (appPrefix && pathImports.length) {
       const measured = new Set(maintained.map((file) => canonical(resolve(root, file))))
       const bun = (globalThis as { Bun?: { resolveSync(name: string, from: string): string } }).Bun
