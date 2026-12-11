@@ -112,3 +112,9 @@ production and rejected solely on retained size. The complete checkout reported
 741,011 raw tokens against 24,371, a reduction of 692 from `546d097` and 84 from
 `3ec84cc`. The separately reviewed policy and integration disposition remain
 recorded by the maintainer. The tree comparison establishes the measured delta.
+
+[Repricing the observed inventory](page-reprice.json) on the same draft
+weighted-v3 policy gives 724,744 cost units for PR #74 and 724,455 for the
+combined PR #75, a reduction of 289 units. Both exact archived input inventories
+matched the original fingerprints before computing fresh role facts. Keep those
+prices separate from the observed size rejections and the active raw allowance.
