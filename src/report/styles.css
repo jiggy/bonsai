@@ -3245,7 +3245,6 @@ body.report .workspace-totals {
   flex: none;
   font-variant-numeric: tabular-nums;
 }
-body.report .workspace-totals > div,
 body.report .workspace-totals > span {
   font-size: 13px;
   line-height: 1.7;
@@ -3260,11 +3259,6 @@ body.report .workspace-totals strong {
   letter-spacing: -0.6px;
   margin-bottom: 4px;
   white-space: nowrap;
-}
-body.report .workspace-totals small {
-  font-size: 13px;
-  line-height: 1.6;
-  color: var(--secondary);
 }
 body.report .workspace-toolbar {
   display: flex;
@@ -3312,13 +3306,6 @@ body.report .workspace-specs {
   flex: 1;
   min-width: 200px;
 }
-body.report .workspace-specs > span,
-body.report .workspace-specs > label {
-  font-size: 13px;
-  line-height: 1.7;
-  color: var(--secondary);
-  margin-right: 4px;
-}
 body.report .workspace-specs button {
   min-height: 40px;
   padding: 8px 11px;
@@ -3364,12 +3351,6 @@ body.report .declaration-list {
   overscroll-behavior: contain;
   scroll-padding-block: 70px 15px;
 }
-body.report .declaration-list > h4,
-body.report .declaration-list > .caption {
-  padding: 15px 16px;
-  border-bottom: 1px solid var(--line);
-  font-size: 13px;
-}
 body.report .declaration-list table {
   width: 100%;
   min-width: 0;
@@ -3405,11 +3386,6 @@ body.report .declaration-list td:first-child {
 body.report .declaration-list td.num {
   white-space: nowrap;
 }
-body.report .declaration-list td .tag {
-  font-size: 12px;
-  white-space: normal;
-  text-align: center;
-}
 body.report button.declaration-row {
   display: block;
   width: 100%;
@@ -3430,13 +3406,9 @@ body.report button.declaration-row[aria-pressed="true"] {
   color: #4e326b;
   font-weight: 500;
 }
-body.report tr.declaration-row.selected td,
-body.report tr.declaration-row[aria-pressed="true"] td,
 body.report .declaration-list tr:has(button[aria-pressed="true"]) td {
   background: #f5f0fb;
 }
-body.report tr.declaration-row.selected td:first-child,
-body.report tr.declaration-row[aria-pressed="true"] td:first-child,
 body.report .declaration-list tr:has(button[aria-pressed="true"]) td:first-child {
   box-shadow: inset 2px 0 #a58bc4;
 }
@@ -4089,9 +4061,6 @@ body.report .summary-grid .insight > span:last-child {
   body.report .workspace-totals strong {
     font-size: 19px;
   }
-  body.report .workspace-totals small {
-    font-size: 13px;
-  }
   body.report #budget-curve svg {
     max-height: 260px;
   }
@@ -4103,9 +4072,6 @@ body.report .summary-grid .insight > span:last-child {
   }
   body.report .workspace-totals {
     gap: 12px 18px;
-  }
-  body.report .workspace-totals > div {
-    font-size: 13px;
   }
   body.report .workspace-totals strong {
     font-size: 18px;
@@ -4277,10 +4243,6 @@ body.report .summary-grid .insight > span:last-child {
   body.report .workspace-totals strong {
     font-size: 20px;
   }
-  body.report .workspace-totals > div,
-  body.report .workspace-totals small {
-    font-size: 13px;
-  }
   body.report .workspace-toolbar {
     padding: 16px 17px;
     gap: 14px;
@@ -4301,12 +4263,6 @@ body.report .summary-grid .insight > span:last-child {
     font-size: 13px;
     min-height: 40px;
     padding: 8px 10px;
-  }
-  body.report .workspace-specs > span,
-  body.report .workspace-specs > label {
-    font-size: 13px;
-    flex-basis: 100%;
-    margin-bottom: 3px;
   }
   body.report .workspace-grid {
     padding: 17px;
@@ -4331,9 +4287,6 @@ body.report .summary-grid .insight > span:last-child {
   }
   body.report .declaration-list th:first-child {
     width: 48%;
-  }
-  body.report .declaration-list td .tag {
-    font-size: 12px;
   }
   body.report button.declaration-row {
     font-size: 13px;
