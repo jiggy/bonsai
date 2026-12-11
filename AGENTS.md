@@ -39,6 +39,8 @@ publishes the verified archive of a successful current main push.
 Until the first mature release, the root retained-code allowance overrun is not a
 development delivery blocker. Continue measuring and reporting the actual verdict;
 do not relax policy, omit inventory, or turn an over-budget check into a pass.
+The [temporary root non-growth review](docs/retained-history.md#review-a-temporary-root-non-growth-condition)
+requires separate maintainer approval.
 
 ## BDD and the code allowance
 
