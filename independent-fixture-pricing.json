@@ -1,0 +1,56 @@
+{
+  "checkerSource": "3ec84ccbe2dca803bcb279ba11fcb052fa8c1827",
+  "draftPolicy": "6b8641cc07da18859af8c22184931311a562d929",
+  "method": "Reprice exact archived inventories, using matching original input fingerprints and fresh protected role proofs. No historical handlers or verification ran. Preserve the observed raw verdicts.",
+  "comparison": "Each independently hosted PR has the same authorized surface and governing raw policy, with its own archived checkout verdict. Their weighted projections are advisory.",
+  "observations": [
+    {
+      "revision": "3e710b6cbbb1b8c9700a7eeb671dd15cfd3528e2",
+      "run": 48848096269,
+      "artifact": 16555633961,
+      "archive": "cca2543-pr-root.zip",
+      "originalReportSha256": "432842d9e31a5cc09ff2fe31975e0ff90bc2ed9125b69d07410d099f69c8929d",
+      "original": {
+        "status": "reject",
+        "retained": 741451,
+        "ceiling": 24371,
+        "surface": 91,
+        "requiredReduction": 717080,
+        "recordedFeedbackMs": 13027.938920999999
+      },
+      "originalObservationCount": 337,
+      "originalScope": "37a039fa7d0c619141f606d6e4a07ecf25199ccad8c847a20ab92324bb03fe7d",
+      "reweighted": 725100,
+      "roles": {
+        "fonts": 3,
+        "instructionFiles": 14,
+        "copyTokens": 1880
+      }
+    },
+    {
+      "revision": "3b5c803e9bafffa7ade5d60b6a853ed9564c4810",
+      "run": 48847573074,
+      "artifact": 16557142974,
+      "archive": "2278427-pr-root.zip",
+      "originalReportSha256": "0269695cb442a5fa0663e4f31eb1e053066b476117a3a765c51064b4b782fdda",
+      "original": {
+        "status": "reject",
+        "retained": 741236,
+        "ceiling": 24371,
+        "surface": 91,
+        "requiredReduction": 716865,
+        "recordedFeedbackMs": 19030.144211
+      },
+      "originalObservationCount": 337,
+      "originalScope": "37a039fa7d0c619141f606d6e4a07ecf25199ccad8c847a20ab92324bb03fe7d",
+      "reweighted": 724748,
+      "roles": {
+        "fonts": 3,
+        "instructionFiles": 14,
+        "copyTokens": 1880
+      }
+    }
+  ],
+  "rawDelta": -215,
+  "costDelta": -352
+}

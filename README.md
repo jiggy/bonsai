@@ -245,3 +245,11 @@ unrooted production components. The actual result remains a raw-size
 rejection. The weighted-v3 projection prices the same tree at 730,376 units,
 5,632 above the reviewed PR #74 projection.
 [Exact hosted root report](33096a1-pr-root.json) · [Weighted projection](33096a1-reprice.json)
+
+The final independent PR #74 candidate delegates its overlapping stylesheet
+change to PR #76. The two changes combine without a conflict and produce the
+same tree as the combined source preview above. The exact PR #74 CI result is
+741,451 raw tokens with 337 passing observations and zero unrooted production.
+The exact independent fixture change in PR #77 reports 741,236 raw tokens and
+the same behavioral figures. Both reject only on the active size limit.
+[PR #74 result](cca2543-pr-root.json) · [PR #77 result](2278427-pr-root.json) · [Weighted projections](independent-fixture-pricing.json)
