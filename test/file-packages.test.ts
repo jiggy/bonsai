@@ -63,8 +63,8 @@ test('a copied file package retains authored ancestry and requires fresh install
     }),
     'vendor/labels/index.ts': "export { label as title } from './leaf'\n",
     [leaf]:
-      "import { format } from 'react'\n" +
-      "export function label() { return <mark title={format('fresh')} /> }\n" +
+      "import { format } from 'react'; import type { Tone } from 'react/shape'\n" +
+      "export function label() { const text: Tone = 'fresh'; return <mark title={format(text)} /> }\n" +
       "export function unused() { return 'unused' }\n",
     'vendor/labels/unused.ts': "export function untouched() { return 'unused subpath' }\n",
     'vendor/labels/native.ts': "export function title() { return { title: 'native' } }",
@@ -97,9 +97,13 @@ test('a copied file package retains authored ancestry and requires fresh install
     for (const [file, text] of Object.entries(authored)) write(file, text)
     write(
       'vendor/react/package.json',
-      '{"name":"react","version":"1.0.0","type":"module","exports":{".":"./index.ts","./jsx-runtime":"./runtime.ts","./jsx-dev-runtime":"./runtime.ts"}}',
+      '{"name":"react","version":"1.0.0","type":"module","exports":{".":"./index.ts","./shape":{"types":"./shape.d.ts"},"./jsx-runtime":"./runtime.ts","./jsx-dev-runtime":"./runtime.ts"}}',
     )
-    write('vendor/react/index.ts', 'export function format(value: string) { return value }')
+    write('vendor/react/shape.d.ts', 'export type Tone = string')
+    write(
+      'vendor/react/index.ts',
+      'export function format(value: string) { return "outer:" + value }',
+    )
     write(
       'vendor/react/runtime.ts',
       'export namespace JSX { export interface Element { title: string }; export interface IntrinsicElements { mark: Element } }\n' +
@@ -107,6 +111,11 @@ test('a copied file package retains authored ancestry and requires fresh install
     )
     bun('install', '--lockfile-only', '--ignore-scripts')
     bun('install', '--frozen-lockfile', '--ignore-scripts', '--backend', 'copyfile')
+    const dependency = 'node_modules/labels/node_modules/react'
+    write(dependency + '/package.json', read('vendor/react/package.json'))
+    write(dependency + '/index.ts', 'export function format(value: string) { return value }')
+    write(dependency + '/runtime.ts', read('vendor/react/runtime.ts'))
+    write(dependency + '/shape.d.ts', read('vendor/react/shape.d.ts'))
     const maintained = inventory(root, config.maintained)
     const baseline = fingerprint(root, maintained, config)
     const collected = await collectRustSource(root, maintained, config.bindings)
@@ -114,6 +123,11 @@ test('a copied file package retains authored ancestry and requires fresh install
     const receipt = collected.filePackages
     assert.ok(receipt)
     assert.equal(receipt.manifest, 'app/package.json')
+    assert.equal(
+      receipt.imports.find(({ specifier }) => specifier === 'react')?.to,
+      'app/' + dependency + '/index.ts',
+    )
+    assert.ok(!receipt.imports.some(({ specifier }) => specifier === 'react/shape'))
     const candidate = await snapshot(root, config, false)
     assert.deepEqual(candidate.source.problems, [])
     assert.equal(candidate.fingerprint, packageFingerprint(baseline, receipt))
@@ -193,7 +207,7 @@ test('a copied file package retains authored ancestry and requires fresh install
     write(shadow + '/index.ts', unchangedEntry)
     write(shadow + '/leaf.tsx', good.replace("'fresh'", "'shadowed'"))
     write(shadow + '/examples/plain.ts', read('vendor/labels/examples/plain.ts'))
-    assert.equal(raw(), 'shadowed')
+    assert.equal(raw(), 'outer:shadowed')
     rmSync(marker)
     await assert.rejects(
       recaptureFilePackageReceipt(root, receipt),

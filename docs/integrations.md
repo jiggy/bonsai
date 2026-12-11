@@ -221,9 +221,9 @@ dependency declaration and selected package sources in inventory. The package ne
 TypeScript ESM exports selected by the default Bun profile. An exact subpath or
 one matching wildcard can supply the entry. A separate React Native condition
 can coexist with the default entry. Relative imports must resolve to matching
-TypeScript files in the authored package and its copy. Shared external imports
-must resolve consistently in both locations, including the default JSX runtime.
-Bonsai binds the verified paths and bytes to evidence. A missing or divergent copy
+TypeScript files in the authored package and its copy. External dependencies,
+including the JSX runtime, are resolved from the installed package's context.
+Bonsai binds the verified paths and authored-package bytes to evidence. A missing or divergent copy
 leaves the check incomplete. All maintained code retains its ordinary cost.
 Historical analysis uses the selected archive's own package locations.
 Independent packages outside the maintained boundary keep external resolution.

@@ -183,6 +183,13 @@ function moduleInputs(ast: ts.SourceFile, strict = false) {
   return { specifiers: found, jsx }
 }
 
+function typeOnlyImport(specifier: ts.StringLiteralLike) {
+  const parent = specifier.parent
+  if (ts.isImportDeclaration(parent)) return parent.importClause?.isTypeOnly === true
+  if (ts.isExportDeclaration(parent)) return parent.isTypeOnly
+  return ts.isLiteralTypeNode(parent) && ts.isImportTypeNode(parent.parent)
+}
+
 /** Project installed native symbols onto matching maintained files. */
 export async function proveFilePackages(
   root: string,
@@ -217,6 +224,17 @@ export async function proveFilePackages(
     }
   }
   if (!owned.size) return undefined
+  const ownedCopies = [...owned].map((name) => resolve(application, 'node_modules', name))
+  const governed = (file: string) =>
+    maintained.has(file) ||
+    ownedCopies.some(
+      (directory) =>
+        inside(directory, file) &&
+        !file
+          .slice(directory.length + 1)
+          .split(sep)
+          .includes('node_modules'),
+    )
   const imported = [...files.values()].flatMap((ast) => moduleInputs(ast).specifiers)
   const selected = imported.filter((specifier) => owned.has(packageName(specifier.text) ?? ''))
   if (!selected.length) return undefined
@@ -310,22 +328,20 @@ export async function proveFilePackages(
     recordResolution(file, specifier.text, target)
     return target
   }
-  const external = async (file: string, copy: string, name: string) => {
+  const external = async (file: string, name: string, typeOnly = false) => {
     const declaration = await nativeResolve(file, name)
     assert(
-      declaration === (await nativeResolve(copy, name)) &&
-        (!declaration || !maintained.has(declaration)),
-      'Native external resolution differs for ' + name + ' at ' + path(file),
+      !declaration || !governed(declaration),
+      'Expected an external declaration for ' + name + ' at ' + path(file),
     )
+    if (typeOnly) return
     const target = resolvePackageImport(file, name)
     assert(
-      target && resolvePackageImport(copy, name) === target,
-      'Installed and maintained files resolve ' + name + ' differently at ' + path(file),
+      target && !governed(target),
+      'Expected an external runtime dependency for ' + name + ' at ' + path(file),
     )
     if (target.startsWith('node:')) return
-    assert(!maintained.has(target), 'Expected an external dependency for ' + name)
     recordResolution(file, name, target)
-    recordResolution(copy, name, target)
   }
   for (const specifier of selected) {
     const parent = specifier.parent
@@ -421,12 +437,12 @@ export async function proveFilePackages(
             packageName(dependency) || dependency.startsWith('node:'),
             'Unsupported external package import ' + dependency,
           )
-          await external(original, installed, dependency)
+          await external(installed, dependency, typeOnlyImport(member))
         }
       }
       if (jsx) {
-        await external(original, installed, 'react/jsx-runtime')
-        await external(original, installed, 'react/jsx-dev-runtime')
+        await external(installed, 'react/jsx-runtime')
+        await external(installed, 'react/jsx-dev-runtime')
       }
     }
     await resolved(from, specifier, resolve(install, entryPath))
