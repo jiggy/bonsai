@@ -1,0 +1,64 @@
+name: Bonsai x64 feedback diagnosis
+on:
+  push:
+    branches: [evidence/x64-feedback-7f7e5d9]
+permissions:
+  contents: read
+jobs:
+  diagnostic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      CANDIDATE: 7f7e5d9ad01e2505abda70fbb8e64131ee18e601
+      BASE: 546d09733e37c86ba1663cabf3b4a282209f7239
+      RAYON_NUM_THREADS: '1'
+      NO_COLOR: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 7f7e5d9ad01e2505abda70fbb8e64131ee18e601
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: 1.4.4
+      - name: Install the pinned verification inputs
+        run: |
+          bun install --frozen-lockfile --ignore-scripts
+          rustup toolchain install 1.86.0 --profile minimal --component rust-analyzer --component rust-src
+      - name: Trace the bounded diagnostic workload
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/diagnostic-only"
+          mkdir -p "$out"
+          test "$(git rev-parse HEAD)" = "$CANDIDATE"
+          test -z "$(git status --porcelain)"
+          git show "$BASE:bonsai.json" > "$out/reviewed-bonsai.json"
+          git show -s --format='revision=%H%ntree=%T' "$CANDIDATE" > "$out/tree.txt"
+          git rev-parse "$BASE:bonsai.json" > "$out/policy-object.txt"
+          bun -e '
+            const source = await Bun.file(process.argv[1]).json();
+            if (source.policy.maxFeedbackMs !== 20000) throw new Error("Unexpected reviewed deadline");
+            source.policy.maxFeedbackMs = 60000;
+            console.log(JSON.stringify(source));
+          ' "$out/reviewed-bonsai.json" > "$out/diagnostic-bonsai.json"
+          export BONSAI_SPEC_TRACE="$out/spec-timings.jsonl"
+          export BONSAI_SPEC_CASES="$out/spec-cases.jsonl"
+          status=0
+          bun src/cli.ts check --root "$PWD" --policy "$out/diagnostic-bonsai.json" --no-report --json \
+            > "$out/diagnostic-report.json" 2> "$out/stderr.txt" || status=$?
+          echo "$status" > "$out/exit.txt"
+          python3 -c '
+          import json, sys
+          report = json.load(open(sys.argv[1]))
+          decision = report["decision"]
+          evidence = report["snapshot"].get("evidence", {})
+          print({"authority": "diagnostic only", "status": decision["status"], "retained": decision["retained"], "feedback": report["timing"]["feedback"], "observations": len(evidence.get("checks", [])), "complete": evidence.get("complete", False)})
+          ' "$out/diagnostic-report.json"
+      - name: Archive the diagnostic and original policy
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: x64-feedback-diagnostic-only
+          path: ${{ runner.temp }}/diagnostic-only
+          retention-days: 30
