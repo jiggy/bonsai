@@ -437,33 +437,14 @@ export async function createTsrsProgram(
     let filePackageProof: Awaited<ReturnType<typeof import('./file-packages.ts').proveFilePackages>>
     if (config && 'file' in config) {
       try {
-        const remote = new Map<string, Promise<NativeSourceFile | undefined>>()
         filePackageProof = await (await import('./file-packages.ts')).proveFilePackages(
           root,
           new Set(maintained.map((file) => resolve(root, file))),
           localFiles,
           config.file,
-          async (file, specifier) => {
-            let requested = remote.get(file)
-            if (!requested) {
-              requested = nativeProgram.getSourceFile(file)
-              remote.set(file, requested)
-            }
-            const ast = await requested
-            if (ast && ast.text !== specifier.getSourceFile().text)
-              throw new Error(`Source changed during native analysis: ${relative(root, file)}`)
-            const kind = ts.SyntaxKind[specifier.kind]
-            const start = specifier.getStart()
-            const end = specifier.end
-            const node =
-              ast && indexNativeSpans(ast, [{ start, end, kind }]).get(nodeKey(start, end, kind))
-            if (!node) return undefined
-            const target = await nativeProgram.getResolvedModuleFromModuleSpecifier(
-              node as Parameters<typeof nativeProgram.getResolvedModuleFromModuleSpecifier>[0],
-              file,
-            )
-            return target?.resolvedFileName
-          },
+          async (file, specifier) =>
+            (await nativeProgram.getResolvedModule(file, specifier, ModuleKind.ESNext))
+              ?.resolvedFileName,
         )
       } catch (error) {
         problems.push(

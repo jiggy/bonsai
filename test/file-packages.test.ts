@@ -54,7 +54,11 @@ test('a copied file package retains authored ancestry and requires fresh install
       name: 'labels',
       version: '1.0.0',
       type: 'module',
-      exports: { '.': './index.ts', './unused': './unused.ts', './examples/*': './examples/*.ts' },
+      exports: {
+        '.': { 'react-native': './native.ts', default: './index.ts' },
+        './unused': './unused.ts',
+        './examples/*': './examples/*.ts',
+      },
     }),
     'vendor/labels/index.ts': "export { label as title } from './leaf'\n",
     [leaf]:
@@ -62,8 +66,11 @@ test('a copied file package retains authored ancestry and requires fresh install
       "export function label() { return <mark title={format('fresh')} /> }\n" +
       "export function unused() { return 'unused' }\n",
     'vendor/labels/unused.ts': "export function untouched() { return 'unused subpath' }\n",
+    'vendor/labels/native.ts': "export function title() { return { title: 'native' } }",
+    'vendor/labels/examples/plain.ts': 'export function decoration(title: string) { return title }',
     'views/view.tsx':
-      "import { title } from 'labels'\nexport function view() { return { title: title().title } }\n",
+      "import { title } from 'labels'\nimport { decoration } from 'labels/examples/plain'\n" +
+      'export function view() { return { title: decoration(title().title) } }\n',
     'bindings.ts':
       "import { view } from './views/view.tsx'\n" +
       'const runtime = globalThis as { Bun?: { write(path: string, value: string): Promise<number> } }\n' +
@@ -111,6 +118,7 @@ test('a copied file package retains authored ancestry and requires fresh install
     assert.equal(candidate.ancestry[leaf + '#label']?.length, 1)
     assert.ok(candidate.unrooted.includes(leaf + '#unused'))
     assert.ok(candidate.unrooted.includes('vendor/labels/unused.ts#untouched'))
+    assert.ok(candidate.unrooted.includes('vendor/labels/native.ts#title'))
     assert.deepEqual(
       candidate.source.files.map(({ file, tokens }) => [file, tokens]),
       measureSource(root, maintained).files.map(({ file, tokens }) => [file, tokens]),
@@ -181,6 +189,7 @@ test('a copied file package retains authored ancestry and requires fresh install
     write(shadow + '/package.json', read('node_modules/labels/package.json'))
     write(shadow + '/index.ts', unchangedEntry)
     write(shadow + '/leaf.tsx', good.replace("'fresh'", "'shadowed'"))
+    write(shadow + '/examples/plain.ts', read('vendor/labels/examples/plain.ts'))
     assert.equal(raw(), 'shadowed')
     rmSync(marker)
     await assert.rejects(

@@ -11,10 +11,7 @@ import {
 } from './file-package-receipt.ts'
 
 type Json = Record<string, unknown>
-type NativeResolution = (
-  file: string,
-  specifier: ts.StringLiteralLike,
-) => Promise<string | undefined>
+type NativeResolution = (file: string, specifier: string) => Promise<string | undefined>
 
 const object = (value: unknown): Json | undefined =>
   value && typeof value === 'object' && !Array.isArray(value) ? (value as Json) : undefined
@@ -78,25 +75,56 @@ function packageName(specifier: string) {
 function literalTarget(manifest: Json, subpath: string) {
   const exported = manifest.exports
   const map = object(exported)
+  const subpaths = map && Object.keys(map).every((key) => key === '.' || key.startsWith('./'))
   const rootFields = [manifest.main, manifest.module, manifest.types, manifest.typings].filter(
     (entry) => entry !== undefined,
   )
-  const selected =
+  let selected =
     exported === undefined
       ? subpath === '.'
         ? rootFields[0]
         : undefined
-      : map && Object.keys(map).every((key) => key === '.' || key.startsWith('./'))
+      : subpaths
         ? map[subpath]
         : subpath === '.'
           ? exported
           : undefined
+  let substitution: string | undefined
+  if (subpaths && !Object.hasOwn(map, subpath)) {
+    for (const [pattern, entry] of Object.entries(map)) {
+      const [prefix = '', suffix, ...rest] = pattern.split('*')
+      if (
+        suffix === undefined ||
+        rest.length ||
+        !subpath.startsWith(prefix) ||
+        !subpath.endsWith(suffix) ||
+        subpath.length <= prefix.length + suffix.length
+      )
+        continue
+      assert(substitution === undefined, 'Overlapping package export patterns for ' + subpath)
+      substitution = subpath.slice(prefix.length, subpath.length - suffix.length)
+      selected = entry
+    }
+  }
   const conditions = object(selected)
-  const options = conditions ? Object.values(conditions) : [selected]
   assert(
     !conditions ||
-      Object.keys(conditions).every((key) => ['types', 'import', 'default'].includes(key)),
+      (Object.keys(conditions).every((key) =>
+        ['types', 'import', 'default', 'react-native'].includes(key),
+      ) &&
+        (!Object.hasOwn(conditions, 'react-native') || typeof conditions.default === 'string')),
     'Unsupported package export conditions',
+  )
+  const options = (
+    conditions
+      ? Object.entries(conditions)
+          .filter(([key]) => key !== 'react-native')
+          .map(([, value]) => value)
+      : [selected]
+  ).map((value) =>
+    typeof value === 'string' && substitution !== undefined
+      ? value.replace('*', substitution)
+      : value,
   )
   const target = options[0]
   assert(
@@ -112,9 +140,11 @@ function literalTarget(manifest: Json, subpath: string) {
   return target
 }
 
-function specifiers(ast: ts.SourceFile, strict = false): ts.StringLiteralLike[] {
+function moduleInputs(ast: ts.SourceFile, strict = false) {
   const found: ts.StringLiteralLike[] = []
+  let jsx = false
   const visit = (node: ts.Node): void => {
+    if (ts.isJsxOpeningLikeElement(node) || ts.isJsxOpeningFragment(node)) jsx = true
     if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
       if (strict) assert(!node.attributes, 'Unsupported import attributes in ' + ast.fileName)
       if (node.moduleSpecifier && ts.isStringLiteralLike(node.moduleSpecifier))
@@ -150,7 +180,7 @@ function specifiers(ast: ts.SourceFile, strict = false): ts.StringLiteralLike[] 
     ts.forEachChild(node, visit)
   }
   visit(ast)
-  return found
+  return { specifiers: found, jsx }
 }
 
 /** Project installed native symbols onto matching maintained files. */
@@ -186,7 +216,7 @@ export async function proveFilePackages(
     }
   }
   if (!owned.size) return undefined
-  const imported = [...files.values()].flatMap((ast) => specifiers(ast))
+  const imported = [...files.values()].flatMap((ast) => moduleInputs(ast).specifiers)
   const selected = imported.filter((specifier) => owned.has(packageName(specifier.text) ?? ''))
   if (!selected.length) return undefined
   assert(maintained.has(rootManifest), 'The dependency declaration must be maintained')
@@ -263,12 +293,11 @@ export async function proveFilePackages(
   }
   const recordResolution = (file: string, specifier: string, target: string) => {
     assert(inside(root, target), 'Resolved package input is outside the project: ' + specifier)
-    read(target)
     const row = { from: path(file), specifier, to: path(target) }
     imports.set(JSON.stringify(row), row)
   }
   const resolved = async (file: string, specifier: ts.StringLiteralLike, expect?: string) => {
-    const target = await nativeResolve(file, specifier)
+    const target = await nativeResolve(file, specifier.text)
     assert(
       target && (!expect || target === expect),
       'Native resolution differs for ' + specifier.text + ' at ' + path(file),
@@ -280,7 +309,13 @@ export async function proveFilePackages(
     recordResolution(file, specifier.text, target)
     return target
   }
-  const external = (file: string, copy: string, name: string) => {
+  const external = async (file: string, copy: string, name: string) => {
+    const declaration = await nativeResolve(file, name)
+    assert(
+      declaration === (await nativeResolve(copy, name)) &&
+        (!declaration || !maintained.has(declaration)),
+      'Native external resolution differs for ' + name + ' at ' + path(file),
+    )
     const target = resolvePackageImport(file, name)
     assert(
       target && resolvePackageImport(copy, name) === target,
@@ -371,7 +406,8 @@ export async function proveFilePackages(
         'Unsupported or changed selected source ' + path(original),
       )
       copies.set(original, installed)
-      for (const member of specifiers(ast, true)) {
+      const { specifiers, jsx } = moduleInputs(ast, true)
+      for (const member of specifiers) {
         const dependency = member.text
         if (/^(?:\.\.?\/)+[\w./-]+$/.test(dependency)) {
           const next = await resolved(original, member)
@@ -384,16 +420,10 @@ export async function proveFilePackages(
             packageName(dependency) || dependency.startsWith('node:'),
             'Unsupported external package import ' + dependency,
           )
-          const target = await nativeResolve(original, member)
-          assert(
-            target === (await nativeResolve(installed, member)) &&
-              (!target || (!inside(source, target) && !inside(install, target))),
-            'Native external resolution differs for ' + dependency + ' at ' + path(original),
-          )
-          external(original, installed, dependency)
+          await external(original, installed, dependency)
         }
       }
-      if (original.endsWith('.tsx')) external(original, installed, 'react/jsx-runtime')
+      if (jsx) await external(original, installed, 'react/jsx-runtime')
     }
     await resolved(from, specifier, resolve(install, entryPath))
     await visit(resolve(source, entryPath), resolve(install, entryPath))
@@ -403,7 +433,7 @@ export async function proveFilePackages(
   for (const specifier of imported) {
     const from = specifier.getSourceFile().fileName
     if (copies.has(from) || provenImports.has(specifier)) continue
-    const target = await nativeResolve(from, specifier)
+    const target = await nativeResolve(from, specifier.text)
     assert(
       !target || !resolvedPackagePaths.has(target),
       'Unverified alternate import of a selected file at ' + path(from),

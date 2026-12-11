@@ -55,7 +55,7 @@ export function validFilePackageReceipt(value: unknown): value is FilePackageRec
         record(row) &&
         Object.keys(row).length === 3 &&
         input(row.from) &&
-        input(row.to) &&
+        local(row.to) &&
         typeof row.specifier === 'string' &&
         row.specifier.length > 0,
     ) &&
