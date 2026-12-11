@@ -133,6 +133,9 @@ original product-rule sensitivity checks separate from the grouped grammar
 guard's technical control/fault/restoration proof.
 
 Isolated verification regressions use actual evidence processes and CLI contracts.
+In `evidence-parallel.test.ts`, the blocking fixture owns launching, aborting,
+and awaiting each run before removing its project. Tests own the live barriers
+and assert worker and descendant shutdown before fixture cleanup.
 Verify shared serial state, per-scenario isolation, sequential steps, bounded
 overlap of synchronous handlers, CPU and scenario worker bounds, and every
 observation after assertion failures. Held handlers prove priority by action
