@@ -22,6 +22,11 @@ and serialized TypeScript client. `output.ts` owns destination safety and atomic
 ## Work Guidance
 
 Preserve the white canvas, OpenRunde, lavender palette, tree mark and local syntax highlighting.
+Use shared headings, chart axes, and native disclosures. Place labels and
+controls with the facts they explain. Reserve numbering for the specification
+chart and its key. Keep the key available at every viewport and update its
+selection without rebuilding it on resize. The workspace return control
+restores focus to a visible file control or the originating section.
 The report's three WOFF2 assets derive from the matching website faces. Use
 FontTools with timestamp recalculation disabled to expand CFF subroutines, save
 as WOFF2, and encode as base64 for the text-resource loader. Preserve every
