@@ -22,3 +22,11 @@ These areas overlap with the core's guarantees. The totals describe measured foo
 - Obtain comparable held-out evidence from more than one real consumer or from materially different authorized surfaces. The published Factory qualification is a small passing case with a behavior-failure control. A larger control is needed to show that a candidate budget still constrains growth after priced role changes. [Factory qualification](https://github.com/jiggy/factory/actions/runs/48802757518)
 - Compare tighter and looser proposals using each record's own authorized surface and verified role facts. Document needed exceptions separately when necessary and avoidable costs overlap. Choose which capabilities to sustain before selecting one target. Adopt a policy only after maintainers separately approve the new units and curve.
 - Until then, preserve actual rejection, review the latest integrated tree against each candidate under one measurement basis, and record exceptions, expiry and outcomes. When an approved target is active, require a complete checkout and committed archive pass plus package qualification before declaring maturity.
+
+## Adoption boundary
+
+The first mature release should use the existing Bun and ordinary CI setup.
+Keep the trusted observer and signed publication reference optional in the same
+repository. Its maintained files remain in the governed inventory. A project
+needs independent execution and publication only if it chooses to require a
+trusted admission guarantee. Qualification can follow a real deployment.

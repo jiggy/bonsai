@@ -173,3 +173,22 @@ Repricing the archived inventories on the same draft weighted-v3 facts gives
 observed decisions remain raw size rejections with complete evidence and zero
 unrooted production. See [verified CI provenance](scope-transition-provenance.json)
 and [same-basis pricing](scope-transition-reprice.json).
+
+## Combined package and offline report candidate
+
+The checkout at GitHub's combined PR tree for `3974e7b` passed all 337
+observations with zero unrooted production in 13.67 seconds. The complete
+archive case passed in the same CI job. The checkout rejected solely on size at
+744,975 raw tokens against 24,371. That is 3,880 above the verified PR #74
+checkout and 3,272 above alpha.3. The [weighted projection](3974e7b-reprice.json)
+prices both exact check inventories with the same draft at 724,744 and 728,139
+units. This is a comparable cost increase of 3,395 projected units under the
+unadopted model. The observed root verdict uses the raw policy.
+
+The separate matched run found that the newer checker could not recognize the
+older trees' dynamic binding loader. Its candidate archive hit the unchanged
+20-second deadline. Those results remain incomplete and supply inventory totals
+without comparable admission evidence. The [verification record](3974e7b-verification.json)
+retains both observations, the original CI inputs and digests, and the complete
+browser results. The offline report passed the 390px workspace and keyboard
+navigation checks. The browser artifact retains the offline HTML and captures.

@@ -1,0 +1,230 @@
+{
+  "head": "3974e7b7eddfbfdeb200d3608263d5c97643aeb7",
+  "combined": "aebce315e17a968c97807527f8e6f3d8d99a0b25",
+  "tree": "83121ce737f52ae1ff76fd26fa8c3bc7bfaeb727",
+  "artifacts": {
+    "3974e7b-pr-root.zip": {
+      "run": 48838797337,
+      "job": 150172900579,
+      "artifact": 16552715883,
+      "sha256": "ea7614c19fe47564a7f6d217d2e66eddba9710ca2bd614d4170375327f0fb42b",
+      "attempt": 1,
+      "reports": {
+        "bonsai-self": {
+          "revision": "aebce315e17a968c97807527f8e6f3d8d99a0b25",
+          "observedAt": "2026-12-11T17:41:13.554Z",
+          "reportDigest": "4559a9dd92adefcbdedac1ae906138fca382a25d8184833edfc2c4f024175304",
+          "actual": {
+            "status": "reject",
+            "surface": 91,
+            "retained": 744975,
+            "ceiling": 24371,
+            "requiredReduction": 720604
+          },
+          "complete": true,
+          "passed": 337,
+          "violations": [
+            "Retained size exceeds ceiling by 720604 tokens"
+          ],
+          "feedback": {
+            "elapsedMs": 13666.669193,
+            "limitMs": 20000
+          },
+          "identity": {
+            "schema": "bonsai-execution-v1",
+            "checker": {
+              "name": "@jigging/bonsai",
+              "version": "0.0.0-alpha.3",
+              "digest": "6d981d5433261a96013022eb8c8f6361f318c742a028349ef035a5b7a954b06a"
+            },
+            "runtime": {
+              "name": "bun",
+              "version": "1.4.4",
+              "options": "95cb9b4f84ceff132cc7a875d8c192bf4997016a939ee64141c1fd628c0e8738"
+            },
+            "compiler": {
+              "name": "tsrs",
+              "version": "0.18.0-ts7.1.0-dev.20260929",
+              "digest": "c5311d51abcebda138d241d1ab5b7629a44a18129c3e66316539e008f98bc0d6"
+            }
+          },
+          "reconciledGitTree": "83121ce737f52ae1ff76fd26fa8c3bc7bfaeb727",
+          "reconciledPolicyBlob": "558374f34d2ff4b96f77e587db3eda3ef2812867"
+        }
+      }
+    },
+    "matched-3974e7b.zip": {
+      "run": 48839037949,
+      "job": 150173609982,
+      "artifact": 16552667211,
+      "sha256": "b7581fa70cf445e2e997ee78bf13f6f61e9cf4e753e211df8ec04660b6aa0259",
+      "attempt": 1,
+      "reports": {
+        "base": {
+          "revision": "546d09733e37c86ba1663cabf3b4a282209f7239",
+          "observedAt": "2026-12-11T17:42:18.584Z",
+          "reportDigest": "4b06ff60de896cba9b5749e21a94ffea432225c376f370e68512e7caf58c99db",
+          "actual": {
+            "status": "incomplete",
+            "surface": 91,
+            "retained": 741703,
+            "ceiling": 24371,
+            "requiredReduction": 717332
+          },
+          "complete": false,
+          "passed": 0,
+          "violations": [
+            "Dynamic import requires an adapter: src/worker.ts#loadActions at src/worker.ts:98:25 \u2014 import(target.url)",
+            "Required evidence is missing, incomplete, or belongs to another candidate",
+            "Retained size exceeds ceiling by 717332 tokens"
+          ],
+          "feedback": {
+            "elapsedMs": 2756.988928,
+            "limitMs": 20000
+          },
+          "identity": {
+            "schema": "bonsai-execution-v1",
+            "checker": {
+              "name": "@jigging/bonsai",
+              "version": "0.0.0-alpha.3",
+              "digest": "6d981d5433261a96013022eb8c8f6361f318c742a028349ef035a5b7a954b06a"
+            },
+            "runtime": {
+              "name": "bun",
+              "version": "1.4.4",
+              "options": "95cb9b4f84ceff132cc7a875d8c192bf4997016a939ee64141c1fd628c0e8738"
+            },
+            "compiler": {
+              "name": "tsrs",
+              "version": "0.18.0-ts7.1.0-dev.20260929",
+              "digest": "c5311d51abcebda138d241d1ab5b7629a44a18129c3e66316539e008f98bc0d6"
+            }
+          },
+          "git": [
+            "revision=546d09733e37c86ba1663cabf3b4a282209f7239",
+            "tree=60beeb7691312ebccda638fd33a6f76922ba3af8",
+            "558374f34d2ff4b96f77e587db3eda3ef2812867"
+          ]
+        },
+        "reviewed": {
+          "revision": "3ec84ccbe2dca803bcb279ba11fcb052fa8c1827",
+          "observedAt": "2026-12-11T17:42:21.793Z",
+          "reportDigest": "f8c3fdd4635eb776dc9ad0fe02b4839fee81775f3813ff5460187aced6b6e124",
+          "actual": {
+            "status": "incomplete",
+            "surface": 91,
+            "retained": 741095,
+            "ceiling": 24371,
+            "requiredReduction": 716724
+          },
+          "complete": false,
+          "passed": 0,
+          "violations": [
+            "Dynamic import requires an adapter: src/worker.ts#loadActions at src/worker.ts:98:25 \u2014 import(target.url)",
+            "Required evidence is missing, incomplete, or belongs to another candidate",
+            "Retained size exceeds ceiling by 716724 tokens"
+          ],
+          "feedback": {
+            "elapsedMs": 2749.542494,
+            "limitMs": 20000
+          },
+          "identity": {
+            "schema": "bonsai-execution-v1",
+            "checker": {
+              "name": "@jigging/bonsai",
+              "version": "0.0.0-alpha.3",
+              "digest": "6d981d5433261a96013022eb8c8f6361f318c742a028349ef035a5b7a954b06a"
+            },
+            "runtime": {
+              "name": "bun",
+              "version": "1.4.4",
+              "options": "95cb9b4f84ceff132cc7a875d8c192bf4997016a939ee64141c1fd628c0e8738"
+            },
+            "compiler": {
+              "name": "tsrs",
+              "version": "0.18.0-ts7.1.0-dev.20260929",
+              "digest": "c5311d51abcebda138d241d1ab5b7629a44a18129c3e66316539e008f98bc0d6"
+            }
+          },
+          "git": [
+            "revision=3ec84ccbe2dca803bcb279ba11fcb052fa8c1827",
+            "tree=70be20f9f35aadf0bd803763320f54db59234771",
+            "558374f34d2ff4b96f77e587db3eda3ef2812867"
+          ]
+        },
+        "candidate": {
+          "revision": "3974e7b7eddfbfdeb200d3608263d5c97643aeb7",
+          "observedAt": "2026-12-11T17:42:42.269Z",
+          "reportDigest": "a03b6287451e2157fb6ab48ae9694369bf6e341714ba5ccf6925077bff03f2c9",
+          "actual": {
+            "status": "incomplete",
+            "surface": 91,
+            "retained": 744975,
+            "ceiling": 24371,
+            "requiredReduction": 720604
+          },
+          "complete": false,
+          "passed": 0,
+          "violations": [
+            "Evidence collection interrupted: Error: Verification feedback deadline expired",
+            "Required evidence is missing, incomplete, or belongs to another candidate",
+            "Retained size exceeds ceiling by 720604 tokens"
+          ],
+          "feedback": {
+            "elapsedMs": 20008.205219,
+            "limitMs": 20000
+          },
+          "identity": {
+            "schema": "bonsai-execution-v1",
+            "checker": {
+              "name": "@jigging/bonsai",
+              "version": "0.0.0-alpha.3",
+              "digest": "6d981d5433261a96013022eb8c8f6361f318c742a028349ef035a5b7a954b06a"
+            },
+            "runtime": {
+              "name": "bun",
+              "version": "1.4.4",
+              "options": "95cb9b4f84ceff132cc7a875d8c192bf4997016a939ee64141c1fd628c0e8738"
+            },
+            "compiler": {
+              "name": "tsrs",
+              "version": "0.18.0-ts7.1.0-dev.20260929",
+              "digest": "c5311d51abcebda138d241d1ab5b7629a44a18129c3e66316539e008f98bc0d6"
+            }
+          },
+          "git": [
+            "revision=3974e7b7eddfbfdeb200d3608263d5c97643aeb7",
+            "tree=83121ce737f52ae1ff76fd26fa8c3bc7bfaeb727",
+            "558374f34d2ff4b96f77e587db3eda3ef2812867"
+          ]
+        }
+      }
+    },
+    "3974e7b-report-browser.zip": {
+      "run": 48838797337,
+      "job": 150172900468,
+      "artifact": 16552780839,
+      "sha256": "4e34d182e16db54c13f5d07cfdacaf00756c766d5e8707e2379fd861e0343065",
+      "attempt": 1,
+      "results": {
+        "successful": true,
+        "playwright": "1.64.1",
+        "checkpoints": [
+          "keyboard file inspection, mixed component scope and return focus",
+          "lightest feature ranking, matrix navigation and matching file scope",
+          "effective maintained overlap, empty entry and no-component inventory filter",
+          "unlinked responsibilities and honest missing-binding footprint",
+          "390px viewport overflow, file workspace and specification key"
+        ],
+        "failures": [],
+        "blockedNetwork": [],
+        "previews": [
+          "desktop-overview",
+          "mobile-overview"
+        ],
+        "previewBytes": 112159,
+        "visualReview": "Screenshots are real browser captures; human visual review is separate from these assertions."
+      }
+    }
+  }
+}
