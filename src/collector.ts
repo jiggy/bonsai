@@ -108,7 +108,9 @@ function validSource(value: unknown): value is Source {
         knownKeys(edge, ['from', 'to', 'kind', 'origin', 'sourceRef', 'runtime']) &&
         typeof edge.from === 'string' &&
         typeof edge.to === 'string' &&
-        ['reference', 'entry-point', 'module-initialization'].includes(String(edge.kind)) &&
+        ['reference', 'entry-point', 'module-initialization', 'verification'].includes(
+          String(edge.kind),
+        ) &&
         (edge.runtime === undefined || (edge.kind === 'reference' && edge.runtime === false)) &&
         edge.origin === 'static' &&
         reference(edge.sourceRef) &&
@@ -219,7 +221,10 @@ function consistentSource(source: Source, files: string[], bindings: string): bo
       (edge) =>
         components.has(edge.from) &&
         components.has(edge.to) &&
-        components.get(edge.from)?.file === edge.sourceRef.file,
+        components.get(edge.from)?.file === edge.sourceRef.file &&
+        (edge.kind !== 'verification' ||
+          (components.get(edge.from)?.kind === 'production' &&
+            components.get(edge.to)?.kind === 'test')),
     )
   )
     return false

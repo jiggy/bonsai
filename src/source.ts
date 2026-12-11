@@ -178,7 +178,7 @@ export function collectSourceGraph(
     owner: Component,
     target: Component | undefined,
     node: ts.Node,
-    kind: 'reference' | 'entry-point' | 'module-initialization' = 'reference',
+    kind: Source['relationships'][number]['kind'] = 'reference',
     runtime = true,
   ) => {
     if (!target || target.id === owner.id) return
@@ -468,7 +468,8 @@ export function collectSourceGraph(
         }
         const symbol = unalias(checker.getSymbolAtLocation(property.initializer))
         const target = symbol && symbols.get(symbol)
-        if (!target || target.kind !== 'production')
+        const page = onePages && Object.hasOwn(onePages.actions, property.name.text)
+        if (!target || (target.kind !== 'production' && !(page && target.kind === 'test')))
           source.problems.push(`Cannot resolve action handler: ${property.name.text}`)
         else if (Object.hasOwn(source.actions, property.name.text))
           source.problems.push(`Duplicate action: ${property.name.text}`)
@@ -478,15 +479,17 @@ export function collectSourceGraph(
   }
   if (httpRoutes) checkHttpRoutes(ts, root, httpRoutes, source, program, nodes, symbols)
   if (onePages)
-    for (const { owner, target, actionNode } of onePageEntries(
+    for (const { page, declaration, handler, layouts } of onePageEntries(
       ts,
       root,
       onePages,
       source,
       program,
       nodes,
-    ))
-      connect(owner, target, actionNode, 'entry-point')
+    )) {
+      for (const layout of layouts) connect(page, layout, declaration, 'entry-point')
+      connect(page, handler, declaration, 'verification')
+    }
   moduleInitialization(root, source, program, nodes, entries, runtimeUses, launches, connect)
   // Imported local modules must be inside the measured inventory.
   const included = new Set(files.map((file) => resolve(root, file)))

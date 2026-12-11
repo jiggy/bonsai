@@ -100,7 +100,9 @@ function source(value: unknown): value is Snapshot['source'] {
         text(edge.from) &&
         text(edge.to) &&
         edge.origin === 'static' &&
-        ['reference', 'entry-point', 'module-initialization'].includes(String(edge.kind)) &&
+        ['reference', 'entry-point', 'module-initialization', 'verification'].includes(
+          String(edge.kind),
+        ) &&
         (edge.runtime === undefined || (edge.kind === 'reference' && edge.runtime === false)) &&
         reference(edge.sourceRef),
     ) &&

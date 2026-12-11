@@ -23,7 +23,7 @@ export type Component = Reference & {
 export type Relationship = {
   from: string
   to: string
-  kind: 'reference' | 'entry-point' | 'module-initialization'
+  kind: 'reference' | 'entry-point' | 'module-initialization' | 'verification'
   origin: 'static'
   runtime?: false
   sourceRef: Reference

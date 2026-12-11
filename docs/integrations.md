@@ -217,8 +217,9 @@ incomplete.
 For a router rooted at `routes`, the build must describe a unique literal SPA at
 `/preview` and map it to `./preview.tsx` in both the page manifest and the path
 table. Keep a named default function export in `app/routes/preview.tsx` and in any
-listed literal ancestor layouts. Bonsai connects the registered action to those
-production exports. Missing or conflicting
+listed literal ancestor layouts. Register the browser action from a maintained
+test file. Bonsai roots production at the verified page and layout exports and
+associates the test action as verification support. Missing or conflicting
 build facts make the check incomplete. Index routes, parameterized paths, groups,
 and other render modes remain outside this adapter.
 

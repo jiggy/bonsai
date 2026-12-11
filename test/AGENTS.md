@@ -41,7 +41,8 @@ Exercise automatic instruction scope, passive font pricing, and fresh
 classification requirements with the real CLI under weighted-v3.
 
 `one-pages.test.ts` checks the native route relationship with the real CLI,
-including an unimported named default TSX export and a contradictory manifest.
+including an unimported named default TSX export, a contradictory manifest, and
+an unrelated production import from the browser test.
 Rendered page outcomes require independent browser verification.
 
 Assert outputs, streams, exit codes, and candidate behavior. Check presentation regressions use real PTYs and inspect ANSI foreground/dim state on meaningful text, including wrapped continuations and independently redirected streams. Use isolated fixtures and remove them in cleanup. CLI tests must exercise the executable rather than duplicate its parser.

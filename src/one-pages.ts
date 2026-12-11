@@ -4,7 +4,12 @@ import type TypeScript from 'typescript'
 import type { Component, Source } from './model.ts'
 
 export type OnePages = { buildInfo: string; actions: Record<string, string> }
-type PageEntry = { owner: Component; target: Component; actionNode: TypeScript.Node }
+type PageEntry = {
+  page: Component
+  declaration: TypeScript.Node
+  handler: Component
+  layouts: Component[]
+}
 
 const directoryPattern = /^[A-Za-z0-9_][\w.-]*(?:\/[A-Za-z0-9_][\w.-]*)*$/
 const urlPattern = /^\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+$/
@@ -60,7 +65,7 @@ export function onePageEntries(
 ): PageEntry[] {
   const project = posix.dirname(posix.dirname(config.buildInfo))
   const maintained = new Set(source.files.map(({ file }) => file))
-  const owners = new Map([...nodes].map(([node, component]) => [component.id, { node, component }]))
+  const owners = new Map([...nodes.values()].map((component) => [component.id, component]))
   const matched: PageEntry[] = []
   let routerRoot: string | undefined
   let pages: unknown[] | undefined
@@ -102,8 +107,8 @@ export function onePageEntries(
       continue
     }
     const handler = owners.get(source.actions[action])
-    if (handler?.component.kind !== 'production') {
-      problem('Register a maintained action handler')
+    if (handler?.kind !== 'test') {
+      problem('Register the browser action in a maintained test file')
       continue
     }
     const layouts = literalLayouts(route.layouts, url)
@@ -111,7 +116,7 @@ export function onePageEntries(
       problem('Build only literal ancestor layout entries for this page')
       continue
     }
-    const entries: typeof matched = []
+    const entries: { component: Component; declaration: TypeScript.Node }[] = []
     for (const entry of [...layouts, module]) {
       const file = posix.join(project, routerRoot, entry)
       const ast = maintained.has(file) ? program.getSourceFile(resolve(root, file)) : undefined
@@ -129,9 +134,17 @@ export function onePageEntries(
         problem(`Keep one named default function export in maintained production file ${file}`)
         break
       }
-      entries.push({ owner: handler.component, target, actionNode: handler.node })
+      entries.push({ component: target, declaration })
     }
-    if (entries.length === layouts.length + 1) matched.push(...entries)
+    if (entries.length !== layouts.length + 1) continue
+    const entry = entries.pop()!
+    source.actions[action] = entry.component.id
+    matched.push({
+      page: entry.component,
+      declaration: entry.declaration,
+      handler,
+      layouts: entries.map(({ component }) => component),
+    })
   }
   return matched
 }
