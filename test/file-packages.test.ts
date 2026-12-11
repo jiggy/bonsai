@@ -20,8 +20,8 @@ import { createFixture } from './project.ts'
 
 test('a copied file package retains authored ancestry and requires fresh installed closure bytes', async () => {
   const { root, dispose } = createFixture({}, 'file-packages-', resolve('work'))
-  const leaf = 'vendor/labels/leaf.ts'
-  const copy = 'node_modules/labels/leaf.ts'
+  const leaf = 'vendor/labels/leaf.tsx'
+  const copy = 'node_modules/labels/leaf.tsx'
   const entry = 'node_modules/labels/index.ts'
   const marker = join(root, 'registry-loaded')
   const write = (file: string, text: string) => writeFixture(root, file, text)
@@ -38,7 +38,7 @@ test('a copied file package retains authored ancestry and requires fresh install
   const authored = {
     'package.json': JSON.stringify({
       type: 'module',
-      dependencies: { labels: 'file:./vendor/labels' },
+      dependencies: { labels: 'file:./vendor/labels', react: 'file:./vendor/react' },
     }),
     'tsconfig.json': JSON.stringify({
       compilerOptions: {
@@ -54,14 +54,16 @@ test('a copied file package retains authored ancestry and requires fresh install
       name: 'labels',
       version: '1.0.0',
       type: 'module',
-      exports: { '.': './index.ts', './unused': './unused.ts' },
+      exports: { '.': './index.ts', './unused': './unused.ts', './examples/*': './examples/*.ts' },
     }),
-    'vendor/labels/index.ts': "export { label as title } from './leaf.ts'\n",
+    'vendor/labels/index.ts': "export { label as title } from './leaf'\n",
     [leaf]:
-      "export function label() { return 'fresh' }\nexport function unused() { return 'unused' }\n",
+      "import { format } from 'react'\n" +
+      "export function label() { return <mark title={format('fresh')} /> }\n" +
+      "export function unused() { return 'unused' }\n",
     'vendor/labels/unused.ts': "export function untouched() { return 'unused subpath' }\n",
     'views/view.tsx':
-      "import { title } from 'labels'\nexport function view() { return { title: title() } }\n",
+      "import { title } from 'labels'\nexport function view() { return { title: title().title } }\n",
     'bindings.ts':
       "import { view } from './views/view.tsx'\n" +
       'const runtime = globalThis as { Bun?: { write(path: string, value: string): Promise<number> } }\n' +
@@ -84,6 +86,16 @@ test('a copied file package retains authored ancestry and requires fresh install
     bun('-e', 'import { actions } from "./bindings.ts"; console.log(actions.view().title)')
   try {
     for (const [file, text] of Object.entries(authored)) write(file, text)
+    write(
+      'vendor/react/package.json',
+      '{"name":"react","version":"1.0.0","type":"module","exports":{".":"./index.ts","./jsx-runtime":"./runtime.ts"}}',
+    )
+    write('vendor/react/index.ts', 'export function format(value: string) { return value }')
+    write(
+      'vendor/react/runtime.ts',
+      'export namespace JSX { export interface Element { title: string }; export interface IntrinsicElements { mark: Element } }\n' +
+        'export function jsx(_: string, props: JSX.Element) { return props }',
+    )
     bun('install', '--lockfile-only', '--ignore-scripts')
     bun('install', '--frozen-lockfile', '--ignore-scripts', '--backend', 'copyfile')
     const maintained = inventory(root, config.maintained)
@@ -152,7 +164,7 @@ test('a copied file package retains authored ancestry and requires fresh install
         undefined,
         receipt,
       ),
-      /Local package input changed at node_modules\/labels\/leaf\.ts/,
+      /Local package input changed at node_modules\/labels\/leaf\.tsx/,
     )
     assert.equal(existsSync(marker), false)
     assert.throws(() => verifyFilePackageReceipt(root, receipt), /Local package input changed/)
@@ -168,7 +180,7 @@ test('a copied file package retains authored ancestry and requires fresh install
     const shadow = 'views/node_modules/labels'
     write(shadow + '/package.json', read('node_modules/labels/package.json'))
     write(shadow + '/index.ts', unchangedEntry)
-    write(shadow + '/leaf.ts', good.replace("'fresh'", "'shadowed'"))
+    write(shadow + '/leaf.tsx', good.replace("'fresh'", "'shadowed'"))
     assert.equal(raw(), 'shadowed')
     rmSync(marker)
     await assert.rejects(

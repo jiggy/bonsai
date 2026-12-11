@@ -78,7 +78,6 @@ function packageName(specifier: string) {
 function literalTarget(manifest: Json, subpath: string) {
   const exported = manifest.exports
   const map = object(exported)
-  assert(!map || !Object.keys(map).some((key) => key.includes('*')), 'Wildcard package exports')
   const rootFields = [manifest.main, manifest.module, manifest.types, manifest.typings].filter(
     (entry) => entry !== undefined,
   )
@@ -142,8 +141,6 @@ function specifiers(ast: ts.SourceFile, strict = false): ts.StringLiteralLike[] 
           !ts.isExportAssignment(node) &&
           !(ts.isModuleDeclaration(node) && ts.isStringLiteral(node.name)) &&
           !(ts.isMetaProperty(node) && node.keywordToken === ts.SyntaxKind.ImportKeyword) &&
-          !ts.isJsxOpeningLikeElement(node) &&
-          !ts.isJsxOpeningFragment(node) &&
           !(
             ts.isIdentifier(node) &&
             ['require', 'module', 'exports', 'eval', 'Function'].includes(node.text)
@@ -264,17 +261,35 @@ export async function proveFilePackages(
     scopes.set(file, observed)
     return observed
   }
-  const resolved = async (file: string, specifier: ts.StringLiteralLike, expect: string) => {
+  const recordResolution = (file: string, specifier: string, target: string) => {
+    assert(inside(root, target), 'Resolved package input is outside the project: ' + specifier)
+    read(target)
+    const row = { from: path(file), specifier, to: path(target) }
+    imports.set(JSON.stringify(row), row)
+  }
+  const resolved = async (file: string, specifier: ts.StringLiteralLike, expect?: string) => {
+    const target = await nativeResolve(file, specifier)
     assert(
-      (await nativeResolve(file, specifier)) === expect,
+      target && (!expect || target === expect),
       'Native resolution differs for ' + specifier.text + ' at ' + path(file),
     )
     assert(
-      resolvePackageImport(file, specifier.text) === expect,
+      resolvePackageImport(file, specifier.text) === target,
       'Bun resolution differs for ' + specifier.text + ' at ' + path(file),
     )
-    const row = { from: path(file), specifier: specifier.text, to: path(expect) }
-    imports.set(JSON.stringify(row), row)
+    recordResolution(file, specifier.text, target)
+    return target
+  }
+  const external = (file: string, copy: string, name: string) => {
+    const target = resolvePackageImport(file, name)
+    assert(
+      target && resolvePackageImport(copy, name) === target,
+      'Installed and maintained files resolve ' + name + ' differently at ' + path(file),
+    )
+    if (target.startsWith('node:')) return
+    assert(!maintained.has(target), 'Expected an external dependency for ' + name)
+    recordResolution(file, name, target)
+    recordResolution(copy, name, target)
   }
   for (const specifier of selected) {
     const parent = specifier.parent
@@ -358,20 +373,27 @@ export async function proveFilePackages(
       copies.set(original, installed)
       for (const member of specifiers(ast, true)) {
         const dependency = member.text
-        assert(
-          /^(?:\.\.?\/)+[\w./-]+$/.test(dependency) && sourcePath.test(dependency),
-          'Expected an explicit relative TypeScript import in ' + path(original),
-        )
-        const next = resolve(dirname(original), dependency)
-        const nextCopy = resolve(dirname(installed), dependency)
-        assert(
-          inside(source, next) && inside(install, nextCopy),
-          'Selected import escapes its package at ' + path(original),
-        )
-        await resolved(original, member, next)
-        await resolved(installed, member, nextCopy)
-        await visit(next, nextCopy)
+        if (/^(?:\.\.?\/)+[\w./-]+$/.test(dependency)) {
+          const next = await resolved(original, member)
+          assert(inside(source, next), 'Selected import escapes its package at ' + path(original))
+          const nextCopy = resolve(install, next.slice(source.length + 1))
+          await resolved(installed, member, nextCopy)
+          await visit(next, nextCopy)
+        } else {
+          assert(
+            packageName(dependency) || dependency.startsWith('node:'),
+            'Unsupported external package import ' + dependency,
+          )
+          const target = await nativeResolve(original, member)
+          assert(
+            target === (await nativeResolve(installed, member)) &&
+              (!target || (!inside(source, target) && !inside(install, target))),
+            'Native external resolution differs for ' + dependency + ' at ' + path(original),
+          )
+          external(original, installed, dependency)
+        }
       }
+      if (original.endsWith('.tsx')) external(original, installed, 'react/jsx-runtime')
     }
     await resolved(from, specifier, resolve(install, entryPath))
     await visit(resolve(source, entryPath), resolve(install, entryPath))
