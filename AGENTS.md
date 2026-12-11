@@ -36,11 +36,10 @@ Record changes to shipped behavior as Changesets notes in `.changeset/`. Release
 automation generates the version and changelog, and the [npm release workflow](docs/releases.md)
 publishes the verified archive of a successful current main push.
 
-Until the first mature release, the root retained-code allowance overrun is not a
-development delivery blocker. Continue measuring and reporting the actual verdict;
-do not relax policy, omit inventory, or turn an over-budget check into a pass.
-The [temporary root non-growth review](docs/retained-history.md#review-a-temporary-root-non-growth-condition)
-requires separate maintainer approval.
+Apply [manual root non-growth review](docs/retained-history.md#review-a-temporary-root-non-growth-condition)
+for 30 days from the UTC merge time of [PR #74](https://github.com/jiggy/bonsai/pull/74),
+ending early at the first actual root pass. `zvictor` owns the review. Preserve
+the actual verdict and full inventory.
 
 ## BDD and the code allowance
 
@@ -144,7 +143,6 @@ Default section order:
 
 - Use all applicable CLI skills in `.agents/skills/` for CLI behavior, help, errors, and terminal presentation; verify semantic colors and wrapped alert text, rather than merely checking for ANSI output.
 - Keep automated formatting in CI rather than adding formatting instructions to agent context.
-- During stabilization, report the repository's retained-size overage but defer its remediation. Preserve the gate's measurements and policy while fixing other failures.
 - Keep public setup documentation concise: install from npm, then use `bonsai` commands. Keep temporary release-channel workarounds out of the onboarding flow.
 - Install the consuming skill with `npx skills add jiggy/bonsai --skill bonsai`. Keep its reusable guidance canonical in documentation and synchronize packaged references.
 

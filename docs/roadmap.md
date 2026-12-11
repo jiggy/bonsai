@@ -1,9 +1,8 @@
 # Next milestones
 
-Until the first mature release, Bonsai's own allowance overrun is non-blocking
-for development. Continue reporting the actual root verdict and retained cost;
-do not change inventory, coefficients, obligations, or deadlines to turn it into
-a pass. Prioritize correctness and usable verification before self-host pruning.
+Bonsai reports its actual root verdict during stabilization and uses
+[manual non-growth review](retained-history.md#review-a-temporary-root-non-growth-condition)
+for integration during the approved window.
 
 ### Exit stabilization
 
@@ -18,9 +17,6 @@ and a full committed archive under the reviewed inventory, size, and feedback
 policy. Require every configured observation and no unrooted production. At
 that transition, update the stabilization regression to require actual acceptance.
 Verify the packed consumer separately as part of release qualification.
-
-While the root carries inherited overage, use the temporary non-growth review
-procedure if maintainers approve it. [Root non-growth review](retained-history.md#review-a-temporary-root-non-growth-condition)
 
 Bonsai's configured core inventory covers checker, contracts, verification,
 guidance, and distribution tooling. The website and independent examples are
@@ -104,8 +100,7 @@ disposable repository: a candidate that enlarges its local allowance still uses
 the protected policy; forged or replayed worker output cannot obtain success; a
 changed merge tree needs fresh evidence; and two changes that each fit alone are
 rejected when their combined retained cost exceeds the ceiling. Keep the
-combined-cost example in a calibrated consuming fixture while Bonsai's own
-pre-maturity overrun remains non-blocking development information.
+combined-cost example in a calibrated consuming fixture.
 
 The versioned evidence boundary precedes external runner integration; runner
 coverage/mutation requirements become mandatory only when their concrete

@@ -111,12 +111,10 @@ before attributing a reduction to a particular edit.
 
 ## Review a temporary root non-growth condition
 
-During stabilization the root size overage remains non-blocking for development.
-Maintainers can separately approve a temporary, manual integration procedure
-under the current raw policy. Record that approval, its accountable maintainer,
-and its UTC expiry in the existing review record. The condition ends at expiry
-or the first actual root pass. The sustainable target remains a complete pass
-under the reviewed global ceiling.
+Bonsai uses the approved window in [AGENTS.md](../AGENTS.md) under the current
+raw policy. Record each reviewed integration in its PR. After expiry, further
+size-rejected integrations require renewed maintainer approval. The sustainable
+target remains a complete pass under the reviewed global ceiling.
 
 1. Review fresh full reports for the latest integrated `main` and the exact
    combined candidate. Keep each report and its digest with the repository,
