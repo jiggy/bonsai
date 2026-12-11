@@ -146,7 +146,13 @@ export type Decision = {
   surface: number
   violations: string[]
   capacity?: { enduringSurface: number; enduringCeiling: number; temporaryAllowance: number }
-  base?: { retained: number; surface: number; additionalCapacity: number; retainedChange: number; costChange?: number }
+  base?: {
+    retained: number
+    surface: number
+    additionalCapacity: number
+    retainedChange: number
+    costChange?: number
+  }
 }
 
 /** Selected application facts crossing the private runtime channel. */

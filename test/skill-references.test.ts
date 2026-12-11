@@ -315,5 +315,8 @@ test('standalone experience-design keeps its own license when shared notices cha
   const updated = await syncSkills({ root })
   assert.ok(updated.includes('skills/bonsai/reference/PRICING.md'))
   assert.ok(updated.every((path) => !path.startsWith('skills/experience-design/')))
-  assert.equal(await readFile(join(root, 'skills/experience-design/LICENSE'), 'utf8'), 'Standalone grant\n')
+  assert.equal(
+    await readFile(join(root, 'skills/experience-design/LICENSE'), 'utf8'),
+    'Standalone grant\n',
+  )
 })

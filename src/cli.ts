@@ -581,16 +581,30 @@ async function main(): Promise<void> {
   if (command === 'history') {
     const policyPath = text('policy')
     const revision = text('revision')
-    const inputsFromStdin = operands.filter((path) => path === '-').length + Number(policyPath === '-')
-    if (!operands.length || (revision !== undefined && operands.length !== 1) || inputsFromStdin > 1)
-      throw new CliError('History needs saved reports or checkpoints, with at most one stdin input', 'USAGE', 'bonsai help history')
+    const inputsFromStdin =
+      operands.filter((path) => path === '-').length + Number(policyPath === '-')
+    if (
+      !operands.length ||
+      (revision !== undefined && operands.length !== 1) ||
+      inputsFromStdin > 1
+    )
+      throw new CliError(
+        'History needs saved reports or checkpoints, with at most one stdin input',
+        'USAGE',
+        'bonsai help history',
+      )
     const { readCheckpoints, retainedHistory } = await import('./history.ts')
     const { readConfig } = await import('./project.ts')
-    const read = async (path: string) => path === '-' ? await stdin() : readFileSync(path, 'utf8')
+    const read = async (path: string) => (path === '-' ? await stdin() : readFileSync(path, 'utf8'))
     let history: ReturnType<typeof retainedHistory>
     try {
-      const inputs = await Promise.all(operands.map(async (path) => readCheckpoints(await read(path), revision)))
-      const proposed = policyPath === undefined ? undefined : readConfig(process.cwd(), policyPath, await read(policyPath))
+      const inputs = await Promise.all(
+        operands.map(async (path) => readCheckpoints(await read(path), revision)),
+      )
+      const proposed =
+        policyPath === undefined
+          ? undefined
+          : readConfig(process.cwd(), policyPath, await read(policyPath))
       history = retainedHistory(inputs.flat(), proposed)
     } catch (error) {
       if (error instanceof CliError) throw error
@@ -607,7 +621,18 @@ async function main(): Promise<void> {
       const { actual } = checkpoint
       const unit = actual.allowanceUnit ? 'cost units' : 'tokens'
       const charged = actual.allowanceUnit ? actual.retainedCost?.units : actual.retained
-      rows.push(['observed', subject, actual.status, actual.retained, charged ?? '', actual.ceiling, actual.allowanceUnit ?? 'tokens', actual.surface].join('\t'))
+      rows.push(
+        [
+          'observed',
+          subject,
+          actual.status,
+          actual.retained,
+          charged ?? '',
+          actual.ceiling,
+          actual.allowanceUnit ?? 'tokens',
+          actual.surface,
+        ].join('\t'),
+      )
       lines.push(
         { text: subject, role: 'heading' },
         `  Observed ${actual.status} · ${charged ?? 'unknown'} / ${actual.ceiling} ${unit}`,
@@ -617,10 +642,24 @@ async function main(): Promise<void> {
       if (!projection) continue
       if ('unavailable' in projection) {
         rows.push(`unavailable\t${subject}\t${JSON.stringify(projection.unavailable).slice(1, -1)}`)
-        lines.push({ text: `  △ Projection unavailable · ${projection.unavailable}`, role: 'warning' })
+        lines.push({
+          text: `  △ Projection unavailable · ${projection.unavailable}`,
+          role: 'warning',
+        })
       } else {
-        rows.push(['projected', subject, projection.retained, projection.allowance, projection.units, projection.overage].join('\t'))
-        lines.push(`  Projected budget fit · ${projection.retained} / ${projection.allowance} ${projection.units === 'tokens' ? 'tokens' : 'cost units'}`)
+        rows.push(
+          [
+            'projected',
+            subject,
+            projection.retained,
+            projection.allowance,
+            projection.units,
+            projection.overage,
+          ].join('\t'),
+        )
+        lines.push(
+          `  Projected budget fit · ${projection.retained} / ${projection.allowance} ${projection.units === 'tokens' ? 'tokens' : 'cost units'}`,
+        )
       }
     }
     await emit(history, rows, lines)
@@ -1016,7 +1055,9 @@ async function main(): Promise<void> {
       )
     }
   }
-  const { ceiling, evaluate, measureRetainedCost, retained, unboundActionProblems } = await import('./policy.ts')
+  const { ceiling, evaluate, measureRetainedCost, retained, unboundActionProblems } = await import(
+    './policy.ts'
+  )
   const { explain } = await import('./retention.ts')
   let base: Snapshot | undefined
   let historicalIntent: Contracts | undefined
@@ -1120,7 +1161,10 @@ async function main(): Promise<void> {
       ...projection,
       verificationProfile: enabled('serial') ? 'in-process-v1' : 'isolated-scenarios-v1',
       retained: retained(candidate),
-      ...(measurement.cost && { retainedCost: measurement.cost, allowanceUnit: 'cost-units' as const }),
+      ...(measurement.cost && {
+        retainedCost: measurement.cost,
+        allowanceUnit: 'cost-units' as const,
+      }),
       ceiling: ceiling(projection.surface, config.policy),
       remainingCeiling: ceiling(projection.remainingSurface, config.policy),
     }

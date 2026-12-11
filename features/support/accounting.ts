@@ -37,11 +37,16 @@ function scenario(value: number, expected = value > 0 ? 'accepted' : 'rejected')
 }
 
 export function reviewCostHistory() {
-  const fixture = project({
-    'orders.py': 'def sample(request):\n    return {"status": "accepted" if request["value"] > 0 else "rejected"}\n',
-    'bindings.py': 'from orders import sample\nactions = {"sample": sample}\n',
-    'application.feature': 'Feature: Accept a positive value\n' + scenario(1),
-  }, { bootstrap: 1, hardLimit: 1 }, { bindings: 'bindings.py' })
+  const fixture = project(
+    {
+      'orders.py':
+        'def sample(request):\n    return {"status": "accepted" if request["value"] > 0 else "rejected"}\n',
+      'bindings.py': 'from orders import sample\nactions = {"sample": sample}\n',
+      'application.feature': 'Feature: Accept a positive value\n' + scenario(1),
+    },
+    { bootstrap: 1, hardLimit: 1 },
+    { bindings: 'bindings.py' },
+  )
   try {
     const report = invoke(['check', '--serial', '--root', fixture.root])
     write(fixture.root, 'saved.json', JSON.stringify(report))
@@ -50,7 +55,12 @@ export function reviewCostHistory() {
       policy: { ...fixture.config.policy, bootstrap: 10000, hardLimit: 10000 },
     }
     write(fixture.root, 'proposed.json', JSON.stringify(proposed))
-    return invoke(['history', join(fixture.root, 'saved.json'), '--policy', join(fixture.root, 'proposed.json')])
+    return invoke([
+      'history',
+      join(fixture.root, 'saved.json'),
+      '--policy',
+      join(fixture.root, 'proposed.json'),
+    ])
   } finally {
     fixture.dispose()
   }
