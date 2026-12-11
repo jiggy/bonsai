@@ -1,0 +1,138 @@
+name: Disposable Bonsai offline report qualification
+
+on:
+  push:
+    branches: [evidence/post70-report-client-2937ece]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  CANDIDATE: 2937ece85e7b00fffe1bb5aaf064ee091ba1f207
+  SOURCE_TREE: 8b6cdf2e1d562cdf03f225f3667bbb3780b68417
+
+jobs:
+  root:
+    name: Complete-root checkout and archive
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.CANDIDATE }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Confirm the pinned revision and tree before setup
+        run: |
+          test "$(git --no-replace-objects rev-parse HEAD)" = "$CANDIDATE"
+          test "$(git --no-replace-objects rev-parse HEAD^{tree})" = "$SOURCE_TREE"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - name: Install pinned Rust for the complete authored contracts
+        run: rustup toolchain install 1.86.0 --profile minimal --component rust-analyzer --component rust-src
+      - name: Qualify and warm the native source backend on this runner
+        id: regressions
+        run: bun test --isolate --timeout 30000 test/tsrs-collector.test.ts
+      - name: Verify the exact candidate and both complete-root forms
+        if: ${{ !cancelled() && steps.regressions.outcome != 'skipped' }}
+        env:
+          BONSAI_SELF_CHECK_REPORT: ${{ runner.temp }}/bonsai-report-root/bonsai-self-check.json
+          BONSAI_SPEC_TRACE: ${{ runner.temp }}/bonsai-report-trace/bonsai-spec-timings.jsonl
+          BONSAI_SPEC_CASES: ${{ runner.temp }}/bonsai-report-trace/bonsai-spec-cases.jsonl
+          RAYON_NUM_THREADS: '1'
+        run: |
+          out="$RUNNER_TEMP/bonsai-report-root"
+          mkdir -p "$out" "$RUNNER_TEMP/bonsai-report-trace"
+          test -z "$(git --no-replace-objects status --porcelain --untracked-files=normal)"
+          {
+            git --no-replace-objects show -s --format='revision=%H%ntree=%T' HEAD
+            git --no-replace-objects ls-tree HEAD -- bonsai.json bun.lock
+            printf 'workflow=%s\nrunner=%s/%s\nimage=%s %s\n' "$GITHUB_WORKFLOW_SHA" "$RUNNER_OS" "$RUNNER_ARCH" "$ImageOS" "$ImageVersion"
+            bun --revision
+            python3 --version
+            rustc +1.86.0 --version
+            rust-analyzer +1.86.0 --version
+            bun -e 'console.log({ availableParallelism: require("node:os").availableParallelism() })'
+          } | tee "$out/provenance.txt"
+          bun test --isolate --timeout 30000 test/self-host.test.ts 2>&1 | tee "$out/self-host.log"
+          test -z "$(git --no-replace-objects status --porcelain --untracked-files=normal)"
+      - name: Project the recorded checkpoint and retain the original digest
+        if: always()
+        run: |
+          out="$RUNNER_TEMP/bonsai-report-root"
+          if [ -s "$out/bonsai-self-check.json" ]; then
+            (cd "$out" && sha256sum bonsai-self-check.json) | tee "$out/SHA256SUMS"
+            bun src/cli.ts history "$out/bonsai-self-check.json" --revision "$CANDIDATE" --json > "$out/bonsai-checkpoint.json"
+          fi
+      - name: Save actual root report and checkout and archive test results
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: bonsai-report-root-2937ece
+          path: ${{ runner.temp }}/bonsai-report-root
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Save root timing diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: bonsai-report-root-timings-2937ece
+          path: ${{ runner.temp }}/bonsai-report-trace
+          if-no-files-found: ignore
+          retention-days: 14
+
+  browser:
+    name: CLI-generated offline reports in Chromium
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      BONSAI_BROWSER_QA: '1'
+      BONSAI_BROWSER_PREVIEWS: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.CANDIDATE }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Confirm the pinned revision and tree before setup
+        run: |
+          test "$(git --no-replace-objects rev-parse HEAD)" = "$CANDIDATE"
+          test "$(git --no-replace-objects rev-parse HEAD^{tree})" = "$SOURCE_TREE"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile
+      - name: Set temporary browser paths
+        run: |
+          printf 'BONSAI_BROWSER_TOOLING=%s\n' "$RUNNER_TEMP/bonsai-browser-tooling" >> "$GITHUB_ENV"
+          printf 'BONSAI_BROWSER_ARTIFACTS=%s\n' "$RUNNER_TEMP/bonsai-report-browser" >> "$GITHUB_ENV"
+          printf 'PLAYWRIGHT_BROWSERS_PATH=%s\n' "$RUNNER_TEMP/bonsai-chromium" >> "$GITHUB_ENV"
+      - name: Install isolated pinned browser tooling
+        run: |
+          mkdir -p "$BONSAI_BROWSER_TOOLING"
+          printf '%s\n' '{"private":true}' > "$BONSAI_BROWSER_TOOLING/package.json"
+          bun add --cwd "$BONSAI_BROWSER_TOOLING" --exact --ignore-scripts playwright@1.64.1
+          bun "$BONSAI_BROWSER_TOOLING/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Check CLI-generated HTML from the exact candidate
+        run: |
+          mkdir -p "$BONSAI_BROWSER_ARTIFACTS"
+          test -z "$(git --no-replace-objects status --porcelain --untracked-files=normal)"
+          git --no-replace-objects show -s --format='revision=%H%ntree=%T' HEAD | tee "$BONSAI_BROWSER_ARTIFACTS/provenance.txt"
+          bun test --isolate --timeout 180000 test/report-browser.test.ts
+      - name: Save browser captures and actual check reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: bonsai-report-browser-2937ece
+          path: ${{ runner.temp }}/bonsai-report-browser
+          if-no-files-found: warn
+          retention-days: 14
