@@ -198,6 +198,13 @@ configuration, route module, and local dependencies in the maintained inventory.
 Rebuild the manifest for each candidate and run browser verification against that
 build. [One build](https://onestack.dev/docs/one-build)
 
+For the supported TSX slice, use one maintained standalone `tsconfig.json` with
+`react-jsx`, ESNext target and module, Bundler resolution,
+`allowImportingTsExtensions`, and `~/*` mapped to `./*`. Keep the TypeScript action
+registry separate from the TSX files. Use named tags and explicit attributes
+inside functions. Compiler or runtime setting conflicts leave source analysis
+incomplete.
+
 ```json
 {
   "onePages": {

@@ -80,6 +80,10 @@ flag. Unsupported report versions remain incomplete.
 
 ### Require maintained production-file scope
 
+The bounded TSX collector records structural ancestry for supported JSX.
+Emitted TSX coverage-file classification remains unsupported. Use browser
+observations for the rendered interaction.
+
 Set `coverage.scope` to `"maintained-production"` to require per-file Istanbul
 JSON-summary entries for the independently collected runtime-bearing production
 files. Binding and test files, declarations, and erased type-only files do not

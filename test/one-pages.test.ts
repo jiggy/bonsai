@@ -32,20 +32,25 @@ test('a reviewed One page connects an action to the maintained TSX export', (t) 
         module: 'ESNext',
         moduleResolution: 'Bundler',
         jsx: 'react-jsx',
+        allowImportingTsExtensions: true,
         paths: { '~/*': ['./*'] },
       },
     }),
+    'node_modules/react/package.json':
+      '{"name":"react","exports":{"./jsx-runtime":"./jsx-runtime.d.ts"}}',
+    'node_modules/react/jsx-runtime.d.ts': 'export namespace JSX { interface Element {} }',
     'bindings.ts': 'import { open } from "./preview-action.ts"; export const actions = { open }',
     'preview-action.ts': 'export function open() { return { available: true } }',
-    'copy.ts': 'export function previewTitle() { return "Preview" }',
+    'copy.ts': 'export function PreviewTitle() { return null }',
     'routes/_layout.tsx': 'export default function Layout() { return null }',
     [file]:
-      'import { previewTitle } from "~/copy.ts"; export default function Preview() { return previewTitle() }',
+      'import { PreviewTitle } from "~/copy.ts"; export default function Preview() { return <PreviewTitle /> }',
     'preview.feature':
       'Feature: Open preview\n Scenario: Open\n  When I invoke "open" with {}\n  Then response "available" equals true\n',
     [buildInfo]: JSON.stringify(manifest),
   })
   t.after(project.dispose)
+  project.config.exclude = ['node_modules']
   project.config.onePages = { buildInfo, actions: { open: '/preview' } }
   project.save()
   const check = () => {
@@ -58,8 +63,9 @@ test('a reviewed One page connects an action to the maintained TSX export', (t) 
   const observation = connected.snapshot.contracts.checks[0]!.id
   assert.deepEqual(connected.snapshot.ancestry[`${file}#Preview`], [observation])
   assert.deepEqual(connected.snapshot.ancestry['routes/_layout.tsx#Layout'], [observation])
-  assert.deepEqual(connected.snapshot.ancestry['copy.ts#previewTitle'], [observation])
+  assert.deepEqual(connected.snapshot.ancestry['copy.ts#PreviewTitle'], [observation])
   assert.equal(connected.snapshot.evidence?.complete, true)
+  assert.equal(connected.snapshot.source.controlDepth?.complete, true)
   assert.equal(
     connected.snapshot.source.files.some(({ file }) => file === buildInfo),
     true,
@@ -78,5 +84,14 @@ test('a reviewed One page connects an action to the maintained TSX export', (t) 
   assert.equal(mismatch.snapshot.ancestry['routes/_layout.tsx#Layout'], undefined)
   assert.ok(
     mismatch.snapshot.source.problems.some((problem) => problem.includes('One page /preview')),
+  )
+
+  writeFileSync(join(project.root, buildInfo), JSON.stringify(manifest))
+  project.config.maintained = project.config.maintained.filter((path) => path !== 'tsconfig.json')
+  project.save()
+  const missingConfig = check()
+  assert.equal(missingConfig.status, 2, missingConfig.stderr || missingConfig.stdout)
+  assert.ok(
+    missingConfig.snapshot.source.problems.some((problem) => problem.includes('tsconfig.json')),
   )
 })
