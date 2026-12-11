@@ -10,7 +10,12 @@ checkout and archive acceptance regressions described below. `reference.ts` and
 regressions. Build the reference inventory from oracle facts before comparing
 the full native decision and recorded measurement.
 
-`cli.ts` supplies fixed-entry CLI launches and environment defaults. `runCli` returns raw results; an explicit `env` replaces defaults. `project.ts` writes provided fixture sources and policy. `terminal.ts` supplies PTY probing, quoting, and ANSI state. Keep specialized async, copied-checker, and PTY lifecycle handling local.
+`cli.ts` launches the fixed CLI entry and supplies environment defaults.
+`runCli` returns raw results and uses an explicit `env` as supplied.
+`project.ts` owns disposable directories. `createFixture` writes only the
+supplied files. `createProject` also writes a config and exposes `config` and
+`save` for edits. `terminal.ts` supplies PTY probing, quoting, and ANSI state.
+Keep specialized async, copied-checker, and PTY lifecycle handling local.
 
 `report-browser.test.ts` is an opt-in browser technical test, skipped by the ordinary suite unless `BONSAI_BROWSER_QA=1`, and outside the published package. It generates reports through the actual CLI, verifies that HTML creation does not replay handlers, then opens only the report bytes with Chromium `setContent`. Verify all three OpenRunde faces load from the artifact. Load the isolated pinned Playwright tool through its temporary package context, block HTTP(S) requests, and archive actual screenshots separately from assertion results. Do not claim visual quality without reviewing those captures.
 
@@ -29,6 +34,8 @@ imports, and the original verdict. Distinguish custom governing Markdown from
 executable and required verification inputs. Verify stale copies separately. The
 offline HTML must embed the same file charges and inventory as the JSON.
 Check the nested settings in human and plain output as well as JSON.
+Exercise automatic instruction scope, passive font pricing, and fresh
+classification requirements with the real CLI under weighted-v3.
 
 Assert outputs, streams, exit codes, and candidate behavior. Check presentation regressions use real PTYs and inspect ANSI foreground/dim state on meaningful text, including wrapped continuations and independently redirected streams. Use isolated fixtures and remove them in cleanup. CLI tests must exercise the executable rather than duplicate its parser.
 

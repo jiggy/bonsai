@@ -7,13 +7,13 @@ Use this guide when the project has no established Bonsai gate. First choose a u
 Inspect the project's language, module resolution, entry points, and verification
 commands against the supported [TypeScript](usage.md#limits-and-next-steps),
 [Python](usage.md#native-python-projects), and experimental
-[standalone Rust](standalone-rust.md) boundaries. Identify unsupported
+[standalone Rust](https://github.com/jiggy/bonsai/blob/main/docs/standalone-rust.md) boundaries. Identify unsupported
 connections explicitly, including side-effect registrations. Scope an in-process
 pilot to real, supported behavior and state that limit in its report.
 
 Check the [fixed Bun/Node child launch forms](usage.md#fixed-child-entry-points)
 and, for file-based TypeScript HTTP routes, the
-[named method adapter](integrations.md#connect-a-literal-file-based-http-route).
+[named method adapter](https://github.com/jiggy/bonsai/blob/main/docs/integrations.md#connect-a-literal-file-based-http-route).
 Exercise deployed routing and middleware separately. Resolve unsupported
 connections through scope review or adapter work. Extra contracts cannot repair
 an unsupported connection.

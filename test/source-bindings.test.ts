@@ -1,31 +1,25 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { resolve } from 'node:path'
 import { snapshot, readConfig } from '../src/project.ts'
 import type { Config } from '../src/model.ts'
+import { createFixture } from './project.ts'
 
 function fixture(registry: string) {
-  const root = mkdtempSync(join(tmpdir(), 'bonsai-bindings-'))
-  writeFileSync(join(root, 'package.json'), '{"type":"module"}')
-  writeFileSync(
-    join(root, 'handler.ts'),
-    `export function handler() { return { status: 'ok' } }
+  const sources = {
+    'package.json': '{"type":"module"}',
+    'handler.ts': `export function handler() { return { status: 'ok' } }
 export function unused() { return 42 }
 `,
-  )
-  writeFileSync(join(root, 'bindings.ts'), `import { handler } from './handler.ts'\n${registry}\n`)
-  writeFileSync(
-    join(root, 'behavior.feature'),
-    `Feature: Bindings
+    'bindings.ts': `import { handler } from './handler.ts'\n${registry}\n`,
+    'behavior.feature': `Feature: Bindings
 Scenario: Handle
  When I invoke "sample" with {}
  Then response "status" equals "ok"
 `,
-  )
+  }
   const config: Config = {
-    maintained: ['package.json', 'handler.ts', 'bindings.ts', 'behavior.feature'],
+    maintained: Object.keys(sources),
     bindings: 'bindings.ts',
     policy: {
       bootstrap: 1000,
@@ -35,7 +29,7 @@ Scenario: Handle
       maxFeedbackMs: 15000,
     },
   }
-  return { root, config, dispose: () => rmSync(root, { recursive: true, force: true }) }
+  return { ...createFixture(sources, 'bonsai-bindings-'), config }
 }
 
 test('unquoted static registry keys resolve identically to quoted keys and preserve unused symbols', async () => {

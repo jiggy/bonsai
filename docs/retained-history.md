@@ -23,6 +23,14 @@ evidence boundary described below.
 New official releases retain the projection as `bonsai-checkpoint.json` with
 its original CI run and attempt recorded in the release notes. [Release records](releases.md)
 
+For significant integrations and policy decisions between releases, preserve the
+original CI report and replayable checkpoint in the
+[retained evidence archive](https://github.com/jiggy/bonsai/tree/evidence/retained-checkpoints).
+Link to the exact archive commit and retain the input digest, source revision,
+tree, run, and attempt. Save generated observations there while keeping authored
+decisions and the maintained code that interprets the evidence in their own
+inventory. A storage move is separate from a reduction in maintained code.
+
 ## Integrated main checkpoint for PR #70
 
 Successful `main` push CI for `729f218` archived `bonsai-self-check.json` and
@@ -35,10 +43,29 @@ locator are unknown. [CI run, attempt 1](https://github.com/jiggy/bonsai/actions
 
 The check rejected solely on size at 744,388 of 24,371 raw tokens across 272
 files. Analysis completed with zero unrooted components, 91 surface pairs, and
-337 of 337 observations passed. `bonsai history docs/retained-history.json`
-shows the observed verdict. Both replay modes report the compact checkpoint as
-unavailable because its inventory and per-file charges are in the expiring
-archive. The three earlier records retain their replay evidence. [Saved checkpoints](retained-history.json)
+337 of 337 observations passed. The committed summary shows the observed
+verdict. Use `bonsai-checkpoint.json` or `bonsai-self-check.json` from the exact
+[archived ZIP](https://github.com/jiggy/bonsai/blob/b8a4d8b890d05a85f61c7989809b4896d7fcef7c/729f218.zip)
+for the original replay inputs. The paired raw and proposed-weight measurements
+of `10ce638` are also [preserved](https://github.com/jiggy/bonsai/blob/b8a4d8b890d05a85f61c7989809b4896d7fcef7c/10ce638-calibration.zip).
+[Saved checkpoints](retained-history.json)
+
+The [source-only reconstruction](https://github.com/jiggy/bonsai/blob/6e28bad58e6c18f67592d95093cb540230821f34/source-inventory-reconstruction.json)
+samples six exact trees around self-hosting, the offline report, and current
+accounting. It measures the same six directory roots with alpha.3's lexical
+functions. Its counts do not represent the historical configured inventory.
+Past verification, ancestry, allowance, feedback, and verdict remain unknown
+where no contemporaneous report exists.
+
+## Backfill an early revision
+
+Prefer the original full report for a revision with a reproducible self-check.
+For source trends, measure regular blobs from exact Git trees under a fixed,
+documented scope and lexical basis. Keep these retrospective counts alongside
+observed checkpoints, without filling in missing gate outcomes. If a historical
+gate must be rerun, pin the revision, effective policy, checker, dependencies,
+toolchain, and execution profile. Label the new observation time and record
+breaks in comparability.
 
 ## Compare a policy against saved measurements
 
@@ -62,6 +89,10 @@ inventory makes the projection unavailable. Older aggregate-only inventory
 supports the raw and weighted-v1 models. Weighted-v2 needs captured per-file
 eligibility and copy proofs for its declared roles. A governing document with a
 custom name needs the `retained-roles-v2` classification record.
+Weighted-v3 needs a fresh checkpoint with `retained-roles-v3` facts. Its
+automatic instruction roles and declared WOFF2 proofs cannot be recovered
+from older saved inventories. Keep the original result alongside the new
+measurement when pricing the same tree.
 
 Compare neighboring records for discontinuities in scope, measurement,
 classification, authorization, verification, and policy. The lexical identity
@@ -80,43 +111,42 @@ before attributing a reduction to a particular edit.
 
 ## Review a temporary root non-growth condition
 
-This process is a proposal for the Bonsai root while it carries inherited
-overage. The active gate still evaluates and reports under the effective root
-policy. Eligibility, if independently reviewed in a protected workflow, is a
-separate disposition on a size rejection. Only freshly bound full reports
-from an independently trusted run can support that disposition. [Protected publisher interface](github-trusted-review.md#review-a-bonsai-root-transition)
+Bonsai uses the approved window in [AGENTS.md](../AGENTS.md) under the current
+raw policy. Record each reviewed integration in its PR. After expiry, further
+size-rejected integrations require renewed maintainer approval. The sustainable
+target remains a complete pass under the reviewed global ceiling.
 
-1. Assign an accountable maintainer, a UTC expiry, and one sustainable target
-   under the reviewed global ceiling. End the condition at the first actual
-   pass or at expiry. Keep both retained charge and the gap to target visible.
-2. Obtain the fresh full report for the exact combined integration tree and the
-   latest integrated root tree. Bind each report at a trusted execution boundary
-   to the Bonsai repository, full commit and tree IDs, protected policy revision
-   and effective configuration, checker and toolchain identities, candidate
-   fingerprint, and requested verification profile. Require a completed run
-   and successful reconciliation of the bound facts and its actual exit code.
-   The checker and publisher need independent trust from the candidate and a
-   sandbox that protects them and their evidence. This step requires a trusted
-   execution deployment beyond current checkout CI.
-3. Use the latest integrated tree as the base, even after a reduction. Require
-   comparable scope, raw metric, classification and pricing rules, protected
-   policy, and execution profile. Recheck under the same reviewed rules if the
-   latest base report is unavailable or incomparable. Require current exact
-   observation IDs, authorized intent where configured, complete supporting
-   evidence, ancestry, and all other gate requirements on both trees.
-4. Consider ordinary non-growth eligibility only while both full reports
-   reject solely on measured retained size. The proposed tree's charge and
-   its gap to the sustainable ceiling must each be at most the latest base's.
-   Re-read the integrated base and obtain fresh bound evidence if the target
-   moved. A failure, timeout, malformed report, stale binding, authorization
-   mismatch, or another blocker ends the review with no eligibility.
-5. Review a proposed increase separately, with the exact base and combined
-   tree, measured increase, reason it is necessary, accountable approver,
-   expiry, and reduction plan. Record an explicit revision-specific decision
-   through existing protected review. An exception leaves the measured
-   rejection and target visible and creates no allowance for later changes.
-   Subsequent reviews use the latest integrated tree and still require
-   a valid temporary condition.
+1. Review fresh full reports for the latest integrated `main` and the exact
+   combined candidate. Keep each report and its digest with the repository,
+   full commit and tree IDs, candidate fingerprint, UTC observation time,
+   immutable policy revision and path, effective configuration, checker and
+   toolchain identities, and execution profile. Reconcile those facts and the
+   actual check exit code. Use the same reviewed policy, inventory rules, raw
+   token metric, checker, toolchain, and execution profile for both. Remeasure
+   when a report is missing or incomparable.
+2. Require two complete reports that reject solely on retained size. Confirm
+   exact passing observation receipts, authorized scope, complete required
+   supporting evidence, ancestry, and feedback within policy. Record retained
+   charge, surface, evaluated ceiling, and the gap (`requiredReduction`) for
+   both trees. Missing, stale, malformed, or otherwise failing evidence ends
+   consideration under this procedure.
+3. Use ordinary non-growth review only if both charge and gap stay at or below
+   the latest integrated values. Confirm the reviewed trees at integration and
+   refresh the comparison if either changed. Link the full reports from the
+   decision. Use the resulting integrated tree as the next base.
+4. If an authorized withdrawal lowers retained charge and reduces the ceiling
+   enough to widen the gap, obtain a separate maintainer decision on that gap.
+   Record the scope approval, preserved obligations, and measured change in
+   charge, ceiling, and gap. [Withdrawal workflow](adoption.md#review-experiments-and-retire-commitments)
+5. Any other necessary increase in charge or gap requires separate, explicit
+   approval for the exact trees. Record the measured increase, why it is
+   necessary, the accountable approver, expiry, and reduction plan. A later
+   review requires its own decision against the latest integrated tree while
+   the condition is open.
+
+Record any integration disposition alongside the actual raw rejection. Use
+compact checkpoints to track the trajectory. Automated admission still requires
+deployment qualification. [Protected publisher interface](github-trusted-review.md#review-a-bonsai-root-transition)
 
 ## Frozen weighted-v1 calibration
 

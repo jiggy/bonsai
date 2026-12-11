@@ -21,6 +21,7 @@ When the reviewed configuration enforces product intent, the adapter passes the 
 The reusable Action preserves raw retained tokens and reports weighted cost
 and allowance units under the selected reviewed model. Validate the decision's
 retained measurement against the snapshot inventory and reported totals.
+Require that measurement on complete checks under either protected weighted model.
 Keep per-file facts in the saved JSON and expose the model in `retained-model`.
 Summaries and annotations use the active allowance unit. Summarize the shared,
 advisory product review with bounded, escaped findings.

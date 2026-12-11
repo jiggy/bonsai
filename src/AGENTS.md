@@ -16,12 +16,28 @@ the canonical digest for each verified direct copy. Sum charges before rounding
 once for the single active allowance. `retained-inventory-v2` preserves frozen
 v1 aggregates and records per-file eligibility for replay. `weighted-v2`
 requires disjoint exact Markdown paths for governing instructions and passive
-content. A custom governing document requires current classification and passive
-Markdown facts. Protect executable, code-owned, known verification and proof
-inputs before granting a role. Use explicit executability where the collector
-classifies by scope. Keep undeclared files at full weight. Bind the classification
-version and Markdown format facts to the bytes for `weighted-v2`. Archive
-projections use captured eligibility and keep aggregate-only v1 replay intact.
+content. A custom governing document requires versioned passive Markdown facts.
+`weighted-v3` also charges eligible recognized governing names automatically.
+Record `instructionScope` on each v3 instruction charge, including a declared
+custom name. Keep the legacy instruction list and its existing scopes.
+Protect executable and known verification inputs, including proof files, before
+granting a role. Use explicit executability where the collector classifies by
+scope. Code-owned resources carry full weight unless an exact v3 content
+declaration has the embedded-font proof. Keep its file and graph facts intact.
+
+`retained-font.ts` verifies the bounded canonical base64 WOFF2 subset with
+one CFF OpenType font and supported font tables. Verify declared container and
+table boundaries, full Brotli consumption, and basic font table structure.
+Keep collections, arbitrary tables, metadata and private payloads outside that
+proof. Decode only on Bun 1.4.4 or newer for the Brotli security fix. Inventory
+requires a canonical regular file and records its original byte digest as
+`woff2Digest` only when protected source/verification roles allow it. Declared
+fonts use the content weight and remain ineligible for Markdown copy treatment.
+Bind `retained-roles-v2` and `retained-roles-v3` and their input facts to their
+respective fingerprints. V3 also binds font canonical status and executable
+mode. Missing role proofs leave the gate incomplete and the row at full weight.
+Archive projections use captured eligibility. V3 replay requires a v3 inventory,
+and the existing aggregate-only v1 and per-file v2 replay remain available.
 `history.ts` preserves v1 checkpoints and extracts v2 checkpoints with
 versioned retained measurement, verification and authorization identities.
 Keep observed verdicts, including archive-derived classifications, separate

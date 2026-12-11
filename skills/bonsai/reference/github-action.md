@@ -226,10 +226,9 @@ independently published trusted admission service. The current TypeScript and
 native-platform limits still apply; the example targets supported Linux x64.
 
 Bonsai's own CI exercises this action against passing, rejected, and incomplete
-consumers and publishes the real root verdict. During stabilization its
-documented root overage remains a non-blocking development measurement. That
-repository workflow exception does not change this action's strict result or
-the recommended required-check workflow above.
+consumers. Its development workflow publishes the real root verdict as a
+measurement for maintainer review. Consuming projects receive the strict
+Action result.
 
 Candidate handlers execute in a separate worker heap inside each application
 subprocess. No verifier IPC descriptor is inherited. Bootstrap input is closed

@@ -126,12 +126,9 @@ outside that scope. The root policy keeps its 20,000-token bootstrap, 30,000-tok
 hard limit, and 20-second feedback ceiling. Fixed entry-point relationships now
 connect its CLI and both workers. The current inventory still exceeds the allowance,
 while all retained components have contract ancestry. Complete feature evidence
-therefore still produces a genuine rejection for the deferred size overage.
-
-Until the first mature release, this root allowance overrun does not block
-development delivery. Checks still report the actual verdict under the unchanged
-policy; this temporary development priority does not change acceptance in
-consuming projects.
+still produces a genuine size rejection. During the approved window, maintainers
+use [manual non-growth review](retained-history.md#review-a-temporary-root-non-growth-condition)
+for integration while CI reports the actual verdict.
 
 ## Publishing
 

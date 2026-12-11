@@ -5,9 +5,9 @@ Explain Bonsai’s product purpose, supported behavior, and limits.
 ## Ownership
 
 - `usage.md` owns command behavior, report destinations and delivery, configuration,
-  binding syntax, adapter limits, governed inventory, weighted costs, and checkpoint
-  commands. `cli.md` records the generated command reference and
-  `check-ux-review.md` records CLI review evidence.
+  binding syntax, adapter limits, governed inventory, budget coefficients, retained
+  costs and role eligibility, size diagnosis, and checkpoint commands. `cli.md` records the generated
+  command reference and `check-ux-review.md` records CLI review evidence.
 - `design.md` owns design principles and implementation boundaries, including HTML
   projection of recorded verdicts, raw chart tokens, and measured file charges.
   `bdd.md` owns stakeholder-rule discovery, examples, technical test placement,
@@ -26,7 +26,8 @@ Explain Bonsai’s product purpose, supported behavior, and limits.
 - `integrations.md` owns literal domain steps, named HTTP routes, and reviewed
   Jig bindings. Record canonical actions, independent observations, definition
   provenance, ancestry, and approval freshness. Specify the HTTP root, suffix,
-  export, and maintained action separately from routing, middleware, and context.
+  export, and maintained action separately from routing, middleware, context,
+  and rendered behavior.
 - `native-prototype.md` owns native evaluation and platform guidance.
   `performance.md` owns profiling and checker research. `rust-adapter.md` owns
   the development Cargo probe. `standalone-rust.md` owns the experimental binding
@@ -38,13 +39,15 @@ Explain Bonsai’s product purpose, supported behavior, and limits.
 - `releases.md` owns Changesets, release PRs, npm Trusted Publishing, archive and
   checkpoint qualification, original publisher artifact contracts, and write-once
   official record recovery from the original attempt and registry time.
-- `retained-history.md` owns replay procedures, the unactivated root non-growth
-  review, milestone provenance, frozen weighted-v1 evidence, and advisory
-  weighted-v2 calibration. Keep checkpoints in `retained-history.json`. Label
-  missing provenance and replay evidence, archived classification, units, and
+- `retained-history.md` owns replay and backfill procedures, temporary manual
+  root non-growth review, milestone provenance, and weighted calibration.
+  Keep curated checkpoint summaries in
+  `retained-history.json` and original non-release reports and replay inputs in
+  the retained evidence archive. Label source-only reconstructions separately.
+  Label missing provenance and replay evidence, archived classification, units, and
   lexical/role versions. Distinguish observed verdicts from projected fit,
   full-config from budget-only replay, and same-tree pricing from inventory
-  reduction. Independent review owns activation.
+  reduction. Maintainers own activation of any temporary integration condition.
 - `github-action.md` owns Action adoption. `github-trusted-review.md` owns the
   opt-in exact-tree reference, protected image and policy, observational container
   limits, signed publication, durable attempt registration and reconciliation,
@@ -89,10 +92,10 @@ Explain Bonsai’s product purpose, supported behavior, and limits.
   Trusted-owner review is weaker than automatic enforcement.
 - Candidate CI is separate from independently controlled checker distribution,
   policy, sandbox, and required status. Observer output stays diagnostic until
-  the verifier, publisher, and GitHub rules are qualified. Root non-growth
-  review requires signed full reports for the actual integration tree and
-  protected policy. Compact checkpoints are advisory. Keep the expiring
-  integration disposition separate from the actual verdict and stabilization policy.
+  the verifier, publisher, and GitHub rules are qualified. Manual root review
+  uses comparable full reports for the exact trees under the current raw policy.
+  Compact checkpoints are advisory. Keep any approved, expiring disposition
+  separate from the actual verdict and stabilization policy.
 - Keep the Action MIT grant separate from the Bread-licensed checker. Company
   purchases use the full commit of a covered official release. Root licensing
   files govern eligibility, pricing, exceptions, and output grants.

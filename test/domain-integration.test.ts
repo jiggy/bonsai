@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { httpRouteProject } from '../features/support/integrations.ts'
@@ -10,11 +10,12 @@ import { collectRustSource } from '../src/collector.ts'
 import { fingerprint, inventory } from '../src/inventory.ts'
 import { buildSnapshot, explain } from '../src/retention.ts'
 import { parseSnapshot, validSnapshot } from '../src/snapshot-schema.ts'
-import type { Config, Snapshot } from '../src/model.ts'
+import type { Snapshot } from '../src/model.ts'
 import type { DomainStepDefinition } from '../src/domain-steps.ts'
 import { analyzeSource } from './reference.ts'
 import { canonicalSource } from './native/client.ts'
 import { cliEnvironment, runCli } from './cli.ts'
+import { createProject } from './project.ts'
 
 const feature = `Feature: Commission useful material
   Scenario: Commission a sample for a chosen reader problem
@@ -42,30 +43,24 @@ export function pilot(input: {problem: string}) {
 `
 
 function fixture(extra: Record<string, string> = {}) {
-  mkdirSync(resolve('work'), { recursive: true })
-  const root = mkdtempSync(resolve('work/domain-integration-'))
-  const content = {
-    'package.json': '{"private":true,"type":"module"}',
-    'bindings.ts': bindings,
-    'handler.ts': handler,
-    'materials.ts': 'export function materials() { return {available: true} }\n',
-    'pilot.feature': feature,
-    ...extra,
-  }
-  for (const [file, text] of Object.entries(content)) writeFileSync(resolve(root, file), text)
-  const config: Config = {
-    maintained: [...Object.keys(content), 'bonsai.json'],
-    bindings: 'bindings.ts',
-    policy: {
+  return createProject(
+    {
+      'package.json': '{"private":true,"type":"module"}',
+      'bindings.ts': bindings,
+      'handler.ts': handler,
+      'materials.ts': 'export function materials() { return {available: true} }\n',
+      'pilot.feature': feature,
+      ...extra,
+    },
+    {
       bootstrap: 20000,
       bootstrapSurface: 20,
       perDoubling: 2000,
       hardLimit: 30000,
-      maxFeedbackMs: 15000,
     },
-  }
-  writeFileSync(resolve(root, 'bonsai.json'), JSON.stringify(config))
-  return { root, config, dispose: () => rmSync(root, { recursive: true, force: true }) }
+    'domain-integration-',
+    resolve('work'),
+  )
 }
 
 test('native domain facts preserve reference parity, metadata provenance, and selected source ancestry', async () => {
