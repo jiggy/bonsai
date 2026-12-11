@@ -340,20 +340,8 @@ export function projectRetainedCost(
         return {
           problems: ['The retained inventory lacks protected role facts. Collect a fresh report'],
         }
-      const { implementation, instructions, content } = inventory.tokens
-      const copies = verifiedCopies(policy, inventory.copyCandidates, problems)
-      const derivedTokens = inventory.copyCandidates.reduce(
-        (total, file) => total + (copies.has(file.path) ? file.tokens : 0),
-        0,
-      )
-      const thousandths =
-        implementation * scale +
-        instructions * policy.weights.instructions +
-        (content - derivedTokens) * policy.weights.content
-      return {
-        cost: { model: policy.model, units: roundedUnits(thousandths), derivedTokens },
-        problems,
-      }
+      const { problems: legacyProblems, ...cost } = weightedCost(inventory, policy)
+      return { cost, problems: legacyProblems }
     }
     const protectedRoles = policy?.model === 'weighted-v2'
     const declared = new Map<string, RetainedReason>()
@@ -412,6 +400,21 @@ export function projectRetainedCost(
 
 /** Compatibility entry point for consumers that need only weighted totals. */
 export function weightedCost(inventory: RetainedInventory, policy: RetainedCostPolicy) {
+  if (inventory.schema === 'retained-inventory-v1' && policy.model === 'weighted-v1') {
+    validateRetainedCostPolicy(policy)
+    const problems: string[] = []
+    const { implementation, instructions, content } = inventory.tokens
+    const copies = verifiedCopies(policy, inventory.copyCandidates, problems)
+    const derivedTokens = inventory.copyCandidates.reduce(
+      (total, file) => total + (copies.has(file.path) ? file.tokens : 0),
+      0,
+    )
+    const thousandths =
+      implementation * scale +
+      instructions * policy.weights.instructions +
+      (content - derivedTokens) * policy.weights.content
+    return { model: policy.model, units: roundedUnits(thousandths), derivedTokens, problems }
+  }
   const { cost, problems } = projectRetainedCost(inventory, policy)
   if (!cost) throw new Error(problems.join('\n'))
   return { ...cost, problems }
