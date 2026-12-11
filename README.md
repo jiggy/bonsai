@@ -408,3 +408,10 @@ A [separate diagnostic run](https://github.com/jiggy/bonsai/commit/263871752bdac
 uses the same candidate and a temporary 60-second policy outside the measured
 checkout to record nested command timings. Its result has diagnostic authority.
 The saved Action report remains the result under the governing limit.
+
+The diagnostic completed all 337 observations in 20.45 seconds. Both the
+ordinary checkout and archive jobs hit the 20-second limit in ARM CI. The
+correlated tails place `verification/evidence-tamper` and both `scenario-state`
+cases near the end. In the actual ARM archive trace, the two scenario-state
+commands started and remained unfinished. These observations motivate reviewing
+how late work fills the existing isolated lanes. [Diagnostic report and trace](7f7e5d9-x64-diagnostic.zip) · [ARM timings](7f7e5d9-arm-timing.zip) · [Saved checkout](7f7e5d9-root-ci.zip) · [Correlated tail](7f7e5d9-trace-tail.txt)
