@@ -2,11 +2,109 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { typeScriptProject } from '../features/support/integrations.ts'
+import type { Decision } from '../src/model.ts'
+import { createProject } from './project.ts'
+import { runCli } from './cli.ts'
 import { collectEvidence } from '../src/evidence.ts'
 import { fingerprint, inventory } from '../src/inventory.ts'
 import { evaluate } from '../src/policy.ts'
 import { snapshot } from '../src/project.ts'
+
+type View = 'selected' | 'overlapping' | 'regression'
+
+function typeScriptProject(view: View) {
+  const runtime = 'app/tsconfig.json'
+  const alternative = 'app/preview.json'
+  const projects = [runtime, 'jobs/tsconfig.json']
+  if (view === 'overlapping') projects.push(alternative)
+  const installed = {
+    'app/node_modules/@check/render/package.json': JSON.stringify({
+      name: '@check/render',
+      type: 'module',
+      exports: {
+        './jsx-runtime': { types: './jsx.d.ts', default: './jsx.js' },
+        './jsx-dev-runtime': './jsx.js',
+      },
+    }),
+    'app/node_modules/@check/render/jsx.d.ts':
+      'export namespace JSX { interface Element { text: string } interface IntrinsicElements { h1: { children: string } } }',
+    'app/node_modules/@check/render/jsx.js':
+      'export const jsx = (tag, props) => ({ text: tag + ":" + props.children }); export const jsxs = jsx; export const jsxDEV = jsx',
+  }
+  const sources = {
+    'package.json': '{"type":"module"}',
+    'report.feature': `Feature: An inventory report
+  Scenario: Display a report heading
+    When I invoke "view" with {}
+    Then response "text" equals "h1:inventory"
+  Scenario: Name the report that a background job exports
+    When I invoke "export" with {}
+    Then response "text" equals "csv:inventory"
+`,
+    'bindings.ts': `import { view } from './app/screen.tsx'
+import { download } from './jobs/export.ts'
+export const actions = { view: view, 'export': download }
+`,
+    'app/generated/base.json': JSON.stringify({
+      compilerOptions: {
+        target: 'ESNext',
+        module: 'Preserve',
+        moduleResolution: 'Bundler',
+        jsx: 'react-jsx',
+        jsxImportSource: '@check/render',
+        allowImportingTsExtensions: true,
+        paths: { '@report/title': ['../title.ts'] },
+      },
+    }),
+    [runtime]: JSON.stringify({
+      extends: './generated/base.json',
+      files: ['screen.tsx', 'title.ts'],
+    }),
+    [alternative]: JSON.stringify({
+      extends: './tsconfig.json',
+      compilerOptions: { jsxImportSource: '@check/alternate' },
+    }),
+    'jobs/tsconfig.json': JSON.stringify({
+      compilerOptions: {
+        target: 'ES2023',
+        module: 'NodeNext',
+        moduleResolution: 'NodeNext',
+        allowImportingTsExtensions: true,
+      },
+      files: ['export.ts'],
+    }),
+    'app/title.ts': 'export const title = "inventory"',
+    'app/screen.tsx': `import { title } from '@report/title'
+function Heading() { return <h1>{${view === 'regression' ? "'summary' + title.slice(0, 0)" : 'title'}}</h1> }
+export function view() { return Heading() }
+`,
+    'jobs/export.ts': `import { title } from '../app/title.ts'
+export function download() { return { text: 'csv:' + title } }
+`,
+  }
+  const fixture = createProject({ ...sources, ...installed })
+  fixture.config.maintained = Object.keys(sources)
+  fixture.config.typescript = { projects, runtime }
+  fixture.save()
+  return fixture
+}
+
+test('the CLI reports one complete check and rejects an ambiguous TypeScript view', () => {
+  for (const [view, status, code] of [
+    ['selected', 'pass', 0],
+    ['overlapping', 'incomplete', 2],
+  ] as const) {
+    const { root, dispose } = typeScriptProject(view)
+    try {
+      const result = runCli(['check', '--root', root, '--serial', '--no-report', '--json'])
+      const report = JSON.parse(result.stdout || result.stderr) as { decision: Decision }
+      assert.equal(result.status, code, result.stdout || result.stderr)
+      assert.equal(report.decision.status, status)
+    } finally {
+      dispose()
+    }
+  }
+})
 
 test('one inventory traces a rendered heading and a job through their shared source', async () => {
   for (const [view, expected] of [

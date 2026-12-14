@@ -19,7 +19,6 @@ import {
 import { sourceCompilerOptions } from './compiler-options.ts'
 import { Timer } from './timing.ts'
 import { nativeBinary } from './native-install.ts'
-import { nativeProjects } from './tsrs-projects.ts'
 import { isTypeScriptFile } from './typescript-files.ts'
 import type { TypeScriptProjects } from './typescript-projects.ts'
 
@@ -228,7 +227,7 @@ export async function createTsrsProgram(
     retainServer()
     if (signal?.aborted) throw new Error('Rust analysis interrupted')
     const configuredPrograms = configured
-      ? await nativeProjects(
+      ? await (await import('./tsrs-projects.ts')).nativeProjects(
           api,
           root,
           configured.projects,

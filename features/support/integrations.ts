@@ -11,82 +11,6 @@ type PublisherInput = {
 }
 
 type HttpInput = { case: 'http-route'; route: 'creates-order' | 'absent' | 'replies-ok' }
-type TypeScriptInput = { case: 'typescript'; view: 'selected' | 'overlapping' | 'regression' }
-
-export function typeScriptProject(view: TypeScriptInput['view']) {
-  const runtime = 'app/tsconfig.json'
-  const alternative = 'app/preview.json'
-  const projects = [runtime, 'jobs/tsconfig.json']
-  if (view === 'overlapping') projects.push(alternative)
-  const installed = {
-    'app/node_modules/@check/render/package.json': JSON.stringify({
-      name: '@check/render',
-      type: 'module',
-      exports: {
-        './jsx-runtime': { types: './jsx.d.ts', default: './jsx.js' },
-        './jsx-dev-runtime': './jsx.js',
-      },
-    }),
-    'app/node_modules/@check/render/jsx.d.ts':
-      'export namespace JSX { interface Element { text: string } interface IntrinsicElements { h1: { children: string } } }',
-    'app/node_modules/@check/render/jsx.js':
-      'export const jsx = (tag, props) => ({ text: tag + ":" + props.children }); export const jsxs = jsx; export const jsxDEV = jsx',
-  }
-  const sources = {
-    'report.feature': `Feature: An inventory report
-  Scenario: Display a report heading
-    When I invoke "view" with {}
-    Then response "text" equals "h1:inventory"
-  Scenario: Name the report that a background job exports
-    When I invoke "export" with {}
-    Then response "text" equals "csv:inventory"
-`,
-    'bindings.ts': `import { view } from './app/screen.tsx'
-import { download } from './jobs/export.ts'
-export const actions = { view: view, 'export': download }
-`,
-    'app/generated/base.json': JSON.stringify({
-      compilerOptions: {
-        target: 'ESNext',
-        module: 'Preserve',
-        moduleResolution: 'Bundler',
-        jsx: 'react-jsx',
-        jsxImportSource: '@check/render',
-        allowImportingTsExtensions: true,
-        paths: { '@report/title': ['../title.ts'] },
-      },
-    }),
-    [runtime]: JSON.stringify({
-      extends: './generated/base.json',
-      files: ['screen.tsx', 'title.ts'],
-    }),
-    [alternative]: JSON.stringify({
-      extends: './tsconfig.json',
-      compilerOptions: { jsxImportSource: '@check/alternate' },
-    }),
-    'jobs/tsconfig.json': JSON.stringify({
-      compilerOptions: {
-        target: 'ES2023',
-        module: 'NodeNext',
-        moduleResolution: 'NodeNext',
-        allowImportingTsExtensions: true,
-      },
-      files: ['export.ts'],
-    }),
-    'app/title.ts': 'export const title = "inventory"',
-    'app/screen.tsx': `import { title } from '@report/title'
-function Heading() { return <h1>{${view === 'regression' ? "'summary' + title.slice(0, 0)" : 'title'}}</h1> }
-export function view() { return Heading() }
-`,
-    'jobs/export.ts': `import { title } from '../app/title.ts'
-export function download() { return { text: 'csv:' + title } }
-`,
-  }
-  const fixture = project({ ...sources, ...installed }, {}, { maintained: Object.keys(sources) })
-  const config = { ...fixture.config, typescript: { projects, runtime } }
-  write(fixture.root, 'bonsai.json', JSON.stringify(config))
-  return { ...fixture, config }
-}
 
 export function httpRouteProject() {
   const fixture = project({
@@ -140,15 +64,7 @@ function checkHttpIntegration(input: HttpInput) {
   }
 }
 
-export function checkIntegrations(input: PublisherInput | HttpInput | TypeScriptInput) {
-  if (input.case === 'typescript') {
-    const fixture = typeScriptProject(input.view)
-    try {
-      return invoke(['check', '--root', fixture.root])
-    } finally {
-      fixture.dispose()
-    }
-  }
+export function checkIntegrations(input: PublisherInput | HttpInput) {
   if (input.case === 'http-route') return checkHttpIntegration(input)
   const fixture = project({
     'publisher.feature': [

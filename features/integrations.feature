@@ -46,18 +46,6 @@ Feature: Keep requirements connected across domain language and command routes
       | absent         | incomplete |
       | replies-ok     | reject     |
 
-  Scenario Outline: One inventory check follows a rendered heading and a background export
-    A maintainer checks the report heading and its background export together. The
-    app inherits its renderer configuration and the export uses a separate TypeScript
-    compiler project. The check must reach both. If a second project claims the same
-    heading with a different renderer, the maintainer needs an incomplete verdict.
-    When I invoke "check" with {"fixture": "integrations", "case": "typescript", "view": "<view>"}
-    Then response "decision.status" equals "<decision>"
-    Examples:
-      | view        | decision   |
-      | selected    | pass       |
-      | overlapping | incomplete |
-
   Scenario: A maintainer distinguishes selected and unrelated code without running the application
     The contracted pilot wrapper invokes Jig's binding:pilot route in its explicit project directory.
     The reviewed binding selects a pilot flow whose method creates practice materials through a helper.
