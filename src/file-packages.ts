@@ -249,7 +249,7 @@ export async function proveFilePackages(
   const packages = object(lock.packages)
   assert(
     lock.lockfileVersion === 2 && lock.configVersion === 1 && locked && packages,
-    'Expected a Bun 1.4.4 text lockfile with a root importer',
+    'Expected bun.lock with lockfileVersion 2, configVersion 1, a root workspace and a package table',
   )
 
   const capture = (original: string, installed: string) => {

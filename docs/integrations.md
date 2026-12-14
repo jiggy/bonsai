@@ -221,8 +221,9 @@ including an external declaration, leaves source analysis incomplete.
 
 The bounded TSX collector can trace a copied Bun `file:` dependency to maintained
 TypeScript source. The directory owning the standalone compiler configuration
-also owns `package.json`, `bun.lock`, and the copied installation. Keep the
-dependency declaration and selected package sources in inventory. The package needs
+also owns `package.json`, `bun.lock`, and the copied installation. The adapter reads the
+text lockfile with `lockfileVersion: 2` and `configVersion: 1`. Keep the dependency
+declaration and selected package sources in inventory. The package needs
 TypeScript ESM exports selected by the default Bun profile. An exact subpath or
 one matching wildcard can supply the entry. Relative imports must resolve to matching
 TypeScript files in the authored package and its copy. External dependencies,
