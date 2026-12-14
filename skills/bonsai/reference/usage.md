@@ -749,7 +749,8 @@ general asset reads, and dynamically accessed exports need separate support.
 Literal dynamic imports support statically selected named exports, including
 named destructuring within functions. General computed module paths and computed
 namespace selections remain incomplete within the collector's detection boundary.
-Binary assets and JSX also need dedicated adapters.
+Binary assets require a supported resource boundary. TypeScript JSX uses the
+configured project mode below.
 [File-based HTTP routes](https://github.com/jiggy/bonsai/blob/main/docs/integrations.md#connect-a-literal-file-based-http-route)
 
 Bonsai's internal binding-loader adapter recognizes the exact collector pattern
@@ -767,6 +768,37 @@ ambient type discovery and blocks known semantic gaps, including disabling the
 default library through a source directive. This is not universal compiler
 compatibility. See [native scope and commands](native-prototype.md) and
 [performance measurements](https://github.com/jiggy/bonsai/blob/main/docs/performance.md).
+
+### TypeScript projects and TSX
+
+When a Bun application uses TypeScript configurations for separate parts of
+the same product, list the configs in `bonsai.json` and select the config whose
+directory runs the action registry.
+
+```json
+{
+  "typescript": {
+    "projects": ["app/tsconfig.json", "jobs/tsconfig.json"],
+    "runtime": "app/tsconfig.json"
+  }
+}
+```
+
+Keep the existing `maintained` paths and global policy. Each maintained
+TypeScript file needs one configured project owner. The action registry can
+sit outside those projects. Shared imports can appear in more than one view
+when their resolutions agree. Bonsai collects one graph and counts shared
+files once. The selected `tsconfig.json` determines the Bun worker directory.
+Relative JSON inheritance and the selected runtime configuration are matched
+to the checked snapshot. Run any project-owned config generation first.
+
+Automatic JSX (`react-jsx`) can use an installed JSX runtime. Conflicting
+owners, divergent local imports, custom export conditions, and copied local
+packages without source provenance leave the check incomplete. Include
+required local source and declarations in the maintained inventory. The
+optional structural and scoped runtime-coverage checks still have their
+documented limits. Use product observations and a supporting runner for the
+actual browser or device interaction.
 
 ### Reviewed Jig binding routes
 

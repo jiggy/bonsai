@@ -3,6 +3,7 @@ import { dirname, resolve } from 'node:path'
 import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import type { Component, Source } from './model.ts'
+import { isTypeScriptFile } from './typescript-files.ts'
 
 /** Type syntax remains structural ancestry without loading its referenced module. */
 export function runtimeReference(node: ts.Node): boolean {
@@ -44,6 +45,7 @@ export function moduleInitialization(
   used: Set<ts.Symbol>,
   launches: { owner: Component; node: ts.Node; file: string }[],
   connect: Connect,
+  configured = false,
 ) {
   const checker = program.getTypeChecker()
   const canonical = (file: string) => resolve(file)
@@ -119,6 +121,7 @@ export function moduleInitialization(
     return preserve
   }
   const preservesImports = (file: string): boolean => {
+    if (configured) return false
     if (
       /--tsconfig-override(?:[=\s]|$)/.test(process.env.BUN_OPTIONS ?? '') ||
       process.execArgv.some(
@@ -145,7 +148,7 @@ export function moduleInitialization(
   }
   for (const [file] of entries) imports.set(file, [])
   for (const { file } of source.files) {
-    if (!/\.[cm]?ts$/.test(file)) continue
+    if (!(configured ? isTypeScriptFile(file) : /\.[cm]?ts$/.test(file))) continue
     const ast = program.getSourceFile(resolve(root, file))!
     const loads: { file: string; node: ts.Node }[] = []
     const preserve = () => preservesImports(ast.fileName)

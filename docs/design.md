@@ -83,6 +83,11 @@ Delivery failures preserve the decision and the previous complete artifact.
 
 TypeScript was selected because the repository had no existing language stack and its compiler supplies symbol resolution. Gherkin uses the official Cucumber parser and pickle compiler; Bonsai deliberately supports a small executable grammar instead of implementing a second general test runner.
 
+Configured TypeScript projects share a native snapshot and one source graph.
+Keep symbol lookups in the owning compiler view and share exact maintained
+declaration identities across views. Bind the runtime directory and local
+configuration chain to the evidence applied to that graph.
+
 A literal `export const actions = { 'external-action': namedHandler }` is both executable registration and static connection. Generic response observations are implemented by Bonsai. This avoids a handwritten feature manifest and makes every supported assertion visible to the collector.
 
 Production traversal precedes test association. Edges out of the action registry do not root every registered handler: only actions actually referenced by the contracts supply production roots. Lower-level test associations propagate into test support, without opening a second traversal into production.

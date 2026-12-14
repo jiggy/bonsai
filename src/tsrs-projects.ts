@@ -1,0 +1,225 @@
+import { spawnSync } from 'node:child_process'
+import { dirname, relative, resolve, sep } from 'node:path'
+import { readFileSync } from 'node:fs'
+import ts from 'typescript'
+import type { API, Program } from 'tsrs/unstable/async'
+import { SyntaxKind, type SourceFile, type StringLiteral } from 'tsrs/unstable/ast'
+import { projectCompilerInputs, type TypeScriptProjects } from './typescript-projects.ts'
+
+/** One native snapshot holds the project views used by one Bonsai inventory. */
+export async function nativeProjects(
+  api: API,
+  root: string,
+  config: TypeScriptProjects,
+  names: string[],
+  binding: string,
+  defaultRuntime: boolean,
+) {
+  const problems: string[] = []
+  const unsupported = (message: string) => problems.push(`Rust checker unsupported: ${message}`)
+  if (!defaultRuntime) unsupported('Use default Bun options with configured TypeScript projects')
+  projectCompilerInputs(root, config)
+  const configs = await Promise.all(
+    config.projects.map((file) => api.parseConfigFile(resolve(root, file))),
+  )
+  const owner = new Map<string, number>()
+  const primary = config.projects.indexOf(config.runtime)
+  const measured = new Set(names)
+  const roots = configs.map((parsed, index) => {
+    const file = config.projects[index]!
+    for (const diagnostic of parsed.errors) unsupported(`${file}: ${diagnostic.text}`)
+    const options = parsed.options
+    if (
+      options.allowJs ||
+      options.experimentalDecorators ||
+      options.emitDecoratorMetadata ||
+      options.verbatimModuleSyntax ||
+      options.noResolve ||
+      options.noLib ||
+      (options.customConditions && (options.customConditions as string[]).length)
+    )
+      unsupported(`Unsupported import or emit options in ${file}`)
+    const selected = parsed.fileNames.filter((name) => measured.has(name))
+    for (const name of selected) {
+      if (owner.has(name))
+        unsupported(`${relative(root, name)} has multiple TypeScript project owners`)
+      else owner.set(name, index)
+    }
+    return [...parsed.fileNames]
+  })
+  const registry = resolve(root, binding)
+  if (!owner.has(registry)) {
+    owner.set(registry, primary)
+    roots[primary]!.push(registry)
+  }
+  for (const name of names)
+    if (!owner.has(name))
+      unsupported(`${relative(root, name)} is outside the configured TypeScript projects`)
+  if (problems.length) return { problems }
+
+  const snapshot = await api.createSnapshot({
+    createPrograms: configs.map(({ options }, index) => ({
+      rootFiles: roots[index]!,
+      compilerOptions: { ...options, noEmit: true },
+    })),
+  })
+  const programs = snapshot.operation.createdPrograms
+  if (programs.length !== configs.length) throw new Error('Missing native TypeScript project')
+  const sources = await Promise.all(programs.map((program) => program.getSourceFileNames()))
+  const views = names.map((name) => programs[owner.get(name)!]!)
+  const directory = dirname(resolve(root, config.runtime))
+  const runtime = configs[primary]!.options
+  const runtimeJSX = (options: (typeof configs)[number]['options']) =>
+    JSON.stringify([options.jsx, options.jsxImportSource ?? 'react'])
+  const resolutions = new Map<string, string>()
+  const rootPrefix = root + sep
+  const loads = new Map<string, { from: string; specifier: string; source?: string }>()
+  const requireRuntimeTarget = (from: string, specifier: string, source?: string) =>
+    loads.set(JSON.stringify([from, specifier, source]), { from, specifier, source })
+  const packageCache = new Map<string, Set<string>>()
+  const filePackages = (folder: string): Set<string> => {
+    const cached = packageCache.get(folder)
+    if (cached) return cached
+    const parent = folder === root ? new Set<string>() : filePackages(dirname(folder))
+    let packages = parent
+    const file = resolve(folder, 'package.json')
+    if (ts.sys.fileExists(file)) {
+      const manifest = JSON.parse(readFileSync(file, 'utf8'))
+      packages = new Set(parent)
+      for (const scope of [
+        'dependencies',
+        'devDependencies',
+        'optionalDependencies',
+        'peerDependencies',
+      ])
+        for (const [name, version] of Object.entries(manifest[scope] ?? {}))
+          if (typeof version === 'string' && /^(?:file|link|workspace|portal):/.test(version))
+            packages.add(name)
+    }
+    packageCache.set(folder, packages)
+    return packages
+  }
+  const resolutionOf = async (program: Program, source: SourceFile) => {
+    const files: string[] = []
+    const lexical = ts.createSourceFile(source.fileName, source.text, ts.ScriptTarget.Latest, true)
+    const typeOnly = new Set<number>()
+    for (const statement of lexical.statements) {
+      if (ts.isImportDeclaration(statement) && statement.importClause?.isTypeOnly)
+        typeOnly.add(statement.moduleSpecifier.getStart(lexical))
+      if (ts.isExportDeclaration(statement) && statement.isTypeOnly && statement.moduleSpecifier)
+        typeOnly.add(statement.moduleSpecifier.getStart(lexical))
+    }
+    const literals = source.imports.filter(
+      (entry): entry is StringLiteral => entry.kind === SyntaxKind.StringLiteral,
+    )
+    const resolutions = await Promise.all(
+      literals.map((specifier) =>
+        program.getResolvedModuleFromModuleSpecifier(specifier, source.fileName),
+      ),
+    )
+    for (const [index, specifier] of literals.entries()) {
+      const record = resolutions[index]
+      const imported = record?.resolvedFileName
+      const spec = specifier.text
+      files.push(imported ?? '')
+      // Type-only declarations retain structural ancestry but do not load a runtime module.
+      if (typeOnly.has(specifier.getStart(source))) continue
+      const packageName = spec
+        .split('/')
+        .slice(0, spec.startsWith('@') ? 2 : 1)
+        .join('/')
+      const importer = dirname(source.fileName)
+      if (filePackages(importer).has(packageName)) {
+        unsupported(
+          `Local package ${packageName} needs source provenance in ${relative(root, source.fileName)}`,
+        )
+        continue
+      }
+      if (!imported?.startsWith(rootPrefix) || /(?:^|[/\\])node_modules[/\\]/.test(imported))
+        continue
+      requireRuntimeTarget(source.fileName, spec, imported)
+    }
+    return JSON.stringify(files)
+  }
+  // An imported source may appear in several native views. Its ancestry can be shared only
+  // if those views agree on its dependencies and on the runtime used for its JSX.
+  for (const [index, program] of programs.entries()) {
+    const namesInView = sources[index]!.filter((name) => measured.has(name))
+    await Promise.all(
+      namesInView.map(async (name) => {
+        const source = await program.getSourceFile(name)
+        if (!source) throw new Error(`Missing configured TypeScript source: ${name}`)
+        if (
+          name.endsWith('.tsx') &&
+          (runtime.jsx !== ts.JsxEmit.ReactJSX ||
+            runtimeJSX(configs[index]!.options) !== runtimeJSX(runtime) ||
+            /@jsx(?:Factory|Frag|ImportSource|Runtime)?\b/.test(source.text))
+        )
+          unsupported(
+            `JSX runtime disagrees with ${relative(root, directory)} in ${relative(root, name)}`,
+          )
+        if (name.endsWith('.tsx'))
+          for (const suffix of ['jsx-runtime', 'jsx-dev-runtime'])
+            requireRuntimeTarget(name, `${runtime.jsxImportSource ?? 'react'}/${suffix}`)
+        const resolved = await resolutionOf(program, source)
+        if (resolutions.has(name) && resolutions.get(name) !== resolved)
+          unsupported(
+            `TypeScript projects resolve different dependencies in ${relative(root, name)}`,
+          )
+        resolutions.set(name, resolved)
+      }),
+    )
+  }
+  if (!problems.length && loads.size) {
+    const requests = [...loads.values()]
+    // Load no application code. Ask a fresh Bun process in the verifier's directory
+    // to resolve the statically identified imports with the same startup context.
+    const lookup = spawnSync(
+      process.execPath,
+      [
+        '--eval',
+        `
+      import { realpathSync } from 'node:fs'
+      import { dirname } from 'node:path'
+      const requests = await Bun.stdin.json()
+      const targets = requests.map(({ from, specifier }) => {
+        try { return realpathSync(Bun.resolveSync(specifier, dirname(from))) }
+        catch { return null }
+      })
+      console.log(JSON.stringify(targets))
+    `,
+      ],
+      {
+        cwd: directory,
+        input: JSON.stringify(requests),
+        encoding: 'utf8',
+      },
+    )
+    let targets: unknown
+    if (lookup.status === 0) {
+      try {
+        targets = JSON.parse(lookup.stdout)
+      } catch {}
+    }
+    if (!Array.isArray(targets) || targets.length !== requests.length)
+      unsupported('Bun could not establish the configured runtime import targets')
+    else
+      requests.forEach(({ from, specifier, source }, index) => {
+        const actual = targets[index]
+        if (source !== undefined) {
+          if (actual !== source)
+            unsupported(
+              `Bun and TypeScript resolve ${specifier} differently in ${relative(root, from)}`,
+            )
+        } else if (
+          typeof actual !== 'string' ||
+          (actual.startsWith(rootPrefix) && !actual.includes(sep + 'node_modules' + sep))
+        ) {
+          unsupported(
+            `JSX runtime ${specifier} must resolve to an installed package in ${relative(root, from)}`,
+          )
+        }
+      })
+  }
+  return { programs, sources, views, problems: [...new Set(problems)] }
+}

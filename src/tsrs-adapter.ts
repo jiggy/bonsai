@@ -19,6 +19,9 @@ import {
 import { sourceCompilerOptions } from './compiler-options.ts'
 import { Timer } from './timing.ts'
 import { nativeBinary } from './native-install.ts'
+import { nativeProjects } from './tsrs-projects.ts'
+import { isTypeScriptFile } from './typescript-files.ts'
+import type { TypeScriptProjects } from './typescript-projects.ts'
 
 type Span = Map<string, ts.Node>
 type RemoteSpan = Map<string, NativeNode>
@@ -132,6 +135,7 @@ export async function createTsrsProgram(
   cwd: string,
   timer?: Timer,
   signal?: AbortSignal,
+  configured?: { projects: TypeScriptProjects; binding: string; defaultRuntime: boolean },
 ) {
   const symbolKeys = new WeakMap<NativeSymbol, string>()
   const keyOf = (symbol: NativeSymbol) => {
@@ -215,17 +219,32 @@ export async function createTsrsProgram(
     })())
   try {
     if (signal?.aborted) throw new Error('Rust analysis interrupted')
-    const scriptFiles = files.filter((file) => /\.[cm]?ts$/.test(file))
+    const scriptFiles = files.filter(
+      configured ? isTypeScriptFile : (file) => /\.[cm]?ts$/.test(file),
+    )
     const names = scriptFiles.map((file) => resolve(root, file))
     // Retain the close event before initialization can fail or hang.
     await client.connect()
     retainServer()
     if (signal?.aborted) throw new Error('Rust analysis interrupted')
-    const nativeProgram = await api.createProgram(
-      names,
-      options as unknown as NativeCompilerOptions,
-    )
-    const checker = nativeProgram.getProject().checker
+    const configuredPrograms = configured
+      ? await nativeProjects(
+          api,
+          root,
+          configured.projects,
+          names,
+          configured.binding,
+          configured.defaultRuntime,
+        )
+      : undefined
+    if (configuredPrograms?.problems.length)
+      return { program: undefined, problems: configuredPrograms.problems, close }
+    const programs = configuredPrograms?.programs ?? [
+      await api.createProgram(names, options as unknown as NativeCompilerOptions),
+    ]
+    const views = configuredPrograms?.views ?? names.map(() => programs[0]!)
+    const checkers = views.map((program) => program.getProject().checker)
+    const checkerByFile = new Map(names.map((file, index) => [canonical(file), checkers[index]!]))
 
     const localFiles = new Map<string, ts.SourceFile>()
     // A reference can only reach an owned declaration/export or an adapter binding.
@@ -315,14 +334,18 @@ export async function createTsrsProgram(
     // Attach rejection handlers to both tasks before lexical I/O can fail.
     // Preserve native failure precedence and await both before closing its server.
     const [nativeDiagnostics, lexical] = await Promise.allSettled([
-      Promise.all([
-        nativeProgram.getConfigFileParsingDiagnostics(),
-        nativeProgram.getProgramDiagnostics(),
-        nativeProgram.getSyntacticDiagnostics(),
-        nativeProgram.getBindDiagnostics(),
-        nativeProgram.getGlobalDiagnostics(),
-        nativeProgram.getSemanticDiagnostics(),
-      ]),
+      Promise.all(
+        programs.map((program) =>
+          Promise.all([
+            program.getConfigFileParsingDiagnostics(),
+            program.getProgramDiagnostics(),
+            program.getSyntacticDiagnostics(),
+            program.getBindDiagnostics(),
+            program.getGlobalDiagnostics(),
+            program.getSemanticDiagnostics(),
+          ]),
+        ),
+      ).then((all) => all.flat()),
       prepareLexical(),
     ])
     if (nativeDiagnostics.status === 'rejected') throw nativeDiagnostics.reason
@@ -348,16 +371,27 @@ export async function createTsrsProgram(
     const graphTimer = new Timer()
     timer?.start('graph', graphTimer)
     graphTimer.start('metadata')
-    const allNames = await nativeProgram.getSourceFileNames()
+    const sourceNames = configuredPrograms?.sources ?? [await programs[0]!.getSourceFileNames()]
+    const allNames = [...new Set(sourceNames.flat())]
     const metadata = await Promise.all(
-      allNames.map((file) => nativeProgram.getSourceFileMetadata(file)),
+      sourceNames.map((files, index) =>
+        Promise.all(
+          files.map(async (file) => ({
+            file: canonical(file),
+            data: await programs[index]!.getSourceFileMetadata(file),
+          })),
+        ),
+      ),
     )
-    const external = new Set(
-      allNames.filter((_file, index) => metadata[index]?.isFromExternalLibrary).map(canonical),
-    )
-    const libraries = new Set(
-      allNames.filter((_file, index) => metadata[index]?.isDefaultLibrary).map(canonical),
-    )
+    const external = new Set<string>()
+    const ordinary = new Set<string>()
+    const libraries = new Set<string>()
+    for (const { file, data } of metadata.flat()) {
+      if (data?.isFromExternalLibrary) external.add(file)
+      else ordinary.add(file)
+      if (data?.isDefaultLibrary) libraries.add(file)
+    }
+    for (const file of ordinary) external.delete(file)
     for (const file of allNames) {
       if (libraries.has(canonical(file))) continue
       // The reference directive must contain this literal attribute. Reading
@@ -382,7 +416,9 @@ export async function createTsrsProgram(
       return { program: undefined, problems, close }
     }
     graphTimer.start('native-asts')
-    const remoteFiles = await Promise.all(names.map((file) => nativeProgram.getSourceFile(file)))
+    const remoteFiles = await Promise.all(
+      names.map((file, index) => views[index]!.getSourceFile(file)),
+    )
     graphTimer.start('locations')
     for (const [index, file] of names.entries()) {
       const ast = localFiles.get(canonical(file))!
@@ -507,13 +543,18 @@ export async function createTsrsProgram(
     const symbols = new Map<string, NativeSymbol>()
     const aliases = new Map<string, NativeSymbol>()
     const locations = new Map<ts.Node, NativeSymbol | undefined>()
-    const add = (symbol: NativeSymbol | undefined) => {
-      if (symbol) symbols.set(keyOf(symbol), symbol)
+    const symbolCheckers = new Map<string, (typeof checkers)[number]>()
+    const add = (symbol: NativeSymbol | undefined, checker: (typeof checkers)[number]) => {
+      if (symbol) {
+        symbols.set(keyOf(symbol), symbol)
+        symbolCheckers.set(keyOf(symbol), checker)
+      }
       return symbol
     }
     graphTimer.start('symbols')
     const responses = await Promise.all(
       requests.map(async (entries, file) => {
+        const checker = checkers[file]!
         const identifiers = entries.filter((entry) => !entry.native)
         const nodes = entries.filter((entry) => entry.native)
         const [tokens, symbols] = await Promise.all([
@@ -543,7 +584,9 @@ export async function createTsrsProgram(
       const response = responses[file]
       if (!Array.isArray(response) || response.length !== entries.length)
         throw new Error(`Invalid native symbol batch: expected ${entries.length} results`)
-      entries.forEach((entry, index) => locations.set(entry.local, add(response[index])))
+      entries.forEach((entry, index) =>
+        locations.set(entry.local, add(response[index], checkers[file]!)),
+      )
     })
 
     graphTimer.start('exports')
@@ -555,8 +598,9 @@ export async function createTsrsProgram(
     }
     await Promise.all(
       [...importModules].map(async ([key, symbol]) => {
+        const checker = symbolCheckers.get(key)!
         const entries = await checker.getExportsOfModule(symbol)
-        entries.forEach(add)
+        entries.forEach((entry) => add(entry, checker))
         moduleExports.set(key, entries)
       }),
     )
@@ -572,24 +616,39 @@ export async function createTsrsProgram(
         throw new Error(`Unsupported native expression mapping: ${file}:${node.getStart()}`)
       return remote
     })
-    const nativeTypes = remoteExpressions.length
-      ? await checker.getTypeAtLocation(remoteExpressions)
-      : []
-    if (!Array.isArray(nativeTypes) || nativeTypes.length !== remoteExpressions.length)
-      throw new Error(`Invalid native type batch: expected ${remoteExpressions.length} results`)
     const types = new Map<ts.Node, NativeType>()
-    const typeSymbols = new Map<number, NativeSymbol | undefined>()
-    const properties = new Map<string, NativeSymbol | undefined>()
-    nativeTypes.forEach((type, index) => types.set(expressions[index], type))
-    const uniqueTypes = new Map(nativeTypes.map((type) => [type.id, type]))
+    const typeSymbols = new Map<NativeType, NativeSymbol | undefined>()
+    const typeCheckers = new Map<NativeType, (typeof checkers)[number]>()
+    const properties = new Map<NativeType, Map<string, NativeSymbol | undefined>>()
+    const byChecker = new Map<(typeof checkers)[number], number[]>()
+    for (const [index, node] of expressions.entries()) {
+      const checker = checkerByFile.get(canonical(node.getSourceFile().fileName))!
+      const entries = byChecker.get(checker) ?? []
+      entries.push(index)
+      byChecker.set(checker, entries)
+    }
     await Promise.all(
-      [...uniqueTypes.values()].map(async (type) => {
-        typeSymbols.set(type.id, add(await type.getSymbol()))
+      [...byChecker].map(async ([checker, indices]) => {
+        const resolved = await checker.getTypeAtLocation(
+          indices.map((index) => remoteExpressions[index]!),
+        )
+        if (!Array.isArray(resolved) || resolved.length !== indices.length)
+          throw new Error(`Invalid native type batch: expected ${indices.length} results`)
+        resolved.forEach((type, offset) => {
+          types.set(expressions[indices[offset]!]!, type)
+          typeCheckers.set(type, checker)
+        })
       }),
     )
-    const selections = new Map<string, { type: NativeType; name: string }>()
-    nativeTypes.forEach((type, index) => {
-      const symbol = typeSymbols.get(type.id)
+    await Promise.all(
+      [...typeCheckers].map(async ([type, checker]) => {
+        typeSymbols.set(type, add(await type.getSymbol(), checker))
+      }),
+    )
+    const selections = new Map<NativeType, Set<string>>()
+    for (const element of elements) {
+      const type = types.get(element.expression)!
+      const symbol = typeSymbols.get(type)
       if (
         !symbol?.declarations.some(
           (declaration) =>
@@ -597,14 +656,28 @@ export async function createTsrsProgram(
             !external.has(canonical(declaration.path)),
         )
       )
-        return
-      const selector = elements[index].argumentExpression
-      if (ts.isStringLiteralLike(selector))
-        selections.set(`${type.id}\0${selector.text}`, { type, name: selector.text })
-    })
+        continue
+      const selector = element.argumentExpression
+      if (ts.isStringLiteralLike(selector)) {
+        const selected = selections.get(type) ?? new Set<string>()
+        selected.add(selector.text)
+        selections.set(type, selected)
+      }
+    }
     await Promise.all(
-      [...selections].map(async ([key, { type, name }]) => {
-        properties.set(key, add(await checker.getPropertyOfType(type, name)))
+      [...selections].map(async ([type, names]) => {
+        const checker = typeCheckers.get(type)!
+        properties.set(
+          type,
+          new Map(
+            await Promise.all(
+              [...names].map(
+                async (name) =>
+                  [name, add(await checker.getPropertyOfType(type, name), checker)] as const,
+              ),
+            ),
+          ),
+        )
       }),
     )
 
@@ -613,7 +686,8 @@ export async function createTsrsProgram(
       [...symbols.values()]
         .filter((symbol) => symbol.flags & SymbolFlags.Alias)
         .map(async (symbol) => {
-          const target = add(await checker.getAliasedSymbol(symbol))
+          const checker = symbolCheckers.get(keyOf(symbol))!
+          const target = add(await checker.getAliasedSymbol(symbol), checker)
           if (target) aliases.set(keyOf(symbol), target)
         }),
     )
@@ -679,11 +753,19 @@ export async function createTsrsProgram(
         return fileMap.get(file) as unknown as ts.Declaration
       return resolvedDeclarations.get(handleKey(handle))
     }
-    const views = new Map<string, SymbolView>()
+    const symbolViews = new Map<string, SymbolView>()
+    const viewKey = (symbol: NativeSymbol) => {
+      if (!configured || symbol.flags & SymbolFlags.Alias || symbol.declarations.length !== 1)
+        return keyOf(symbol)
+      const declaration = symbol.declarations[0]!
+      return nativeFiles.has(canonical(declaration.path))
+        ? JSON.stringify(['declaration', handleKey(declaration), symbol.name])
+        : keyOf(symbol)
+    }
     const symbolView = (symbol: NativeSymbol | undefined): ts.Symbol | undefined => {
       if (!symbol) return undefined
-      const key = keyOf(symbol)
-      let view = views.get(key)
+      const key = viewKey(symbol)
+      let view = symbolViews.get(key)
       if (!view) {
         view = {
           flags: symbol.flags & SymbolFlags.Alias ? ts.SymbolFlags.Alias : ts.SymbolFlags.None,
@@ -707,23 +789,28 @@ export async function createTsrsProgram(
           },
           getName: () => symbol.name,
         }
-        views.set(key, view)
+        symbolViews.set(key, view)
       }
       return view as ts.Symbol
     }
-    const typeViews = new Map<number, TypeView>()
+    const typeViews = new Map<NativeType, TypeView>()
     const typeView = (type: NativeType): ts.Type => {
-      let view = typeViews.get(type.id)
+      let view = typeViews.get(type)
       if (!view) {
-        view = { getSymbol: () => symbolView(typeSymbols.get(type.id)) }
-        typeViews.set(type.id, view)
+        view = { getSymbol: () => symbolView(typeSymbols.get(type)) }
+        typeViews.set(type, view)
       }
       return view as ts.Type
     }
     const viewSymbols = new Map<ts.Symbol, NativeSymbol>()
     symbols.forEach((symbol) => viewSymbols.set(symbolView(symbol)!, symbol))
     const viewTypes = new Map<ts.Type, NativeType>()
-    nativeTypes.forEach((type) => viewTypes.set(typeView(type), type))
+    typeCheckers.forEach((_checker, type) => viewTypes.set(typeView(type), type))
+    const exportsByView = new Map(
+      [...importModules].map(
+        ([key, symbol]) => [viewKey(symbol), moduleExports.get(key) ?? []] as const,
+      ),
+    )
     const semantic = {
       getSymbolAtLocation: (node: ts.Node) => symbolView(locations.get(node)),
       getAliasedSymbol: (symbol: ts.Symbol) => {
@@ -734,7 +821,7 @@ export async function createTsrsProgram(
       getExportsOfModule: (symbol: ts.Symbol) => {
         const native = viewSymbols.get(symbol)
         if (!native) throw new Error('Unrecognized native module symbol')
-        return (moduleExports.get(keyOf(native)) ?? []).map((entry) => symbolView(entry)!)
+        return (exportsByView.get(viewKey(native)) ?? []).map((entry) => symbolView(entry)!)
       },
       getTypeAtLocation: (node: ts.Node) => {
         const type = types.get(node)
@@ -747,7 +834,7 @@ export async function createTsrsProgram(
       getPropertyOfType: (type: ts.Type, name: string) => {
         const native = viewTypes.get(type)
         if (!native) throw new Error('Unrecognized native namespace type')
-        return symbolView(properties.get(`${native.id}\0${name}`))
+        return symbolView(properties.get(native)?.get(name))
       },
     }
     const program = {

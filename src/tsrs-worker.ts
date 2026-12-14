@@ -9,6 +9,7 @@ import ts from 'typescript'
 import { withBinding } from './inventory.ts'
 import { isDeclarativeRegistry, registryScopeProblem } from './binding-registry.ts'
 import type { HttpRoutes } from './http-routes.ts'
+import type { TypeScriptProjects } from './typescript-projects.ts'
 
 type Request = {
   protocol: 2
@@ -17,6 +18,8 @@ type Request = {
   bindings: string
   cwd: string
   httpRoutes?: HttpRoutes
+  typescript?: TypeScriptProjects
+  defaultRuntime?: boolean
 }
 
 const cancellation = new AbortController()
@@ -31,8 +34,19 @@ async function analyze(request: Request) {
     const root = realpathSync(request.root)
     timer.start('measurement')
     const inputs = withBinding(request.files, request.bindings)
-    const source = measureSource(root, inputs)
-    const adapter = await createTsrsProgram(root, inputs, request.cwd, timer, cancellation.signal)
+    const source = measureSource(root, inputs, request.typescript !== undefined)
+    const adapter = await createTsrsProgram(
+      root,
+      inputs,
+      request.cwd,
+      timer,
+      cancellation.signal,
+      request.typescript && {
+        projects: request.typescript,
+        binding: request.bindings,
+        defaultRuntime: request.defaultRuntime === true,
+      },
+    )
     try {
       source.problems.push(...adapter.problems)
       if (adapter.program) {
@@ -43,6 +57,7 @@ async function analyze(request: Request) {
           source,
           adapter.program,
           request.httpRoutes,
+          request.typescript !== undefined,
         )
         if (inputs !== request.files) {
           const registry = adapter.program.getSourceFile(resolve(root, request.bindings))

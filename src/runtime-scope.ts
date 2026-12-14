@@ -2,6 +2,7 @@ import ts from 'typescript'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isTsxFile } from './typescript-files.ts'
 
 type Transpiler = { transformSync(text: string): string }
 type BunRuntime = {
@@ -96,7 +97,7 @@ export function runtimeCoverageScope(root: string, files: string[]) {
   } catch {}
   return (ast: ts.SourceFile): boolean | undefined => {
     if (ast.isDeclarationFile) return false
-    if (!transpiler || !defaultMode(ast.fileName, true)) return undefined
+    if (isTsxFile(ast.fileName) || !transpiler || !defaultMode(ast.fileName, true)) return undefined
     if (
       (ast as ts.SourceFile & { parseDiagnostics: readonly ts.Diagnostic[] }).parseDiagnostics
         .length

@@ -8,6 +8,7 @@ import { serialize, deserialize } from 'node:v8'
 import type { ExecutionIdentity } from './identity.ts'
 import type { RustProgram } from './rust-process.ts'
 import type { ActionRequest, ActionResult, Config } from './model.ts'
+import { configuredRuntime } from './typescript-projects.ts'
 
 /** No verifier descriptor is open while the application's runtime can execute. */
 export async function runActionPlan(
@@ -30,6 +31,7 @@ export async function runActionPlan(
   const key = randomBytes(32)
   const { NODE_TEST_CONTEXT: _testContext, ...workerEnv } = process.env
   const child = spawn(process.execPath, [fileURLToPath(new URL('./worker.ts', import.meta.url))], {
+    cwd: config.typescript ? configuredRuntime(root, config.typescript) : undefined,
     env: { ...workerEnv, ...(session !== undefined && { BONSAI_NATIVE_SESSION: session }) },
     detached: process.platform !== 'win32',
     stdio: ['pipe', 'ignore', 'ignore'],

@@ -4,6 +4,7 @@ import { resolve } from 'node:path'
 import { createRequire } from 'node:module'
 import { isDeepStrictEqual } from 'node:util'
 import { inventory, fingerprint, withBinding, type RetainedFingerprint } from './inventory.ts'
+import { validateTypeScriptProjects } from './typescript-projects.ts'
 import { buildSnapshot } from './retention.ts'
 import { runEvidence, verificationPlan } from './evidence.ts'
 import { validatePolicy } from './policy.ts'
@@ -80,6 +81,11 @@ export function readConfig(
   )
     throw new Error('Configuration exclude must be an array of non-empty ignore patterns')
   validatePolicy(config.policy)
+  if (config.typescript !== undefined) {
+    validateTypeScriptProjects(config.typescript)
+    if (!/\.[cm]?ts$/.test(config.bindings))
+      throw new Error('Configured TypeScript projects require a TypeScript action registry')
+  }
   validateHttpRoutes(config.httpRoutes, config.bindings)
   validateRunnerRequirements(config.runners)
   validateIntent(config.intent)
@@ -154,7 +160,7 @@ export async function snapshot(
     ] as const
     const collected = collectSource
       ? await collectSource(...collectionInputs)
-      : await collectRustSource(...collectionInputs, config.httpRoutes)
+      : await collectRustSource(...collectionInputs, config.httpRoutes, config.typescript)
     const source = collected.source
     if ('identity' in collected) identity = collected.identity
     if (!identity && !collected.interrupted) throw new Error('Missing source analysis identity')

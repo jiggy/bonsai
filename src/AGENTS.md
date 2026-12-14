@@ -189,6 +189,11 @@ TypeScript `check` and `explain` use pinned tsrs diagnostics and semantics. Nati
 
 Prefetch symbols for the graph's consumed nodes: identifiers, literal dynamic-import specifiers, component declaration names, and binding-loader target expressions. Retain whole property-call callees only for direct variable initializers, the form required by the binding loader; ordinary calls use their property-name identifiers. Preserve unsupported-declaration facts and loader expression exceptions when narrowing requests. Group dynamic module identities before asynchronous export lookups so repeated imports issue one lookup per module within that fresh analysis.
 
+Configured TypeScript projects share an inventory and native snapshot. Reject overlapping
+owners, inconsistent dependency targets and unproved local package copies. Use the actual
+configured Bun worker directory for verification. Keep the local config chain and package
+boundaries in the fingerprint. See [TypeScript projects](../docs/usage.md#typescript-projects-and-tsx).
+
 Native semantic batches must return exactly one result per requested location;
 truncated or surplus batches fail before source facts can be admitted.
 
