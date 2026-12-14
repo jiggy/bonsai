@@ -23,87 +23,76 @@ Use the [adoption guide](adoption.md) for your first project, the [CLI reference
 | `bonsai help [command]` | Show help, or capabilities with `--json` |
 | `bonsai version` | Show the installed version |
 
-See the [generated CLI reference](cli.md) for every flag, default, and example.
+The [generated CLI reference](cli.md) lists flags, defaults, and examples.
 Root and command help support `-h` (concise), `--help` (complete), and `--json`.
-`--help` skips project work; output modes still validate so conflicting formats
-produce an error instead of silently selecting one.
+`--help` skips project work and still rejects conflicting output modes.
+Terminals default to human output and pipes to headerless tab-separated records.
+Machine data goes to stdout. Progress and diagnostics go to stderr.
+`--json` returns the complete stable report. Add `--pretty` for indentation in a
+pipe. [Check results](#read-a-check-result)
 
-Terminals default to human output. Pipes default to headerless tab-separated
-records. Machine data goes to stdout. Progress and diagnostics go to stderr.
-Use `--json` for the complete stable report and `--pretty` to indent it in a pipe.
-See [check results](#read-a-check-result) for stream, detail, and quiet behavior.
 File targets accept project-relative paths (including `./`) and absolute paths.
-Recovery commands preserve the effective root, base, policy, and explicit engine
-options.
+Recovery commands preserve the effective root, base, policy, and explicit engine.
 
 ### Save an offline check report
 
-Every evaluated `bonsai check` saves an interactive, standalone HTML report to
-`.bonsai/report.html` alongside the normal terminal, JSON, or plain result.
-Use `--report PATH` to choose another destination or `--no-report` to skip the file,
-including when checking a read-only project. These two options are mutually exclusive.
-Report paths resolve against `--root`; `--quiet` suppresses hints and still saves the file.
-The report includes file cost versus specification
-reach, nested retained-token inventory, mixed files with components lacking links,
-specification footprints, effective settings, bindings, and recorded verification.
-Fonts and interactions are embedded; opening it needs no server or network access.
+Every evaluated `bonsai check` saves `.bonsai/report.html` alongside the normal
+terminal, JSON, or plain result. Choose either `--report PATH` for a different
+destination or `--no-report` to skip the file, including on read-only projects.
+Paths resolve against `--root`. Human path hints go to stderr unless `--quiet`.
+The HTML embeds its fonts and interactions for offline inspection of file cost
+versus specification reach, nested inventory, mixed files with unlinked
+components, specification footprints, effective settings, bindings, and verification.
 
-A rejected or incomplete check still produces its report after an evaluated
-snapshot is available. Setup errors before that point retain the ordinary error
-output. An incomplete report labels its budget quantities as provisional and
-shows the recorded blocker beside the next action. A size-only rejection leads
-to the retained inventory for review. The HTML uses the same decision and
-collected facts; it does not run
-handlers or analysis again, infer runtime coverage, or earn additional allowance.
-Missing or mismatched evidence stays unavailable, and partial source facts remain
-explicit. Supporting runner and structural facts stay separate from specification
-ancestry and retained-token accounting.
+An evaluated rejection or incomplete check still saves the report. Earlier setup
+errors use ordinary error output. An incomplete report labels budget figures
+provisional and pairs the recorded blocker with the next action. A size-only
+rejection leads to the retained inventory. The HTML projects the recorded
+decision without rerunning handlers or analysis, inferring runtime coverage, or
+adding allowance. Missing or mismatched evidence stays unavailable. Partial source,
+supporting runner, and structural facts stay explicit and separate from ancestry
+and retained cost.
 
-The default or explicit destination and its temporary sibling must be outside the effective maintained
-inventory or within its saved exclusions. Bonsai refuses source, policy, lockfile,
-and symlink destinations before executing handlers; it never silently changes the
-inventory. Existing initialization excludes `.bonsai`. If an older configuration maintains
-that directory, choose an already excluded destination or use `--no-report`; Bonsai
-doesn't add an exclusion automatically. Rendering and atomic file
-delivery remain under the command deadline, outside candidate feedback. A failed
-or interrupted write preserves the previous complete file. Delivery errors are
-separate from the gate decision: existing rejection/incomplete exit statuses remain;
-a passing check with failed report delivery exits with a runtime/permission error.
-Human report-path hints go to stderr and respect `--quiet`.
+The destination and its temporary sibling must lie outside the effective
+maintained inventory or match saved exclusions. Bonsai refuses source, policy,
+lockfile, and symlink destinations before running handlers. The initializer
+excludes `.bonsai`. If an older configuration maintains it, choose an already
+excluded destination or use `--no-report`. Saving a report never changes scope.
+The command deadline covers rendering and atomic delivery. Candidate feedback
+ends earlier. A failed or interrupted write preserves the previous complete file
+and any rejection or incomplete exit status. Failed delivery after a pass exits
+with a runtime or permission error.
 
 [Timing](#measure-check-duration)
 
 ### Start using Bonsai in a project
 
-Run `bonsai init` in an existing project, or `bonsai init --root path/to/project`.
-It creates `bonsai.json` with a detected maintained inventory and initial policy;
-no knowledge of the configuration schema is needed. Existing configuration and
-application files are never overwritten, and initialization never runs handlers
-or package scripts. A missing project configuration suggests this command directly.
+Run `bonsai init` in your project or `bonsai init --root path/to/project` to
+create `bonsai.json` with a detected inventory and initial policy. Missing
+configuration also suggests this command. Initialization preserves existing
+configuration and application files and runs no handlers or package scripts.
 
-Initialization reuses root-level `bindings.ts`, `bonsai.bindings.ts`, `bindings.py`, then `bonsai_bindings.py`, and
-existing `.feature` files in the selected project. A directory with its own
-`bonsai.json` is a separate project; its inventory and contracts stay outside the
-parent's scope. If absent, initialization creates `bonsai_bindings.py` for Python-only discovery, otherwise `bonsai.bindings.ts`, with an empty
-actions registry and a commented scenario in `features/bonsai.feature`. Connect
-your real named handlers and uncomment/adapt scenarios for their observable results.
-These starters earn no behavior allowance and cannot produce a passing gate.
+It reuses existing `.feature` files and the first root binding in this order:
+`bindings.ts`, `bonsai.bindings.ts`, `bindings.py`, `bonsai_bindings.py`.
+A missing registry starts empty in `bonsai_bindings.py` for Python-only
+discovery or `bonsai.bindings.ts` otherwise. A project without specifications starts
+with a commented scenario in `features/bonsai.feature`. Connect real named
+handlers and uncomment or adapt the scenarios to check their observable
+results. The starters alone earn no allowance and cannot pass.
 
-Discovery honors root and nested project `.gitignore` files, including negations.
-It also skips VCS metadata, dependencies, build/cache outputs, `.direnv`, lockfiles,
-symlinks, and nested Bonsai projects by default. The result lists skipped paths.
-These rules are saved as Gitignore-style `exclude` patterns in `bonsai.json`.
-Maintained directories include future authored files while the saved rules filter
-future ignored/generated files. A required binding or starter path excluded by
-ignore rules produces an error before initialization writes anything.
-Review this detected scope, especially after adding new top-level paths.
-The initial budget uses the [policy defaults](#set-the-constraint); calibrate it against the first
-real baseline. `bonsai config show` displays the effective settings, then
-`bonsai check` checks the connected behavior. `init --json` reports created paths,
-detected settings, exclusions, and next steps for automation.
+Discovery honors root and nested `.gitignore` files, including negations, and
+skips VCS metadata, dependencies, build/cache outputs, `.direnv`, lockfiles, and
+symlinks by default. A nested `bonsai.json` keeps that project's inventory and
+contracts separate. The result lists skipped paths. Saved Gitignore-style
+`exclude` rules filter ignored and generated files as maintained directories
+grow. An excluded required binding or starter path blocks initialization before
+any writes. `init --json` lists created paths, detected settings, exclusions,
+and next steps.
 
-Existing configurations are preserved. To regenerate an initial setup from an
-older initializer, keep a backup in the excluded `.bonsai` directory:
+Use `bonsai config show` to review scope, especially after adding top-level
+paths. Run `bonsai check` after connecting the behavior and calibrate the
+[policy defaults](#set-the-constraint) against that baseline.
+To regenerate an older setup, back up its configuration in excluded `.bonsai`.
 
 ```sh
 mkdir -p .bonsai
@@ -111,29 +100,25 @@ mv bonsai.json .bonsai/bonsai.before-ignore-fix.json
 bonsai init
 ```
 
-Compare any previously calibrated policy with the backup before adopting the new
-configuration. Existing bindings and contracts are preserved.
+Compare any calibrated policy with the backup before adopting the new configuration.
 
 ### Configuration and environment
 
 `--root`, `--base`, and `--policy` override `BONSAI_ROOT`, `BONSAI_BASE`, and
-`BONSAI_POLICY`, respectively. The default root is the current directory; base and
-policy overrides are unset. An empty environment override is an input error.
-`config show --json` includes each value's origin. Human and plain output render
-structured policy settings as compact JSON. Project configuration stays in
-`bonsai.json` and accepts JSON comments. There are no user/system configuration
-files, persistent CLI state, telemetry, external network calls, or automatic updates.
+`BONSAI_POLICY`, respectively. Root defaults to the current directory. Base and
+policy overrides default to unset. Empty environment overrides are errors.
+`config show --json` includes each value's origin. Human and plain output show
+structured policy as compact JSON. `bonsai.json` accepts JSON comments. Bonsai
+has no user/system configuration files, persistent CLI state, telemetry,
+external network calls, or automatic updates.
 
-With `--base`, the base revision supplies the effective policy and maintained
-inventory unless `--policy` is explicit. Environment policy overrides have the
-same explicit effect and should be controlled in trusted CI. CLI timeout limits
-never increase the project's feedback budget.
-
-Checks use the saved `exclude` patterns, including when `--base` supplies them.
-They do not reread candidate `.gitignore` files or discover new project boundaries.
-Changing a candidate ignore file or adding a nested `bonsai.json` therefore cannot
-hide source from an established base inventory. Configurations without `exclude`
-continue to measure every file under their declared maintained paths.
+With `--base`, the base revision supplies policy and inventory unless the flag
+or environment supplies an explicit policy override. Control both overrides
+in trusted CI. CLI timeouts cannot increase the project's feedback budget.
+Checks apply the effective saved `exclude` patterns, including the base's when
+selected. Candidate `.gitignore` changes and new project boundaries cannot
+narrow that inventory. Without `exclude`, checks measure every file under the
+declared maintained paths.
 
 TypeScript projects can declare literal method and path actions with `httpRoutes`
 in the effective configuration. The route file, method, and maintained action
@@ -163,38 +148,32 @@ run with the caller's privileges, as described under Limits.
 
 ### Concurrent and serial verification
 
-`bonsai check` runs scenarios concurrently by default. It selects one worker per
-available CPU using the runtime's `availableParallelism()`, bounded by the number
-of scenarios. Each scenario gets fresh application modules in its own subprocess;
-steps within that scenario execute in order. Result ordering follows the contracts.
-
-Use `--serial` when scenarios depend on earlier scenarios' state or share external
-resources that cannot run concurrently:
+`bonsai check` defaults to concurrent scenarios, with one worker per available
+CPU (`availableParallelism()`) up to the scenario count. Each scenario gets a
+fresh subprocess even on one CPU. Steps execute in order within a scenario,
+and results follow contract order. Use `--serial` for dependent scenarios or
+shared external resources that cannot support concurrent access.
 
 ```sh
 bonsai check --serial --verbose
 ```
 
-Serial mode runs scenarios in contract order in one fresh subprocess, sharing
-application modules for that run. Concurrent processes still share files,
-databases, and services, so independent scenarios must not interfere through them.
-A one-CPU concurrent run still isolates application state between scenarios;
-`--serial` explicitly selects shared state.
+Serial mode shares application modules in one fresh subprocess and executes
+scenarios in contract order. Concurrent processes still share files, databases,
+and services. Keep independent scenarios from interfering through them.
 
-Execution mode is a command choice, not a `bonsai.json` setting. Remove the old
-`verification` block if present. JSON check reports expose the selected profile
-and worker count in `snapshot.verification`; evidence must match that profile.
-Every observation remains required, and all workers share the saved feedback
-deadline, including startup and cleanup. Each execution lane can reuse lexical
-initialization for nested checks; every analysis still creates a fresh native
-compiler process and program.
+Select the execution mode on the command line and remove any legacy
+`verification` block from `bonsai.json`. Evidence must match the profile in
+`snapshot.verification`, which also reports worker count. All observations
+remain required under one feedback deadline, including worker startup and
+cleanup. Each lane can reuse lexical initialization for nested checks. Each
+analysis creates a fresh native compiler process and program.
 
-The verifier evaluates assertions without importing handlers. JavaScript
-handlers get a separate heap and private native port without a verifier IPC
-descriptor or open bootstrap input. Only the subprocess main runtime holds
-the signing key and writes the authenticated result after the candidate stops.
-Selected values must be transferable. Candidate IPC, public parent-port messages,
-and heap inspection cannot replace evidence.
+The verifier evaluates assertions outside the application. JavaScript handlers
+transfer selected values over a private native port from a separate heap. They
+have no verifier IPC descriptor or open bootstrap input. The subprocess main
+runtime alone holds the key and authenticates the result after the candidate stops.
+Candidate IPC, public parent-port messages, and heap inspection cannot supply evidence.
 [Application and verifier boundary](https://github.com/jiggy/bonsai/blob/main/docs/design.md#application-and-verifier-boundary)
 
 ### Exit codes
@@ -227,11 +206,14 @@ diagnostic status.
 
 ### Read a check result
 
-`Incomplete` means setup, analysis, or required evidence is missing. Resolve the
-blocking issues before acting on the provisional budget and ancestry findings.
-If verification was skipped, the report says `not run`; those checks have not
-failed assertions. `--verbose` includes grouped provisional findings, and JSON keeps
-the complete underlying facts.
+`Incomplete` means setup, analysis, or required evidence is missing. Fix blockers
+before acting on provisional ancestry or budget findings under the
+[selected budget](#set-the-constraint). The report labels skipped verification
+`not run` separately from failed assertions. `Rejected` means a requirement failed,
+such as assertions, ancestry,
+or budget. `Pass` requires all evidence and policy conditions. Raising the budget
+cannot repair unbound handlers or unsupported analysis.
+[Diagnose a size rejection](#diagnose-a-size-rejection)
 
 Human rejected and incomplete check reports go to stderr; successful reports go
 to stdout. Blocking alerts use red `✗` indicators and readable alert text, incomplete
@@ -240,56 +222,44 @@ reserved for structure. These meanings survive wrapping and remain explicit with
 `--no-color` or ASCII output. JSON and plain records keep their stdout schemas and
 contain no ANSI styling.
 
-Human findings are grouped by cause and file. `--verbose` adds source expressions,
-assertion details, and provisional ancestry and overrides `--quiet`.
-`--limit N` bounds human check and explanation entries (default 20).
-`--limit 0` requests every entry. `--quiet` suppresses ordinary human results,
-metrics, progress, and retry hints. Errors, repairs, and explicit JSON/plain
-output remain available. Machine records retain every entry.
+Human findings group by cause and file. `--verbose` overrides `--quiet` and adds
+source expressions, assertion details, and grouped provisional ancestry. `--limit N`
+bounds human check and explanation entries (default 20). `--limit 0` shows all entries.
+`--quiet` hides ordinary human results, metrics, progress, and retry hints. Errors,
+repairs, and explicit JSON or plain output remain available. Machine records stay complete.
 
-The human **Product review** section groups findings by commitment so each
-commitment uses one entry under `--limit`. It shows the UTC assessment date
-and selects open decisions ahead of pending details and established experiment
-history. The offline report shows established findings under **Experiment history**,
-with their recorded evidence, limitations, and guardrails. Commitments with the same
-declared objective appear together under its outcome and metric reference.
-The group includes pending experiments, with recorded inconclusive evidence
-and any limits. Its next command looks up current commitments and past experiments
-for that objective. Check JSON includes the complete advisory `productReview`
-projection whenever effective intent is configured, independently of `--limit`.
-For experimental commitments, an optional `bet.guardrail` shows an operational
-status, summary, and source alongside the product finding. A breach or
-inconclusive guardrail prompts a review before the maintainer decides what to
-keep, even when the product hypothesis is supported. Bonsai reads the finding
-from effective intent for this advisory and uses executable verification and
-configured policy for gate acceptance.
+The advisory **Product review** comes from effective intent. It shows the UTC
+assessment date and uses one entry per commitment under `--limit`, prioritizing
+open decisions before pending details and history. Shared objectives group
+commitments by outcome and metric, including pending experiments with any
+inconclusive evidence and limitations. The suggested lookup finds related
+current commitments and past experiments. The offline **Experiment history**
+includes established findings with evidence, limitations, and guardrails.
+With effective intent, check JSON includes the complete `productReview`.
 
-An unknown objective ID appears as a review advisory. A
-retiring commitment shows its recorded obligation and migration plan alongside
-a command to preview withdrawal. Treat these entries as review prompts while
-the executable plan governs acceptance.
+An experimental commitment's optional `bet.guardrail` shows operational status,
+summary, and source beside the product finding. Review breaches and inconclusive
+guardrails even when the hypothesis is supported. Unknown objectives prompt
+review. Retiring commitments show the
+obligation, migration plan, and withdrawal command. Executable verification
+and configured policy govern acceptance.
 
-Run `bonsai explain objective pickup-completion` before proposing a related
-trial. Bonsai reads the effective intent, including `--intent-base` or
-`--policy` when supplied. It shows established and retired commitments that
-have a recorded experiment for that objective, ordered by commitment ID.
-Each entry shows the lifecycle state, hypothesis, review condition, and any
-recorded finding, source, and limitations. Evidence references point to the
-decision record, where the maintainer's reasons and the original measurements
-belong. The lookup works after the trial's code, contracts, and flag are gone.
+Before proposing a related trial, run `bonsai explain objective pickup-completion`.
+The lookup reads effective intent, including `--intent-base` or `--policy`,
+without source analysis, scenario execution, or evidence retrieval. It orders
+established and retired commitments with saved experiments by ID. Their state,
+hypothesis, review condition, and recorded finding, source, and limitations
+remain visible after the trial's code, contracts, and flag are gone. Keep reasons
+and original measurements in the linked decision record.
 
-The lookup reads configuration without analyzing source, running scenarios, or
-fetching evidence. An objective with no linked records returns empty history
-and exits 0. An unknown objective exits 4 and points to the effective
-configuration. Human output obeys `--limit`.
-Human and JSON output include any saved operational guardrail with its status,
-summary, and source. JSON returns the objective, complete `experiments` array,
-and `linkedCommitments` when current experimental or retiring commitments exist.
-Plain output uses
-`objective` records with ID, outcome, and metric, then `experiment` records
-with ID, state, title, hypothesis, review, evidence status, source, and
-limitations. Text columns use JSON string escaping within each tab-separated
-record.
+An objective with no linked records returns empty history and exits 0. An
+unknown objective exits 4 and points to the effective configuration. Human
+output obeys `--limit`. Human and JSON output include saved guardrail status,
+summary, and source. JSON returns the objective, complete `experiments`, and
+`linkedCommitments` for current experimental or retiring commitments. Plain
+output uses `objective` records with ID, outcome, and metric, then `experiment`
+records with ID, state, title, hypothesis, review, evidence status, source, and
+limitations. Tab-separated text columns use JSON string escaping.
 
 Use `bonsai explain --scope-plan isolated --intent-base origin/main --json`
 to inspect the exact compiled scenario change. Choose `serial` for the
@@ -300,22 +270,18 @@ including when it finds changes. The JSON includes before and after fingerprints
 removed and added occurrences with their ordered steps, and serial order
 changes. Use the existing protected review to authorize an update to the plan.
 
-The withdrawal preview shows any recorded migration plan alongside the
-active obligation. It lists live commitments whose `bet.dependsOn` directly
-names the target, using the effective policy. These declarations are separate
-from the shared contract ancestry shown in the preview. JSON includes
-`dependentCommitments` with each ID and state. Plain output uses
-`dependent-commitment` records with the ID and state in separate columns.
+The withdrawal preview shows the active obligation with any recorded migration
+plan. It lists live commitments whose effective `bet.dependsOn` directly names
+the target, separately from shared contract ancestry. JSON returns their IDs and
+states in `dependentCommitments`. Plain `dependent-commitment` records put them
+in separate columns.
 
-When the reviewed commitment has a `bet.flag` key or URL, the preview shows that
-reference and other live commitments that declare the same exact value in the
-effective intent. These are authored declarations. Check actual flag usage
-and change exposure through the existing release tools.
-
-JSON includes `rolloutFlag.reference` and `rolloutFlag.otherCommitments`, with ID
-and state for each match. Plain output adds `rollout-flag` with the reference
-and `rollout-flag-commitment` records with ID and state. The human list honors
-`--limit`. Commitments without a flag reference omit these details.
+If the target declares a `bet.flag` key or URL, the preview shows it and other
+live commitments declaring the same exact value in effective intent. JSON uses
+`rolloutFlag.reference` and `rolloutFlag.otherCommitments`. Plain output uses
+`rollout-flag` for the reference and `rollout-flag-commitment` for matches. Each
+match includes ID and state. The human list honors `--limit`. Use existing
+release tools to check actual flag usage and exposure.
 
 When several assertions fail on one returned response, the human report shows
 that response once for the affected call. This exposes a nested command's error
@@ -323,21 +289,12 @@ alongside the failed requirements. Its diagnostic preview is limited to 2 KiB
 and marks truncation; verbose output retains individual assertion failures.
 An expected application error response can still satisfy its contract.
 
-Each blocker now includes its impact and a concrete fix. For example, a commented
-initialization starter reports its `.feature` path, explains that commented scenarios
-do not execute, and identifies an empty action registry. Untraceable runtime imports
-are grouped with their exact file, line, and expression. Fix those causes, then run
-the suggested `check` command again; merely inspecting the configuration cannot
-resolve a missing scenario or an unsupported dependency.
-
-During incomplete analysis, treat potential overage as provisional arithmetic
-under the [selected budget](#set-the-constraint). Contract surface counts unique
-action–observation pairs, and required checks include every concrete observation.
-
-`Rejected` means the gate found failed requirements such as assertions, ancestry,
-or budget. `Pass` means all required evidence and policy conditions passed. Raising
-the budget cannot resolve unbound handlers or unsupported analysis.
-[Diagnose a size rejection](#diagnose-a-size-rejection)
+Each blocker shows its impact and repair. An unfinished starter identifies its
+`.feature` path, explains why comments never run, and points out the empty action
+registry. Untraceable runtime imports show the exact file, line, and expression.
+Fix the cause and rerun the
+suggested `check` command. Surface counts unique action–observation pairs.
+Verification still requires every concrete observation.
 
 ### Measure check duration
 
@@ -349,28 +306,26 @@ bonsai check --verbose
 bonsai check --json
 ```
 
-JSON `timing` records command elapsed milliseconds and named `stages`, including
-nested base and candidate analysis. `snapshot.timing` records the candidate alone.
-Stages report `completed`, `interrupted`, or `skipped`; skipped stages have
-`elapsedMs: null`. Partial timings survive a feedback timeout even when no complete
-evidence exists. Setup errors and `--timeout` errors carry available timing on
-stderr in JSON mode.
+JSON `timing` records elapsed wall milliseconds and named `stages`, including
+base and candidate analysis. `snapshot.timing` covers the candidate alone.
+Stages are `completed`, `interrupted`, or `skipped` (`elapsedMs: null`). A feedback
+timeout preserves partial timings even without complete evidence. JSON setup and
+`--timeout` errors include available timing on stderr.
 
-Source analysis includes nested retained-size measurement, compiler setup, type
-checking, and dependency graph timings. Rust adds measured worker overhead. See [performance research and measurements](https://github.com/jiggy/bonsai/blob/main/docs/performance.md) for the
-current bottlenecks, optimizations, and Rust checker evaluation.
+Source stages include retained-size measurement, compiler setup, type checking,
+and dependency graph timing. Rust adds worker overhead.
+[Performance research and measurements](https://github.com/jiggy/bonsai/blob/main/docs/performance.md)
 
-Command elapsed time starts at the runtime clock origin and ends after console report
-preparation. It includes startup, configuration, optional base work, candidate
-collection and verification, and policy evaluation. Final serialization, output
-delivery, and cleanup are outside that reported total. The command deadline
-still covers HTML projection, serialization, delivery, and the path hint.
-`timing.feedback` reports candidate collection and verification against
-`limitMs`, up to the policy boundary before the final integrity check. Timing
-doesn't increase a deadline or change acceptance.
+Command elapsed time spans runtime clock origin through console report
+preparation, including startup, configuration, base work when selected,
+candidate collection and verification, and policy evaluation. Final serialization,
+delivery, and cleanup fall outside this total. The command deadline still covers
+HTML projection, serialization, delivery, and the path hint. `timing.feedback`
+measures candidate collection and verification against `limitMs` up to the
+policy boundary before final integrity. Timing changes neither deadline nor verdict.
 
-`--quiet` suppresses human timing metrics; explicit JSON keeps them. Plain output
-retains its eight tab-separated columns. Timings measure elapsed wall time.
+`--quiet` hides human metrics. Explicit JSON keeps them, and plain output keeps
+its eight tab-separated columns.
 
 ### Shell completions
 
@@ -708,15 +663,13 @@ bonsai check --root /path/to/project --json
 bonsai explain src/orders.ts#placeOrder --root /path/to/project
 ```
 
-Read the violations, simplify the actual candidate, preserve its required behavior, and rerun. `explain` returns the component's check ancestry and incoming/outgoing relationships with source references. It performs static analysis without executing handlers.
-
-Explanation JSON adds `contractPaths` with one concrete dependency route per
-obligation and subject, and `verificationSubjects` with test-to-subject reference
-paths and inherited support paths. Registry roots are marked separately. These
-are static associations, not evidence that supporting tests ran.
-Human explanations show the same contract routes, registry attachment, and static
-test-subject/support paths. `--limit` bounds each detail list; JSON stays complete
-and plain columns remain stable. Inspection never runs handlers or supporting tests.
+`explain` shows check ancestry and incoming and outgoing relationships with
+source references. JSON `contractPaths` gives one concrete route per obligation
+and subject. `verificationSubjects` gives test-to-subject and inherited support
+paths. Human explanations show the same routes and distinguish registry
+attachments. `--limit` bounds each human detail list. JSON stays complete and
+plain columns stay stable. These static associations require no handler or
+supporting-test execution.
 
 For a Git repository configured at its root:
 
@@ -724,7 +677,15 @@ For a Git repository configured at its root:
 bonsai check --root /path/to/project --base origin/main --json
 ```
 
-The base is read from an archive without running its code. Its `bonsai.json` supplies the candidate's rules and inventory by default, so changing the candidate's policy does not enlarge its allowance. Base reporting compares retained size and contract surface; it does not claim that the historical base passed verification. `--policy /trusted/bonsai.json` explicitly overrides this configuration. A trusted CI deployment must control that argument and the checker executable. `--base` requires `--root` to be the Git repository root; the nested checkout example uses standalone checks. Git comparisons accept a symlink to that root, including macOS temporary-directory aliases. Reports retain the selected root spelling, and explicit relative policy paths still resolve from the invocation directory.
+Bonsai reads the base archive without executing it or establishing a historical
+pass. It compares retained size and surface using the base's rules and inventory
+by default. Candidate policy edits cannot enlarge the allowance.
+`--policy /trusted/bonsai.json` overrides the base configuration. Trusted CI must
+control the override and checker executable. With `--base`, `--root` must select
+the Git repository root, including through a symlink such as a macOS temporary
+directory alias. The nested checkout example uses standalone checks. Reports
+keep the selected root spelling. Relative explicit policy paths resolve from
+the invocation directory.
 
 ## What the prototype establishes
 
