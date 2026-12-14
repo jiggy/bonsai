@@ -1,10 +1,13 @@
 import ts from 'typescript'
 import { readFileSync } from 'node:fs'
 import { setImmediate as immediate } from 'node:timers/promises'
-import { resolve, relative } from 'node:path'
+import { dirname, resolve, relative, sep } from 'node:path'
 import type { ChildProcess } from 'node:child_process'
 import {
   API,
+  JsxEmit,
+  ModuleKind,
+  ModuleResolutionKind,
   SymbolFlags,
   type Symbol as NativeSymbol,
   type Type as NativeType,
@@ -16,7 +19,10 @@ import {
   type Node as NativeNode,
   type SourceFile as NativeSourceFile,
 } from 'tsrs/unstable/ast'
-import { sourceCompilerOptions } from './compiler-options.ts'
+import { sourceCompilerOptions, tsxCompilerConfig } from './compiler-options.ts'
+import { jsxAugmentationUses } from './jsx-augmentation.ts'
+import { isTypeScriptFile } from './typescript-files.ts'
+import { bindingIdentifiers, jsxTagReference } from './typescript-syntax.ts'
 import { Timer } from './timing.ts'
 import { nativeBinary } from './native-install.ts'
 
@@ -132,6 +138,8 @@ export async function createTsrsProgram(
   cwd: string,
   timer?: Timer,
   signal?: AbortSignal,
+  maintained = files,
+  defaultRuntime = false,
 ) {
   const symbolKeys = new WeakMap<NativeSymbol, string>()
   const keyOf = (symbol: NativeSymbol) => {
@@ -143,15 +151,14 @@ export async function createTsrsProgram(
     return key
   }
   timer?.start('program')
-  const host = { ...ts.sys, getCurrentDirectory: () => cwd }
-  const options = {
-    ...sourceCompilerOptions,
-    // TypeScript 7 defaults differ. Preserve this collector's automatic TS5 roots.
-    types: ts.getAutomaticTypeDirectiveNames(sourceCompilerOptions, host),
-    typeRoots: ts.getEffectiveTypeRoots(sourceCompilerOptions, host),
-  }
+  const scriptFiles = files.filter(isTypeScriptFile)
+  const config = tsxCompilerConfig(root, scriptFiles, maintained, cwd, defaultRuntime)
+  const app = config && 'file' in config ? dirname(config.file) : undefined
+  const appPrefix = app ? canonical(app) + sep : undefined
+  const compilerDirectory = app ?? cwd
   const api = new API({
-    cwd,
+    // The pinned program-options protocol does not carry pathsBasePath.
+    cwd: compilerDirectory,
     runExternalCode: false,
     tsserverPath: nativeBinary(),
   })
@@ -215,16 +222,51 @@ export async function createTsrsProgram(
     })())
   try {
     if (signal?.aborted) throw new Error('Rust analysis interrupted')
-    const scriptFiles = files.filter((file) => /\.[cm]?ts$/.test(file))
     const names = scriptFiles.map((file) => resolve(root, file))
     // Retain the close event before initialization can fail or hang.
     await client.connect()
     retainServer()
     if (signal?.aborted) throw new Error('Rust analysis interrupted')
-    const nativeProgram = await api.createProgram(
-      names,
-      options as unknown as NativeCompilerOptions,
-    )
+    let compilerOptions: NativeCompilerOptions | undefined
+    const configProblems: string[] = []
+    if (config && 'problem' in config) configProblems.push(config.problem)
+    else if (config) {
+      const location = relative(root, config.file)
+      const parsed = await api.parseJsonConfigFileContent(config.json, {
+        configFileName: config.file,
+      })
+      configProblems.push(...parsed.errors.map(({ text }) => `${location}: ${text}`))
+      if (
+        parsed.options.jsx !== JsxEmit.ReactJSX ||
+        Number(parsed.options.target) !== ts.ScriptTarget.ESNext ||
+        parsed.options.module !== ModuleKind.ESNext ||
+        parsed.options.moduleResolution !== ModuleResolutionKind.Bundler ||
+        parsed.options.allowImportingTsExtensions !== true
+      )
+        configProblems.push(
+          `Rust checker unsupported: ${location} requires react-jsx, ESNext target and module, Bundler resolution, and allowImportingTsExtensions`,
+        )
+      // The program uses Bonsai's explicit roots and the parsed configuration's
+      // options. Config file discovery and editor type acquisition are separate.
+      // The checker never emits, which tsrs requires for TypeScript extensions.
+      if (!configProblems.length) compilerOptions = { ...parsed.options, noEmit: true }
+    }
+    if (!compilerOptions) {
+      const host = { ...ts.sys, getCurrentDirectory: () => compilerDirectory }
+      compilerOptions = {
+        ...sourceCompilerOptions,
+        // TypeScript 7 defaults differ. Preserve automatic TS5 roots in default mode.
+        types: ts.getAutomaticTypeDirectiveNames(sourceCompilerOptions, host),
+        typeRoots: ts.getEffectiveTypeRoots(sourceCompilerOptions, host),
+      } as unknown as NativeCompilerOptions
+    }
+    const baseline = appPrefix
+      ? await api.createSnapshot({ createPrograms: [{ rootFiles: names, compilerOptions }] })
+      : undefined
+    const nativeProgram = baseline
+      ? baseline.operation.createdPrograms[0]
+      : await api.createProgram(names, compilerOptions)
+    if (!nativeProgram) throw new Error('Native compiler did not create its program')
     const checker = nativeProgram.getProject().checker
 
     const localFiles = new Map<string, ts.SourceFile>()
@@ -281,7 +323,13 @@ export async function createTsrsProgram(
             : [statement]
           for (const declaration of declarations) {
             const name = (declaration as ts.NamedDeclaration).name
-            if (name && ts.isIdentifier(name)) {
+            const names =
+              appPrefix && ts.isVariableDeclaration(declaration)
+                ? bindingIdentifiers(ts, declaration.name)
+                : name && ts.isIdentifier(name)
+                  ? [name]
+                  : []
+            for (const name of names) {
               references.add(name.text)
               if (
                 !ts.isExternalModule(ast) ||
@@ -344,6 +392,8 @@ export async function createTsrsProgram(
           : ''
       return location + ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n')
     })
+    if (configProblems.length)
+      return { program: undefined, problems: [...configProblems, ...problems], close }
 
     const graphTimer = new Timer()
     timer?.start('graph', graphTimer)
@@ -374,15 +424,41 @@ export async function createTsrsProgram(
     const nativeFiles = new Map<string, NativeSourceFile>()
     const nativeSpans = new Map<string, RemoteSpan>()
     const requests: { local: ts.Node; native?: NativeNode }[][] = []
+    const shorthand: { local: ts.Identifier; native: NativeNode }[] = []
     const elements: ts.ElementAccessExpression[] = []
     const importSpecifiers: ts.StringLiteralLike[] = []
     const importTargets: ts.Expression[] = []
-    if (!diagnostics.length && lexical.value.length) {
+    const pathImports: ts.StringLiteralLike[] = []
+    if (lexical.value.length && (appPrefix || !diagnostics.length)) {
       problems.push(...lexical.value)
       return { program: undefined, problems, close }
     }
+    let filePackageProof: Awaited<ReturnType<typeof import('./file-packages.ts').proveFilePackages>>
+    if (config && 'file' in config) {
+      try {
+        filePackageProof = await (await import('./file-packages.ts')).proveFilePackages(
+          root,
+          new Set(maintained.map((file) => resolve(root, file))),
+          localFiles,
+          config.file,
+          async (file, specifier) =>
+            (await nativeProgram.getResolvedModule(file, specifier, ModuleKind.ESNext))
+              ?.resolvedFileName,
+        )
+      } catch (error) {
+        problems.push(
+          `Rust checker unsupported: Cannot verify local file package. ${error instanceof Error ? error.message : String(error)}`,
+        )
+        return { program: undefined, problems, close }
+      }
+    }
+    const semanticNames = names.map((file) => filePackageProof?.copies.get(file) ?? file)
+    if (filePackageProof)
+      for (const copy of filePackageProof.copies.values()) external.delete(canonical(copy))
     graphTimer.start('native-asts')
-    const remoteFiles = await Promise.all(names.map((file) => nativeProgram.getSourceFile(file)))
+    const remoteFiles = await Promise.all(
+      semanticNames.map((file) => nativeProgram.getSourceFile(file)),
+    )
     graphTimer.start('locations')
     for (const [index, file] of names.entries()) {
       const ast = localFiles.get(canonical(file))!
@@ -394,6 +470,7 @@ export async function createTsrsProgram(
       const spans: Span = new Map()
       const candidates: ts.Node[] = []
       const expressions: ts.Expression[] = []
+      const properties: ts.ShorthandPropertyAssignment[] = []
       const declarationNames = new Set<ts.Node>()
       for (const statement of ast.statements) {
         if (ts.isImportDeclaration(statement) || ts.isExportDeclaration(statement)) continue
@@ -445,12 +522,30 @@ export async function createTsrsProgram(
           parent.expression === node &&
           ts.isVariableDeclaration(parent.parent) &&
           parent.parent.initializer === parent
+        if (
+          appPrefix &&
+          ts.isShorthandPropertyAssignment(node) &&
+          (referenceNames.has(node.name.text) || componentNames.has(node.name.text))
+        ) {
+          properties.push(node)
+          if (node.objectAssignmentInitializer) visit(node.objectAssignmentInitializer)
+          return
+        }
+        if (
+          appPrefix &&
+          importSpecifier &&
+          ts.isStringLiteralLike(node) &&
+          node.text.startsWith('~/')
+        )
+          pathImports.push(node)
         // References use property-name identifiers, not whole accesses or ordinary
         // strings. Loader primitives can be a direct variable-initializer callee.
         if (
           importTarget ||
           (ts.isIdentifier(node) &&
-            (referenceNames.has(node.text) || componentNames.has(node.text))) ||
+            (referenceNames.has(node.text) ||
+              componentNames.has(node.text) ||
+              (appPrefix && jsxTagReference(ts, node) === 'component'))) ||
           (ts.isStringLiteralLike(node) && (importSpecifier || declarationNames.has(node))) ||
           (ts.isPropertyAccessExpression(node) && (importTarget || initializerCallee))
         ) {
@@ -475,14 +570,15 @@ export async function createTsrsProgram(
       visit(ast)
       const remoteNodes = indexNativeSpans(
         remote,
-        [...candidates.filter((node) => !ts.isIdentifier(node)), ...expressions].map((node) => ({
-          start: node.getStart(ast),
-          end: node.end,
-          kind: ts.SyntaxKind[node.kind],
-        })),
+        [...candidates.filter((node) => !ts.isIdentifier(node)), ...expressions, ...properties].map(
+          (node) => ({
+            start: node.getStart(ast),
+            end: node.end,
+            kind: ts.SyntaxKind[node.kind],
+          }),
+        ),
       )
-      const queries = candidates.map((local) => {
-        if (ts.isIdentifier(local)) return { local }
+      const nativeFor = (local: ts.Node): NativeNode => {
         const native = remoteNodes.get(
           nodeKey(local.getStart(ast), local.end, ts.SyntaxKind[local.kind]),
         )
@@ -490,20 +586,42 @@ export async function createTsrsProgram(
           throw new Error(
             `Unsupported native AST mapping: ${file}:${local.getStart(ast)} (${ts.SyntaxKind[local.kind]})`,
           )
-        return { local, native }
-      })
+        return native
+      }
+      const queries = candidates.map((local) =>
+        ts.isIdentifier(local) ? { local } : { local, native: nativeFor(local) },
+      )
+      for (const property of properties)
+        shorthand.push({ local: property.name, native: nativeFor(property) })
       localSpans.set(canonical(file), spans)
       nativeFiles.set(canonical(file), remote)
       nativeSpans.set(canonical(file), remoteNodes)
+      const observed = canonical(semanticNames[index]!)
+      if (observed !== canonical(file)) {
+        localSpans.set(observed, spans)
+        nativeFiles.set(observed, remote)
+      }
       requests.push(queries)
     }
 
+    const typeModules =
+      baseline && !problems.length
+        ? await jsxAugmentationUses(api, baseline, nativeProgram, localFiles.values(), allNames)
+        : undefined
+
+    const projectedCopies = new Map(
+      [...(filePackageProof?.copies ?? [])].map(([original, copy]) => [
+        canonical(copy),
+        localFiles.get(canonical(original))!,
+      ]),
+    )
     const allFiles = allNames.map(
       (file) =>
+        projectedCopies.get(canonical(file)) ??
         localFiles.get(canonical(file)) ??
         ({ fileName: file, kind: ts.SyntaxKind.SourceFile } as ts.SourceFile),
     )
-    const fileMap = new Map(allFiles.map((file) => [canonical(file.fileName), file]))
+    const fileMap = new Map(allFiles.map((file, index) => [canonical(allNames[index]!), file]))
     const symbols = new Map<string, NativeSymbol>()
     const aliases = new Map<string, NativeSymbol>()
     const locations = new Map<ts.Node, NativeSymbol | undefined>()
@@ -519,7 +637,7 @@ export async function createTsrsProgram(
         const [tokens, symbols] = await Promise.all([
           identifiers.length
             ? checker.getSymbolAtPosition(
-                names[file]!,
+                semanticNames[file]!,
                 identifiers.map((entry) => entry.local.getStart()),
               )
             : [],
@@ -545,6 +663,102 @@ export async function createTsrsProgram(
         throw new Error(`Invalid native symbol batch: expected ${entries.length} results`)
       entries.forEach((entry, index) => locations.set(entry.local, add(response[index])))
     })
+    await Promise.all(
+      shorthand.map(async ({ local, native }) =>
+        locations.set(local, add(await checker.getShorthandAssignmentValueSymbol(native))),
+      ),
+    )
+    if (filePackageProof) {
+      const projected = new Set(
+        [...filePackageProof.copies].flatMap(([original, copy]) => [
+          canonical(original),
+          canonical(copy),
+        ]),
+      )
+      const seenModules = new Set<string>()
+      let opaque: NativeSymbol[] = []
+      const inspect = (module: NativeSymbol) => {
+        const key = keyOf(module)
+        if (
+          !seenModules.has(key) &&
+          module.declarations.some(
+            (declaration) =>
+              (declaration.kind === SyntaxKind.SourceFile ||
+                declaration.kind === SyntaxKind.ModuleDeclaration) &&
+              !nativeFiles.has(canonical(declaration.path)),
+          )
+        ) {
+          seenModules.add(key)
+          opaque.push(module)
+        }
+      }
+      for (const [node, symbol] of locations)
+        if (symbol && ts.isStringLiteralLike(node)) inspect(symbol)
+      while (opaque.length) {
+        const modules = opaque
+        opaque = []
+        const blocked = await Promise.all(
+          modules.map(async (module) => {
+            const members = await checker.getExportsOfModule(module)
+            const targets = await Promise.all(
+              members.map((member) =>
+                member.flags & SymbolFlags.Alias ? checker.getAliasedSymbol(member) : member,
+              ),
+            )
+            for (const target of targets) {
+              const declaration = target.declarations.find(({ path }) =>
+                projected.has(canonical(path)),
+              )
+              if (declaration)
+                return `External module ${module.name} cannot supply package ancestry for ${relative(root, declaration.path)}`
+              inspect(target)
+            }
+          }),
+        )
+        const problem = blocked.find((item) => item !== undefined)
+        if (problem)
+          return { program: undefined, problems: [...problems, problem], close, graphTimer }
+      }
+    }
+    if (appPrefix && pathImports.length) {
+      const measured = new Set(maintained.map((file) => canonical(resolve(root, file))))
+      const bun = (globalThis as { Bun?: { resolveSync(name: string, from: string): string } }).Bun
+      for (const specifier of pathImports) {
+        const from = specifier.getSourceFile()
+        const line = from.getLineAndCharacterOfPosition(specifier.getStart()).line + 1
+        const declarations = locations.get(specifier)?.declarations ?? []
+        const target =
+          declarations.length === 1 && declarations[0]?.kind === SyntaxKind.SourceFile
+            ? canonical(declarations[0].path)
+            : undefined
+        if (
+          !canonical(from.fileName).startsWith(appPrefix) ||
+          !target?.startsWith(appPrefix) ||
+          !measured.has(target)
+        ) {
+          problems.push(
+            `Rust checker unsupported: Use ${specifier.text} only for imports within the same maintained TSX configuration at ${relative(root, from.fileName)}:${line}`,
+          )
+          continue
+        }
+        const parent = specifier.parent
+        if (
+          (ts.isImportDeclaration(parent) && parent.importClause?.isTypeOnly) ||
+          (ts.isExportDeclaration(parent) && parent.isTypeOnly)
+        )
+          continue
+        let runtimeTarget: string | undefined
+        try {
+          runtimeTarget = bun?.resolveSync(specifier.text, dirname(from.fileName))
+        } catch {
+          // A runtime lookup failure cannot establish agreement with the native compiler.
+        }
+        if (!runtimeTarget || canonical(runtimeTarget) !== target)
+          problems.push(
+            `Rust checker unsupported: Bun and tsrs resolve ${specifier.text} differently at ${relative(root, from.fileName)}:${line}. Use a direct import of the maintained file`,
+          )
+      }
+    }
 
     graphTimer.start('exports')
     const moduleExports = new Map<string, readonly NativeSymbol[]>()
@@ -752,14 +966,21 @@ export async function createTsrsProgram(
     }
     const program = {
       getSourceFile: (file: string) => localFiles.get(canonical(file)),
-      getSourceFiles: () => allFiles,
+      getSourceFiles: () => (projectedCopies.size ? [...new Set(allFiles)] : allFiles),
       isSourceFileFromExternalLibrary: (file: ts.SourceFile) =>
         external.has(canonical(file.fileName)),
       isSourceFileDefaultLibrary: (file: ts.SourceFile) => libraries.has(canonical(file.fileName)),
       getTypeChecker: () => semantic,
     } as unknown as ts.Program
     graphTimer.start('rules')
-    return { program, problems, close, graphTimer }
+    return {
+      program,
+      problems,
+      close,
+      graphTimer,
+      typeModules,
+      filePackages: filePackageProof?.receipt,
+    }
   } catch (error) {
     await close().catch(() => {})
     throw error

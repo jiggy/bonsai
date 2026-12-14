@@ -8,11 +8,15 @@ import { requestNativeSession, SessionInterrupted, spawnNativeWorker } from './n
 import { nativeBinary, nativeRepair, NativeInstallError } from './native-install.ts'
 import { withBinding } from './inventory.ts'
 import type { HttpRoutes } from './http-routes.ts'
+import { defaultBunOptions } from './runtime-options.ts'
+import { isTsxFile } from './typescript-files.ts'
+import { validFilePackageReceipt, type FilePackageReceipt } from './file-package-receipt.ts'
 
 type Collection = {
   source: Source
   analysis: NonNullable<Snapshot['analysis']>
   interrupted?: boolean
+  filePackages?: FilePackageReceipt
 }
 type NativeResponse = {
   protocol: 2
@@ -23,6 +27,7 @@ type NativeResponse = {
   version: string
   elapsedMs: number
   timing: Timing
+  filePackages?: FilePackageReceipt
 }
 
 const require = createRequire(import.meta.url)
@@ -241,6 +246,7 @@ function response(output: string, files: string[], bindings: string): NativeResp
     value.backend !== 'tsrs' ||
     value.version !== version ||
     value.diagnostics !== 'run' ||
+    (value.filePackages !== undefined && !validFilePackageReceipt(value.filePackages)) ||
     !Array.isArray(value.diagnosticCategories) ||
     JSON.stringify(value.diagnosticCategories) !== JSON.stringify(categories) ||
     !validSource(value.source) ||
@@ -285,6 +291,7 @@ async function nativeSource(
     bindings,
     cwd: process.cwd(),
     httpRoutes,
+    ...(files.some(isTsxFile) && { defaultRuntime: defaultBunOptions(true) }),
   })
   const inputs = withBinding(files, bindings)
   try {
@@ -413,6 +420,7 @@ export async function collectRustSource(
     timer?.finishWith(timing.stages)
     return {
       source: native.source,
+      filePackages: native.filePackages,
       analysis: {
         engine: 'rust',
         backend: 'tsrs',

@@ -1,113 +1,74 @@
 # Purpose
 
-Explain Bonsai’s product purpose, supported behavior, and limits.
+Explain Bonsai’s purpose, supported behavior and limits.
 
 ## Ownership
 
-- `usage.md` owns command behavior, report destinations and delivery, configuration,
-  binding syntax, adapter limits, governed inventory, budget coefficients, retained
-  costs and role eligibility, size diagnosis, and checkpoint commands. `cli.md` records the generated
-  command reference and `check-ux-review.md` records CLI review evidence.
-- `design.md` owns design principles and implementation boundaries, including HTML
-  projection of recorded verdicts, raw chart tokens, and measured file charges.
-  `bdd.md` owns stakeholder-rule discovery, examples, technical test placement,
-  human eligibility review of literal action–selector pairs, and the rescheduling walkthrough.
-- `product.md` owns purpose, audience, use cases, feature links, and the maintainer
-  comparison's measure, decision rule, and evidence. Label the agent rehearsal
-  separately. `roadmap.md` owns the exit criteria for stabilization.
-- `agent-workflow.md` owns request intake, experience-design handoff, delivery,
-  trial and exceptional-cost decisions, and gate operation. Distinguish working
-  methods from requirements. Use local guidance and project-chosen specialists.
-- `adoption.md` owns setup, intent, the trial lifecycle, withdrawal, protected
-  transitions, and rejection/recovery probes. Use the explicit reviewed base and
-  matching execution profile for exact plan comparisons.
-- `verification.md` owns supporting-runner configuration, exercised versions,
-  report scope and floors, and versioned execution identities.
-- `integrations.md` owns literal domain steps, named HTTP routes, and reviewed
-  Jig bindings. Record canonical actions, independent observations, definition
-  provenance, ancestry, and approval freshness. Specify the HTTP root, suffix,
-  export, and maintained action separately from routing, middleware, context,
-  and rendered behavior.
-- `native-prototype.md` owns native evaluation and platform guidance.
-  `performance.md` owns profiling and checker research. `rust-adapter.md` owns
-  the development Cargo probe. `standalone-rust.md` owns the experimental binding
-  syntax, optional pinned toolchain, incomplete boundaries, and process lifecycle.
-  The standalone adapter excludes Cargo workspaces.
-- `maintainers.md` owns checkout verification, source builds and previews,
-  contribution terms, and verified archive operation. Keep ordinary npm setup
-  in the README.
-- `releases.md` owns Changesets, release PRs, npm Trusted Publishing, archive and
-  checkpoint qualification, original publisher artifact contracts, and write-once
-  official record recovery from the original attempt and registry time.
-- `retained-history.md` owns replay and backfill procedures, temporary manual
-  root non-growth review, milestone provenance, and weighted calibration.
-  Keep curated checkpoint summaries in
-  `retained-history.json` and original non-release reports and replay inputs in
-  the retained evidence archive. Label source-only reconstructions separately.
-  Label missing provenance and replay evidence, archived classification, units, and
-  lexical/role versions. Distinguish observed verdicts from projected fit,
-  full-config from budget-only replay, and same-tree pricing from inventory
-  reduction. Maintainers own activation of any temporary integration condition.
-- `github-action.md` owns Action adoption. `github-trusted-review.md` owns the
-  opt-in exact-tree reference, protected image and policy, observational container
-  limits, signed publication, durable attempt registration and reconciliation,
-  and deployment qualification gaps, including fresh attempts after submitting
-  a check on the same candidate SHA.
+| Guidance | Canonical document |
+| --- | --- |
+| Commands, reports, budget coefficients, role eligibility, size diagnosis and limits | [Usage](usage.md) and [generated CLI reference](cli.md) |
+| Implementation and evidence boundaries | [Design](design.md) and [source contracts](../src/AGENTS.md) |
+| Stakeholder rules, examples, technical tests and allowance review | [BDD](bdd.md) |
+| Audience, use cases, maintainer comparison and stabilization | [Product](product.md) and [roadmap](roadmap.md) |
+| Agent intake, experience-design handoff, exceptional cost and delivery | [Agent workflow](agent-workflow.md) |
+| Setup, reviewed scope, trials, withdrawal and recovery probes | [Adoption](adoption.md) |
+| Runner results, maintained-file coverage and execution identity | [Verification](verification.md) |
+| Literal domain steps, named HTTP routes, React TSX and reviewed Jig bindings | [Integrations](integrations.md) |
+| Native engine, platform repairs, performance, Cargo probe and standalone bindings | [Native backend](native-prototype.md), [performance](performance.md), [Cargo probe](rust-adapter.md) and [standalone Rust](standalone-rust.md) |
+| Checkout setup, publishing and official release recovery | [Maintainers](maintainers.md) and [releases](releases.md) |
+| Retained-cost replay and backfill, temporary manual root review, calibration and provenance | [Retained history](retained-history.md) and [checkpoint summaries](retained-history.json) |
+| CLI presentation review evidence | [Check UX review](check-ux-review.md) |
+
+- [Action adoption](github-action.md) and the [optional trusted reference](github-trusted-review.md)
+  cover distinct deployments. The reference owns exact-tree resolution, protected image and
+  policy, observational container limits, signed publication, durable attempt registration and
+  reconciliation, and qualification gaps including fresh attempts after same-SHA submission.
 
 ## Local Contracts
 
-- Document actual commands, defaults, streams, codes, and supported adapter
-  boundaries. Use [source contracts](../src/AGENTS.md) for precise loader,
-  launch, class startup, type ancestry, resource, and test-helper rules. Tie
-  `control-depth-v1` enforcement to explicit policy and distinguish it from
-  additive diagnostics and retained cost.
-- In Product review and objective lookup, preserve open decisions, established
-  and retired findings, current trials and retirements, shared objectives, UTC
-  dates, guardrails, and complete effective-policy JSON. Keep trial history in
-  linked decision records even after pruning. Show upstream declarations
-  without inferring readiness. Withdrawal shows direct dependents separately
-  from shared ancestry, recorded migrations beside obligations, and shared
-  flag declarations as inputs to the existing release workflow.
-- Preserve the application boundary and its OS, filesystem, and external-state
-  limits. Keep default isolated verification and ordered `--serial` as invocation
-  choices. Compare profiles on identical inventories and obligations. Label
-  historical config/fingerprint changes separately from profile and outcome changes.
-- Keep legacy aggregate coverage distinct from maintained-production file-set
-  assurance. Unknown emitted scope blocks the latter. Preserve full retained
-  cost and the limits on source maps, denominators, mutation, and runtime ownership.
-- Distinguish native conformance, lexical measurement, completed verification,
-  and acceptance. State benchmark workloads, process reuse, timing endpoints,
-  and engine responsibilities. Compare only completed gates for gate speedups.
-  Keep command elapsed, candidate phases and policy feedback separate, including
-  partial results. The development oracle stays out of runtime.
-- Document native defaults, the `--engine rust` compatibility spelling, TypeScript
-  version gaps and Bun transport requirements. For Python, preserve the bounded
-  syntax/import surface, lexical version, source-only loading, interpreter and
-  stdlib receipt, dependencies, and missing metrics. Unselected Rust stays
-  measured and incomplete. Distinguish checkout repairs, installed prebuilt
-  package repairs, and matching local binaries for unpublished targets.
+- Document actual defaults, streams, codes and bounded adapter support. Preserve application
+  isolation limits, legacy and scoped coverage semantics, and explicit opt-in structural
+  enforcement. Use source contracts and the relevant canonical reference for precise boundaries.
+- Keep experimental, retired and established findings and obligations available after pruning.
+  Distinguish shared ancestry, declared dependents, migration plans and rollout flags. Exact scope
+  comparison requires the explicit reviewed base and matching execution profile.
+- Compare identical inventories, obligations and timing endpoints. Distinguish native conformance,
+  retained measurement, completed verification and acceptance. Compare only completed gates for gate
+  speedups and label rehearsal evidence separately from maintainer comparisons. Keep the development
+  oracle outside runtime.
+- Preserve integration definition provenance, canonical actions, independent observations and
+  approval freshness. Specify the HTTP root, suffix, export and maintained action independently of
+  routing, middleware, context and rendered behavior. Keep TSX analysis distinct from verification
+  of rendered behavior in the consuming project.
+- Keep observed verdicts distinct from projected fit, full-config from budget-only replay, and
+  repricing from inventory reduction. Keep curated checkpoint summaries in `retained-history.json`
+  and original non-release reports and replay inputs in the archive linked from retained history.
+  Label source-only reconstructions, provenance and replay gaps, archived classification, metric
+  versions and units. Maintainers own activation of temporary integration conditions.
 - Action adoption needs an independently protected required workflow and fresh
   delegated code-owner approval for policy edits. Keep same-name replacement
   and unapproved-edit probes. The Action cannot configure or attest rulesets.
   Trusted-owner review is weaker than automatic enforcement.
 - Candidate CI is separate from independently controlled checker distribution,
   policy, sandbox, and required status. Observer output stays diagnostic until
-  the verifier, publisher, and GitHub rules are qualified. Manual root review
-  uses comparable full reports for the exact trees under the current raw policy.
-  Compact checkpoints are advisory. Keep any approved, expiring disposition
-  separate from the actual verdict and stabilization policy.
-- Keep the Action MIT grant separate from the Bread-licensed checker. Company
-  purchases use the full commit of a covered official release. Root licensing
-  files govern eligibility, pricing, exceptions, and output grants.
+  the verifier, publisher, and GitHub rules are qualified. During the
+  [root-approved window](../AGENTS.md#licensing-and-releases),
+  [ordinary manual review](retained-history.md#review-a-temporary-root-non-growth-condition)
+  uses comparable full reports for latest integrated `main` and the exact combined tree under the
+  current raw policy. The optional trusted transition requires signed full reports under protected
+  policy and deployment qualification. Compact checkpoints are advisory. Record the expiring
+  integration disposition separately from the actual verdict and stabilization policy.
+- Keep the Action MIT grant separate from the Bread-licensed checker. Company purchases use the full
+  commit of a covered official release. See the [root licensing records](../LICENSES.md).
 
 ## Work Guidance
 
-Update CLI reference and migration notes with behavior changes. Edit the
-canonical guides before synchronizing the selected portable references.
+Keep ordinary npm setup in the README. Update the CLI reference and migration notes with behavior
+changes. Edit canonical guides before synchronizing [portable references](../skills/AGENTS.md).
 
 ## Verification
 
-Compare examples with `bun run bonsai --help` and the executable.
+Compare command examples with `bun run bonsai --help` and the executable.
 
 ## Child DOX Index
 

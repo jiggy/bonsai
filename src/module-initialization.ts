@@ -3,6 +3,7 @@ import { dirname, resolve } from 'node:path'
 import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import type { Component, Source } from './model.ts'
+import { isTypeScriptFile } from './typescript-files.ts'
 
 /** Type syntax remains structural ancestry without loading its referenced module. */
 export function runtimeReference(node: ts.Node): boolean {
@@ -145,7 +146,7 @@ export function moduleInitialization(
   }
   for (const [file] of entries) imports.set(file, [])
   for (const { file } of source.files) {
-    if (!/\.[cm]?ts$/.test(file)) continue
+    if (!isTypeScriptFile(file)) continue
     const ast = program.getSourceFile(resolve(root, file))!
     const loads: { file: string; node: ts.Node }[] = []
     const preserve = () => preservesImports(ast.fileName)

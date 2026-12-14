@@ -1,4 +1,5 @@
 import type { RustProgram, RustTools } from './rust-process.ts'
+import type { FilePackageReceipt } from './file-package-receipt.ts'
 import { deepStrictEqual } from 'node:assert'
 import { availableParallelism } from 'node:os'
 import { projectBindingTarget } from './binding-target.ts'
@@ -37,6 +38,7 @@ type Execution = {
   isolated?: boolean
   rustProgram?: RustProgram
   pythonSources?: Record<string, string>
+  filePackages?: FilePackageReceipt
 }
 
 /** Only this verifier process evaluates observations or constructs evidence. */
@@ -65,7 +67,7 @@ async function collectActionEvidence(
     identity ??
       (await identityForBindings(config.bindings, execution.signal, execution.timeoutMs, root)),
   )
-  const target = binding ?? projectBindingTarget(root, config, fingerprint)
+  const target = binding ?? projectBindingTarget(root, config, fingerprint, execution.filePackages)
   const evidence: Evidence = {
     schema: 'bonsai-evidence-v2',
     identity,
@@ -111,6 +113,7 @@ async function collectActionEvidence(
     identity.compiler,
     execution.rustProgram,
     execution.pythonSources,
+    execution.filePackages,
   )
   let next = 0
   try {
@@ -160,6 +163,7 @@ export async function runEvidence(
   identity?: ExecutionIdentity,
   pythonSources?: Record<string, string>,
   rustContext?: RustTools,
+  filePackages?: FilePackageReceipt,
 ): Promise<Evidence> {
   const began = performance.now()
   validateVerification(verification)
@@ -211,6 +215,7 @@ export async function runEvidence(
         identity,
         prepared?.program,
         pythonSources,
+        filePackages,
       )
     const serialBegan = performance.now()
     const { openNativeSession } = await import('./native-session.ts')
@@ -223,6 +228,7 @@ export async function runEvidence(
         isolated: false,
         rustProgram: prepared?.program,
         pythonSources,
+        filePackages,
       })
     } finally {
       await session?.close()
@@ -244,7 +250,7 @@ async function isolatedEvidence(
   identity?: ExecutionIdentity,
   rustProgram?: RustProgram,
   pythonSources?: Record<string, string>,
-  rustContext?: RustTools,
+  filePackages?: FilePackageReceipt,
 ): Promise<Evidence> {
   const began = performance.now()
   const cancellation = new AbortController()
@@ -295,11 +301,12 @@ async function isolatedEvidence(
   const pending = new Map([...groups].map(([file, entries]) => [file, { entries, next: 0 }]))
   const active = new Map<string, number>()
   const results: Evidence[] = []
+  const capacity = Math.min(workers, shards.length)
   try {
     if (signal?.aborted) abort()
-    const target = projectBindingTarget(root, config, fingerprint)
+    const target = projectBindingTarget(root, config, fingerprint, filePackages)
     const { openNativeSession } = await import('./native-session.ts')
-    const lanes = Array.from({ length: Math.min(workers, shards.length) }, async () => {
+    const lanes = Array.from({ length: capacity }, async () => {
       let session: Awaited<ReturnType<typeof openNativeSession>> | undefined
       try {
         remaining()
@@ -307,9 +314,22 @@ async function isolatedEvidence(
           session = await openNativeSession({ inherit: false })
         while (pending.size) {
           remaining()
-          const file =
-            [...pending.keys()].find((file) => !active.has(file)) ?? pending.keys().next().value!
-          const group = pending.get(file)!
+          const queued = [...pending]
+          let [file, group] = queued.find(([file]) => !active.has(file)) ?? queued[0]!
+          // Once the remaining groups fit the lane pool, start shorter queues first
+          // so a larger queue can supply work as more lanes become free.
+          if (queued.length <= capacity) {
+            const busy = active.has(file)
+            for (const [candidate, work] of queued) {
+              if (
+                active.has(candidate) === busy &&
+                work.entries.length - work.next < group.entries.length - group.next
+              ) {
+                file = candidate
+                group = work
+              }
+            }
+          }
           const index = group.entries[group.next++]!.index
           pending.delete(file)
           if (group.next < group.entries.length) pending.set(file, group)
@@ -328,6 +348,7 @@ async function isolatedEvidence(
               isolated: true,
               rustProgram,
               pythonSources,
+              filePackages,
             },
             target,
           )

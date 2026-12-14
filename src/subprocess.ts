@@ -171,7 +171,7 @@ export function createSubprocessAdapter(root: string, files: string[], program: 
     return true
   }
   const maintained = new Set(files)
-  return (call: ts.CallExpression): Launch | undefined => {
+  const launch = (call: ts.CallExpression): Launch | undefined => {
     const fork = builtin(call.expression, 'node:child_process', ['fork'])
     let path: ts.Expression | undefined
     if (fork) {
@@ -214,6 +214,7 @@ export function createSubprocessAdapter(root: string, files: string[], program: 
       return { problem: `Unsupported subprocess entry point: ${selected.file}` }
     return { file: selected.file }
   }
+  return { launch, globalReference: global }
 }
 
 /** Function/type declarations and inert exported values are not execution roots. */
