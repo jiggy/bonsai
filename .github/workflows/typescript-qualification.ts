@@ -26,6 +26,7 @@ const variants = [
   { name: 'standard', expectedDecision: 'pass', expectedExit: 0 },
   { name: 'regression', expectedDecision: 'reject', expectedExit: 1 },
   { name: 'ambiguous-ownership', expectedDecision: 'incomplete', expectedExit: 2 },
+  { name: 'analysis-disagreement', expectedDecision: 'incomplete', expectedExit: 2 },
   { name: 'runtime-disagreement', expectedDecision: 'incomplete', expectedExit: 2 },
 ] as const
 const outcomes: unknown[] = []
@@ -37,7 +38,8 @@ for (const variant of variants) {
   const jobs = 'jobs/tsconfig.json'
   const preview = 'app/preview.json'
   const overlap = name === 'ambiguous-ownership'
-  const mismatch = name === 'runtime-disagreement'
+  const mismatch = name === 'analysis-disagreement'
+  const runtimeMismatch = name === 'runtime-disagreement'
   const sources: Record<string, string> = {
     'package.json': json({ type: 'module' }),
     'availability.feature': `Feature: Stock availability
@@ -62,7 +64,7 @@ for (const variant of variants) {
 `,
     'bindings.ts': `import { viewStock } from './app/stock.tsx'
 import { exportStock } from './jobs/export.ts'
-export const actions = { viewStock, exportStock }
+export const actions = { viewStock: viewStock, exportStock: exportStock }
 `,
     'config/app-base.json': json({ compilerOptions: {
       target: 'ES2023', module: 'Preserve', moduleResolution: 'Bundler', jsx: 'react-jsx',
@@ -102,6 +104,7 @@ export function exportStock({ onHand, reserved }: { onHand: number; reserved: nu
     policy: { bootstrap: 1200, bootstrapSurface: 1, perDoubling: 100, hardLimit: 1600, maxFeedbackMs: 15000 },
   })
   const installed = {
+    ...(runtimeMismatch && { 'shared/availability.js': sources[shared]!.replaceAll(': number', '') }),
     'app/node_modules/@fixture/markup/package.json': json({
       name: '@fixture/markup', type: 'module', exports: {
         './jsx-runtime': { types: './jsx.d.ts', default: './jsx.js' },
@@ -164,8 +167,9 @@ export const jsxDEV = jsx
         ['passed', name === 'regression' ? 'failed' : 'passed', 'passed', 'passed'])
     }
     if (overlap) assert.match(snapshot.source.problems.join('\n'), /multiple TypeScript project owners/)
-    if (mismatch) assert.match(snapshot.source.problems.join('\n'), /Bun and TypeScript resolve @stock\/availability differently in jobs\/export\.ts/)
-    if (overlap || mismatch) assert.equal(evidence.some(({ status }: { status: string }) => status === 'passed'), false)
+    if (mismatch) assert.match(snapshot.source.problems.join('\n'), /TypeScript projects resolve different dependencies in jobs\/export\.ts/)
+    if (runtimeMismatch) assert.match(snapshot.source.problems.join('\n'), /Bun and TypeScript resolve \.\.\/shared\/availability\.js differently in jobs\/export\.ts/)
+    if (overlap || mismatch || runtimeMismatch) assert.equal(evidence.some(({ status }: { status: string }) => status === 'passed'), false)
   } catch (error) {
     failures.push({ name, command, status: result.status, error: String(error) })
   }
