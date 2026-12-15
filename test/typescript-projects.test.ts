@@ -135,6 +135,55 @@ test('one inventory traces a rendered heading and a job through their shared sou
   }
 })
 
+test('configured projects share overload signatures and destructured exports', async () => {
+  const { root, config, dispose } = typeScriptProject()
+  try {
+    writeFileSync(
+      join(root, 'app/title.ts'),
+      `type Heading = 'inventory'
+export function label(value: Heading): string
+export function label(value: number): string
+export function label(value: string | number) { return String(value) }
+export const [{ text: title }] = [{ text: label('inventory') }]
+export function unused() { return 'unused' }
+`,
+    )
+    const job = join(root, 'jobs/export.ts')
+    writeFileSync(
+      job,
+      readFileSync(job, 'utf8')
+        .replace('{ title }', '{ label, title }')
+        .replace(
+          "'csv:' + title",
+          "'csv:' + (title === 'inventory' ? label('inventory') : label(0))",
+        ),
+    )
+    const current = await snapshot(root, config, false)
+    const ids = current.contracts.checks.map(({ id }) => id)
+    assert.deepEqual(current.source.problems, [])
+    assert.deepEqual(current.unrooted, ['app/title.ts#unused'])
+    assert.equal(
+      current.source.components.filter(({ id }) => id === 'app/title.ts#label').length,
+      1,
+    )
+    assert.deepEqual(current.ancestry['app/title.ts#label'], ids)
+    assert.deepEqual(current.ancestry['app/title.ts#<binding:title>'], ids)
+    assert.ok(
+      current.source.relationships.some(
+        ({ from, to }) => from === 'jobs/export.ts#download' && to === 'app/title.ts#label',
+      ),
+    )
+    assert.ok(
+      current.source.relationships.some(
+        ({ from, to, runtime }) =>
+          from === 'app/title.ts#label' && to === 'app/title.ts#Heading' && runtime === false,
+      ),
+    )
+  } finally {
+    dispose()
+  }
+})
+
 test('inherited configs and nested lockfiles bind evidence outside retained scope', () => {
   const { root, config, dispose } = typeScriptProject()
   try {

@@ -107,6 +107,9 @@ Implement Bonsai’s CLI and contract-rooted budget gate. See the
   owners, inconsistent dependency targets and unproved local package copies. Use the actual
   configured Bun worker directory for verification. Bind exact config, manifest, and nested lockfile
   bytes to the fingerprint. See [TypeScript projects](../docs/usage.md#typescript-projects-and-tsx).
+- Group adjacent TypeScript overload signatures by their compiler symbol and executable declaration.
+  Follow signature types as structural references. Keep destructured names and initialization in
+  one component per variable declaration, including executable defaults and computed keys.
 - Keep `--engine rust` as a compatibility spelling. Tool selection and repairs distinguish checkout
   and package lockfiles, supported missing packages and unpublished targets. Select static musl if
   the GNU loader is absent. Only `BONSAI_NATIVE_BINARY` explicitly overrides the server. Clear
