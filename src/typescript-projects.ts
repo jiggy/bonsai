@@ -38,12 +38,13 @@ export function projectCompilerInputs(
   root: string,
   config: TypeScriptProjects,
   sources: string[] = [],
+  lockfiles: readonly string[] = [],
 ) {
   const physical = realpathSync(root)
   const compiler = require('typescript') as typeof ts
-  const files = new Map<string, string>()
+  const files = new Map<string, Buffer>()
   const pending = new Set<string>()
-  const read = (file: string): string => {
+  const read = (file: string): Buffer => {
     if (
       !file.startsWith(physical + sep) ||
       !lstatSync(file, { throwIfNoEntry: false })?.isFile() ||
@@ -52,13 +53,14 @@ export function projectCompilerInputs(
       throw new Error(
         `TypeScript project input must be a regular file inside the project: ${relative(physical, file)}`,
       )
-    return readFileSync(file, 'utf8')
+    return readFileSync(file)
   }
   const visit = (file: string): void => {
     if (pending.has(file))
       throw new Error(`Circular TypeScript configuration: ${relative(physical, file)}`)
     if (files.has(file)) return
-    const text = read(file)
+    const bytes = read(file)
+    const text = bytes.toString('utf8')
     const parsed = compiler.parseConfigFileTextToJson(file, text)
     if (
       parsed.error ||
@@ -106,17 +108,19 @@ export function projectCompilerInputs(
       visit(resolve(dirname(file), parent))
     }
     pending.delete(file)
-    files.set(file, text)
+    files.set(file, bytes)
   }
   config.projects.forEach((file) => visit(resolve(physical, file)))
 
   const searched = new Set<string>()
-  for (const source of [...sources, config.runtime]) {
+  for (const source of [...sources, ...config.projects]) {
     let directory = dirname(resolve(physical, source))
     while (!searched.has(directory)) {
       searched.add(directory)
-      const file = resolve(directory, 'package.json')
-      if (lstatSync(file, { throwIfNoEntry: false })) files.set(file, read(file))
+      for (const name of ['package.json', ...(directory === physical ? [] : lockfiles)]) {
+        const file = resolve(directory, name)
+        if (lstatSync(file, { throwIfNoEntry: false })) files.set(file, read(file))
+      }
       if (directory === physical) break
       directory = dirname(directory)
     }
@@ -127,7 +131,7 @@ export function projectCompilerInputs(
     const file = resolve(directory, 'bunfig.toml')
     if (lstatSync(file, { throwIfNoEntry: false })) {
       const text = read(file)
-      if (!/^\s*env\s*=\s*false\s*$/.test(text))
+      if (!/^\s*env\s*=\s*false\s*$/.test(text.toString('utf8')))
         throw new Error(`Unsupported Bun options in ${relative(physical, file)}`)
       files.set(file, text)
     }

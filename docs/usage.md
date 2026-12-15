@@ -789,8 +789,9 @@ TypeScript file needs one configured project owner. The action registry can
 sit outside those projects. Shared imports can appear in more than one view
 when their resolutions agree. Bonsai collects one graph and counts shared
 files once. The selected `tsconfig.json` determines the Bun worker directory.
-Relative JSON inheritance and the selected runtime configuration are matched
-to the checked snapshot. Run any project-owned config generation first.
+The fingerprint covers local config inheritance, package manifests, and
+dependency lockfiles in configured projects, including files outside the
+retained inventory. Run any project-owned config generation first.
 
 Automatic JSX (`react-jsx`) can use an installed JSX runtime. Conflicting
 owners, divergent local imports, custom export conditions, and copied local

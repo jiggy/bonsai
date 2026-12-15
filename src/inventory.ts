@@ -7,6 +7,15 @@ import { embeddedWoff2, passiveEmbeddedFont } from './retained-font.ts'
 import { projectCompilerInputs } from './typescript-projects.ts'
 import { isTypeScriptFile } from './typescript-files.ts'
 
+const jsLockfiles = [
+  'bun.lock',
+  'bun.lockb',
+  'package-lock.json',
+  'npm-shrinkwrap.json',
+  'yarn.lock',
+  'pnpm-lock.yaml',
+]
+
 export class InventoryError extends Error {
   constructor(path: string) {
     super(`Maintained path does not exist: ${path}`)
@@ -100,12 +109,15 @@ export function fingerprint(
   const hash = createHash('sha256').update('bonsai-snapshot-v2\0').update(JSON.stringify(config))
   if (config.typescript) {
     const physical = realpathSync(root)
-    for (const [file, text] of projectCompilerInputs(
+    for (const [file, bytes] of projectCompilerInputs(
       physical,
       config.typescript,
       inputs.filter(isTypeScriptFile),
+      jsLockfiles,
     ))
-      hash.update(JSON.stringify(['typescript-input', relative(physical, file), text]))
+      hash
+        .update(JSON.stringify(['typescript-input', relative(physical, file), bytes.length]))
+        .update(bytes)
   }
   const model = config.policy.retainedCost?.model
   const automaticRoles = model === 'weighted-v3'
@@ -144,12 +156,7 @@ export function fingerprint(
   }
   // Dependency resolution inputs remain evidence inputs even when not retained inventory.
   for (const file of [
-    'bun.lock',
-    'bun.lockb',
-    'package-lock.json',
-    'npm-shrinkwrap.json',
-    'yarn.lock',
-    'pnpm-lock.yaml',
+    ...jsLockfiles,
     ...(config.bindings.endsWith('.py')
       ? ['uv.lock', 'poetry.lock', 'Pipfile.lock', 'pylock.toml']
       : []),

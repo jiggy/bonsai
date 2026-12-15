@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isTsxFile } from './typescript-files.ts'
+import { defaultBunOptions } from './runtime-options.ts'
 
 type Transpiler = { transformSync(text: string): string }
 type BunRuntime = {
@@ -71,14 +72,8 @@ export function runtimeCoverageScope(root: string, files: string[]) {
     for (const key of searched) modes.set(key, supported)
     return supported
   }
-  const argumentOverride =
-    /^(?:--(?:tsconfig-override|config|define|drop|loader|jsx[^\s=]*|preload|require|import)(?:[=\s:]|$)|-[rdc])/
-  const environmentOverride =
-    /(?:^|\s)["']?(?:--(?:tsconfig-override|config|define|drop|loader|jsx[^\s="']*|preload|require|import)(?=["']?(?:[=\s:]|$))|-[rdc])/
-  const options = [process.env.BUN_OPTIONS ?? '', process.env.NODE_OPTIONS ?? '']
   const defaultRuntime =
-    !options.some((value) => environmentOverride.test(value)) &&
-    !process.execArgv.some((value) => argumentOverride.test(value)) &&
+    defaultBunOptions() &&
     defaultMode(resolve(process.cwd(), '<runtime>'), false) &&
     defaultMode(fileURLToPath(import.meta.url), false) &&
     defaultMode(resolve(root, '<runtime>'), true)

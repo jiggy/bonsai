@@ -86,7 +86,7 @@ TypeScript was selected because the repository had no existing language stack an
 Configured TypeScript projects share a native snapshot and one source graph.
 Keep symbol lookups in the owning compiler view and share exact maintained
 declaration identities across views. Bind the runtime directory and local
-configuration chain to the evidence applied to that graph.
+configuration and dependency inputs to the evidence applied to that graph.
 
 A literal `export const actions = { 'external-action': namedHandler }` is both executable registration and static connection. Generic response observations are implemented by Bonsai. This avoids a handwritten feature manifest and makes every supported assertion visible to the collector.
 

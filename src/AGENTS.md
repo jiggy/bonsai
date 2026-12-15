@@ -191,8 +191,9 @@ Prefetch symbols for the graph's consumed nodes: identifiers, literal dynamic-im
 
 Configured TypeScript projects share an inventory and native snapshot. Reject overlapping
 owners, inconsistent dependency targets and unproved local package copies. Use the actual
-configured Bun worker directory for verification. Keep the local config chain and package
-boundaries in the fingerprint. See [TypeScript projects](../docs/usage.md#typescript-projects-and-tsx).
+configured Bun worker directory for verification. Bind the exact bytes of config chains,
+package manifests, and nested dependency lockfiles to the fingerprint.
+See [TypeScript projects](../docs/usage.md#typescript-projects-and-tsx).
 
 Native semantic batches must return exactly one result per requested location;
 truncated or surplus batches fail before source facts can be admitted.
