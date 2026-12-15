@@ -109,6 +109,8 @@ Implement Bonsai’s CLI and contract-rooted budget gate. See the
   fingerprint. `tsrs-file-packages.ts` projects matched copy declarations to maintained source.
   `file-package-proof.ts` rechecks bytes and resolution around direct Bun execution.
   See [TypeScript projects](../docs/usage.md#typescript-projects-and-tsx).
+- Match the binding loader and its target as an exact implementation pair. The released alpha.4
+  pair remains valid for reviewing historical bases.
 - Keep `--engine rust` as a compatibility spelling. Tool selection and repairs distinguish checkout
   and package lockfiles, supported missing packages and unpublished targets. Select static musl if
   the GNU loader is absent. Only `BONSAI_NATIVE_BINARY` explicitly overrides the server. Clear

@@ -13,6 +13,7 @@ import type { JigRouteFact } from './jig-evidence.ts'
 import { plainTokens } from './source-cost.ts'
 import { checkHttpRoutes, type HttpRoutes } from './http-routes.ts'
 import { isTsxFile, isTypeScriptFile } from './typescript-files.ts'
+import { packageDigest } from './file-package-proof.ts'
 
 export { inventory, fingerprint } from './inventory.ts'
 
@@ -201,18 +202,34 @@ export function collectSourceGraph(
   // export of this project's registry. Evidence must contain its loading receipt.
   // Compare implementation contents as well as symbols: archives and separate
   // checkouts have different absolute paths, while lookalikes are not adapters.
-  const implementations = new Map([
-    ['worker.ts', readFileSync(new URL('./worker.ts', import.meta.url), 'utf8')],
-    ['binding-target.ts', readFileSync(new URL('./binding-target.ts', import.meta.url), 'utf8')],
+  const bindingAdapters = new Map([
+    [
+      packageDigest(readFileSync(new URL('./worker.ts', import.meta.url), 'utf8')),
+      {
+        target: packageDigest(
+          readFileSync(new URL('./binding-target.ts', import.meta.url), 'utf8'),
+        ),
+        parameters: [0, 1, 2, 6],
+      },
+    ],
+    // Keep exact released alpha.4 bases reviewable with the current checker.
+    [
+      '5b051ab5a952e2ae082513ed0e72813ff4b723eceb6ccafa6d21190412be128a',
+      {
+        target: '4496bdb4319efd69712c4f101aef2100e5dfbeb51be2c531f8a88426008eb3f5',
+        parameters: [0, 1, 2],
+      },
+    ],
   ])
   const bindingImport = (call: ts.CallExpression, owner: ts.Node): boolean => {
     if (
       !ts.isFunctionDeclaration(owner) ||
       owner.name?.text !== 'loadActions' ||
-      owner.getSourceFile().text !== implementations.get('worker.ts') ||
       call.arguments.length !== 1
     )
       return false
+    const adapter = bindingAdapters.get(packageDigest(owner.getSourceFile().text))
+    if (!adapter) return false
     const argument = call.arguments[0]!
     if (!ts.isPropertyAccessExpression(argument) || argument.name.text !== 'url') return false
     const handle = checker.getSymbolAtLocation(argument.expression)?.valueDeclaration
@@ -232,11 +249,11 @@ export function collectSourceGraph(
       !primitive ||
       !ts.isFunctionDeclaration(primitive) ||
       primitive.name?.text !== 'projectBindingTarget' ||
-      primitive.getSourceFile().text !== implementations.get('binding-target.ts') ||
-      initializer.arguments.length !== 4
+      packageDigest(primitive.getSourceFile().text) !== adapter.target ||
+      initializer.arguments.length !== adapter.parameters.length
     )
       return false
-    return [0, 1, 2, 6].every((parameter, index) => {
+    return adapter.parameters.every((parameter, index) => {
       const name = owner.parameters[parameter]?.name
       const value = initializer.arguments[index]!
       return (
