@@ -15,8 +15,7 @@
       "runs-on": "ubuntu-24.04",
       "timeout-minutes": 7,
       "env": {
-        "CHECKER_SHA": "d300bda667b9e4f4cfd1eb4adb53e35d4fab8f91",
-        "QUALIFICATION_OUTPUT": "${{ runner.temp }}/typescript-qualification"
+        "CHECKER_SHA": "d300bda667b9e4f4cfd1eb4adb53e35d4fab8f91"
       },
       "steps": [
         {
@@ -47,7 +46,7 @@
         },
         {
           "name": "Run the framework-neutral contracts and controls",
-          "run": "bun evidence/.github/workflows/typescript-qualification.ts candidate \"$CHECKER_SHA\""
+          "run": "QUALIFICATION_OUTPUT=\"$RUNNER_TEMP/typescript-qualification\" bun evidence/.github/workflows/typescript-qualification.ts candidate \"$CHECKER_SHA\""
         },
         {
           "name": "Retain fixture inputs and actual CLI reports",
