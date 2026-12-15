@@ -21,6 +21,7 @@ import { Timer } from './timing.ts'
 import { nativeBinary } from './native-install.ts'
 import { isTypeScriptFile } from './typescript-files.ts'
 import type { TypeScriptProjects } from './typescript-projects.ts'
+import { bindingIdentifiers, importBindingNames, isStringNamedModule } from './typescript-syntax.ts'
 
 type Span = Map<string, ts.Node>
 type RemoteSpan = Map<string, NativeNode>
@@ -302,8 +303,13 @@ export async function createTsrsProgram(
             : [statement]
           for (const declaration of declarations) {
             const name = (declaration as ts.NamedDeclaration).name
-            if (name && ts.isIdentifier(name)) {
-              references.add(name.text)
+            const bindings = ts.isVariableDeclaration(declaration)
+              ? bindingIdentifiers(declaration.name)
+              : name && ts.isIdentifier(name)
+                ? [name]
+                : []
+            for (const binding of bindings) {
+              references.add(binding.text)
               if (
                 !ts.isExternalModule(ast) ||
                 (ts.canHaveModifiers(statement) &&
@@ -311,7 +317,7 @@ export async function createTsrsProgram(
                     .getModifiers(statement)
                     ?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword))
               )
-                componentNames.add(name.text)
+                componentNames.add(binding.text)
             }
           }
           if (ts.isExportDeclaration(statement) && statement.exportClause) {
@@ -413,6 +419,7 @@ export async function createTsrsProgram(
     const elements: ts.ElementAccessExpression[] = []
     const importSpecifiers: ts.StringLiteralLike[] = []
     const importTargets: ts.Expression[] = []
+    let hasAmbientModules = false
     if (!diagnostics.length && lexical.value.length) {
       problems.push(...lexical.value)
       return { program: undefined, problems, close }
@@ -448,18 +455,19 @@ export async function createTsrsProgram(
         // no external value declaration needs to be materialized for that check.
         if (node.parent === ast && ts.isImportDeclaration(node)) {
           visit(node.moduleSpecifier)
-          if (node.importClause?.name) visit(node.importClause.name)
-          const bindings = node.importClause?.namedBindings
-          if (bindings && ts.isNamespaceImport(bindings)) visit(bindings.name)
-          else if (bindings && ts.isNamedImports(bindings))
-            for (const binding of bindings.elements) visit(binding.name)
+          if (node.importClause) importBindingNames(node.importClause).forEach(visit)
           return
         }
         if (node.parent === ast && ts.isExportDeclaration(node)) {
           if (node.moduleSpecifier) visit(node.moduleSpecifier)
           return
         }
-        if (ts.isFunctionDeclaration(node) || ts.isVariableDeclaration(node))
+        if (isStringNamedModule(node)) hasAmbientModules = true
+        if (
+          ts.isFunctionDeclaration(node) ||
+          ts.isVariableDeclaration(node) ||
+          ts.isModuleDeclaration(node)
+        )
           spans.set(nodeKey(node.getStart(ast), node.end, ts.SyntaxKind[node.kind]), node)
         const parent = node.parent
         const importSpecifier =
@@ -698,15 +706,15 @@ export async function createTsrsProgram(
     const handleKey = (handle: NonNullable<NativeSymbol['valueDeclaration']>) =>
       `${handle.path}\0${handle.index}\0${handle.kind}`
     const resolvedDeclarations = new Map<string, ts.Declaration>()
-    const resolveValues = async (candidates: (NativeSymbol | undefined)[]) => {
+    const resolveDeclarations = async (candidates: NativeSymbol['valueDeclaration'][]) => {
       const handles = new Map<string, NonNullable<NativeSymbol['valueDeclaration']>>()
-      for (const symbol of candidates) {
-        const handle = symbol?.valueDeclaration
+      for (const handle of candidates) {
         if (
           handle &&
           nativeFiles.has(canonical(handle.path)) &&
           (handle.kind === SyntaxKind.FunctionDeclaration ||
-            handle.kind === SyntaxKind.VariableDeclaration) &&
+            handle.kind === SyntaxKind.VariableDeclaration ||
+            handle.kind === SyntaxKind.ModuleDeclaration) &&
           !resolvedDeclarations.has(handleKey(handle))
         )
           handles.set(handleKey(handle), handle)
@@ -728,10 +736,9 @@ export async function createTsrsProgram(
         }),
       )
     }
-    // Only the internal binding-loader adapter inspects value declarations.
-    // Other graph references need symbol identity, not materialized AST nodes.
+    // The internal binding-loader adapter inspects value declarations.
     const targetSymbols = importTargets.map((target) => locations.get(target))
-    await resolveValues(targetSymbols)
+    await resolveDeclarations(targetSymbols.map((symbol) => symbol?.valueDeclaration))
     const primitives = targetSymbols.map((symbol) => {
       const handle = symbol?.valueDeclaration
       const target = handle && resolvedDeclarations.get(handleKey(handle))
@@ -747,7 +754,21 @@ export async function createTsrsProgram(
         ? aliases.get(keyOf(primitive))
         : primitive
     })
-    await resolveValues(primitives)
+    await resolveDeclarations(primitives.map((symbol) => symbol?.valueDeclaration))
+    if (hasAmbientModules) {
+      // Map the compiler's selected ambient declaration back to its authored node.
+      const modules = []
+      for (const [node, symbol] of locations) {
+        if (
+          node.parent &&
+          ts.isImportDeclaration(node.parent) &&
+          node === node.parent.moduleSpecifier
+        )
+          for (const declaration of symbol?.declarations ?? [])
+            if (declaration.kind === SyntaxKind.ModuleDeclaration) modules.push(declaration)
+      }
+      await resolveDeclarations(modules)
+    }
     const declarations = (handle: NativeSymbol['valueDeclaration']): ts.Declaration | undefined => {
       if (!handle) return undefined
       const file = ownedFile(handle.path)
@@ -757,13 +778,23 @@ export async function createTsrsProgram(
     }
     const symbolViews = new Map<string, SymbolView>()
     const viewKey = (symbol: NativeSymbol) => {
-      if (!configured || symbol.flags & SymbolFlags.Alias || symbol.declarations.length !== 1)
+      if (!configured || symbol.flags & SymbolFlags.Alias || !symbol.declarations.length)
         return keyOf(symbol)
       const declaration = symbol.declarations[0]!
       const file = ownedFile(declaration.path)
-      return nativeFiles.has(file)
-        ? JSON.stringify(['declaration', file, declaration.index, declaration.kind, symbol.name])
-        : keyOf(symbol)
+      if (!nativeFiles.has(file)) return keyOf(symbol)
+      const signature = (member: typeof declaration) =>
+        JSON.stringify([ownedFile(member.path), member.index, member.kind])
+      if (symbol.declarations.length === 1)
+        return JSON.stringify(['declaration', signature(declaration), symbol.name])
+      if (
+        symbol.declarations.every(
+          (member) =>
+            member.kind === SyntaxKind.FunctionDeclaration && ownedFile(member.path) === file,
+        )
+      )
+        return JSON.stringify(['overloads', symbol.declarations.map(signature).sort(), symbol.name])
+      return keyOf(symbol)
     }
     const symbolView = (symbol: NativeSymbol | undefined): ts.Symbol | undefined => {
       if (!symbol) return undefined

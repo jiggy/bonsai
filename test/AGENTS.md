@@ -47,7 +47,8 @@ Verify Bonsai’s acceptance, source facts and CLI behavior.
 
 - `typescript-projects.test.ts` exercises the CLI, native views and application verifier,
   shared ancestry and inventory, inherited config and nested lockfile fingerprints, and
-  conflicting imports.
+  conflicting imports. Cover shared overload and destructured symbols across project views,
+  fingerprinted generated declarations, and structural references to charged ambient declarations.
 - `file-packages.test.ts` uses a frozen local Bun install to verify source ancestry, stale transitive
   bytes, resolver disagreement, and recovery. The [evidence feature](../features/evidence.feature)
   covers the complete CLI gate.

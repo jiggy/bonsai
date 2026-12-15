@@ -689,7 +689,7 @@ the invocation directory.
 
 ## What the prototype establishes
 
-- Top-level functions, classes, variables, and type declarations are separate components. Importing one function does not retain every declaration in its file.
+- Top-level functions, classes, variables, and type declarations are separate components. TypeScript overload signatures share the component of their implementation. An object or array binding pattern keeps its initializer and bound names in one component. Importing one function does not retain every declaration in its file.
 - Contracted TypeScript handlers root dependencies through symbols, imports, aliases, and type references; native Python uses its bounded AST name-resolution and initialization graph.
 - A unit test can inherit ancestry from retained production subjects. It cannot root another production subject or a dead dependency cycle.
 - Tests are identified by `test/`, `tests/`, `.test.`, or `.spec.` paths. This is static subject association, **not evidence that the unit tests passed**.
@@ -754,11 +754,21 @@ The fingerprint covers local config inheritance, package manifests, and
 dependency lockfiles in configured projects, including files outside the
 retained inventory. Run any project-owned config generation first.
 
+Use the optional `typescript.generatedDeclarations` array for project-relative
+paths such as `app/generated/types`. Generate those files before running Bonsai.
+Bonsai fingerprints `.d.ts`, `.d.mts`, and `.d.cts` files at those paths,
+including outside `maintained`.
+Only those declaration files qualify as additional compiler inputs. A runtime
+import that resolves to a local declaration leaves the check incomplete.
+Authored declarations belong in `maintained`, where they still count in full.
+References to import bindings from authored ambient modules, such as
+`declare module '*?raw'`, establish structural ancestry for the declaration.
+
 Automatic JSX (`react-jsx`) can use an installed JSX runtime. Conflicting
 owners, divergent local imports, and custom runtime resolution options leave
-the check incomplete. Include required local source and declarations in the
-maintained inventory. The optional structural and scoped runtime-coverage
-checks still have their documented limits.
+the check incomplete. Keep required local source in the maintained inventory.
+The optional structural and scoped runtime-coverage checks still have their
+documented limits.
 
 For a directory `file:` dependency that exports maintained TypeScript ES
 modules, Bonsai compares Bun's selected installed files with the maintained

@@ -3,7 +3,8 @@ import { dirname, resolve } from 'node:path'
 import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import type { Component, Source } from './model.ts'
-import { isTypeScriptFile } from './typescript-files.ts'
+import { isTypeScriptDeclaration, isTypeScriptFile } from './typescript-files.ts'
+import { isStringNamedModule } from './typescript-syntax.ts'
 
 /** Type syntax remains structural ancestry without loading its referenced module. */
 export function runtimeReference(node: ts.Node): boolean {
@@ -143,12 +144,18 @@ export function moduleInitialization(
       ? program.getSourceFile(resolve(dirname(specifier.getSourceFile().fileName), specifier.text))
       : undefined
     const ast = declaration ?? direct
-    if (!ast || program.isSourceFileFromExternalLibrary(ast)) return undefined
+    if (
+      !ast ||
+      isTypeScriptDeclaration(ast.fileName) ||
+      program.isSourceFileFromExternalLibrary(ast)
+    )
+      return undefined
     return included.get(canonical(ast.fileName))
   }
   for (const [file] of entries) imports.set(file, [])
   for (const { file } of source.files) {
     if (!(configured ? isTypeScriptFile(file) : /\.[cm]?ts$/.test(file))) continue
+    if (isTypeScriptDeclaration(file)) continue
     const ast = program.getSourceFile(resolve(root, file))!
     const loads: { file: string; node: ts.Node }[] = []
     const preserve = () => preservesImports(ast.fileName)
@@ -248,7 +255,8 @@ export function moduleInitialization(
     if (launch.owner.kind !== 'test')
       connect(launch.owner, hubs.get(launch.file), launch.node, 'entry-point')
   for (const [node, owner] of nodes) {
-    if (owner.kind === 'test') continue
+    if (owner.kind === 'test' || isTypeScriptDeclaration(owner.file) || isStringNamedModule(node))
+      continue
     connect(owner, hubs.get(owner.file), node, 'module-initialization')
     const visit = (child: ts.Node): void => {
       if (

@@ -4,6 +4,7 @@ import ts from 'typescript'
 import type { API, Program } from 'tsrs/unstable/async'
 import { SyntaxKind, type SourceFile, type StringLiteral } from 'tsrs/unstable/ast'
 import { projectCompilerInputs, type TypeScriptProjects } from './typescript-projects.ts'
+import { isTypeScriptDeclaration } from './typescript-files.ts'
 import { resolvedRuntimeImports } from './file-package-proof.ts'
 import { proveFilePackages, type PackageEntry, type PackageModule } from './tsrs-file-packages.ts'
 
@@ -126,12 +127,30 @@ export async function nativeProjects(
   const readModule = async (program: Program, source: SourceFile): Promise<PackageModule> => {
     const lexical = ts.createSourceFile(source.fileName, source.text, ts.ScriptTarget.Latest, true)
     const typeOnly = new Set<number>()
-    for (const statement of lexical.statements) {
-      if (ts.isImportDeclaration(statement) && statement.importClause?.isTypeOnly)
-        typeOnly.add(statement.moduleSpecifier.getStart(lexical))
-      if (ts.isExportDeclaration(statement) && statement.isTypeOnly && statement.moduleSpecifier)
-        typeOnly.add(statement.moduleSpecifier.getStart(lexical))
+    const onlyTypeSpecifiers = (bindings: ts.NamedImports | ts.NamedExports) =>
+      bindings.elements.length > 0 && bindings.elements.every((binding) => binding.isTypeOnly)
+    const markTypeImports = (node: ts.Node): void => {
+      if (ts.isImportDeclaration(node)) {
+        const clause = node.importClause
+        const bindings = clause?.namedBindings
+        if (
+          clause?.isTypeOnly ||
+          (!clause?.name && bindings && ts.isNamedImports(bindings) && onlyTypeSpecifiers(bindings))
+        )
+          typeOnly.add(node.moduleSpecifier.getStart(lexical))
+      } else if (ts.isExportDeclaration(node) && node.moduleSpecifier) {
+        const bindings = node.exportClause
+        if (
+          node.isTypeOnly ||
+          (bindings && ts.isNamedExports(bindings) && onlyTypeSpecifiers(bindings))
+        )
+          typeOnly.add(node.moduleSpecifier.getStart(lexical))
+      } else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) {
+        typeOnly.add(node.argument.literal.getStart(lexical))
+      }
+      ts.forEachChild(node, markTypeImports)
     }
+    if (!lexical.isDeclarationFile) markTypeImports(lexical)
     const literals = source.imports.filter(
       (entry): entry is StringLiteral => entry.kind === SyntaxKind.StringLiteral,
     )
@@ -145,7 +164,7 @@ export async function nativeProjects(
       imports: literals.map((specifier, index) => ({
         specifier: specifier.text,
         to: resolutions[index]?.resolvedFileName,
-        runtime: !typeOnly.has(specifier.getStart(source)),
+        runtime: !lexical.isDeclarationFile && !typeOnly.has(specifier.getStart(source)),
       })),
     }
   }
@@ -185,13 +204,18 @@ export async function nativeProjects(
           // Type-only declarations retain structural ancestry without loading a runtime module.
           if (!runtime) continue
           const local = dependency(name, specifier)
-          if (local) entries.push({ from: name, specifier, to, directory: local, program })
+          const projectSource =
+            to?.startsWith(rootPrefix) && !/(?:^|[/\\])node_modules[/\\]/.test(to)
+          if (to && (local || projectSource) && isTypeScriptDeclaration(to))
+            unsupported(
+              `Runtime import ${specifier} resolves to a declaration in ${relative(root, name)}`,
+            )
+          else if (local) entries.push({ from: name, specifier, to, directory: local, program })
           else if (local === null)
             unsupported(
               `Local package ${specifier} needs source provenance in ${relative(root, name)}`,
             )
-          else if (to?.startsWith(rootPrefix) && !/(?:^|[/\\])node_modules[/\\]/.test(to))
-            requireRuntimeTarget(name, specifier, to)
+          else if (projectSource) requireRuntimeTarget(name, specifier, to)
         }
         const resolved = JSON.stringify(imports.map(({ to }) => to ?? ''))
         if (resolutions.has(name) && resolutions.get(name) !== resolved)
