@@ -765,11 +765,18 @@ References to import bindings from authored ambient modules, such as
 `declare module '*?raw'`, establish structural ancestry for the declaration.
 
 Automatic JSX (`react-jsx`) can use an installed JSX runtime. Conflicting
-owners, divergent local imports, custom export conditions, and copied local
-packages without source provenance leave the check incomplete. The optional
-structural and scoped runtime-coverage checks still have their documented
-limits. Use product observations and a supporting runner for the actual
-browser or device interaction.
+owners, divergent local imports, and custom runtime resolution options leave
+the check incomplete. Keep required local source in the maintained inventory.
+The optional structural and scoped runtime-coverage checks still have their
+documented limits.
+
+For a directory `file:` dependency that exports maintained TypeScript ES
+modules, Bonsai compares Bun's selected installed files with the maintained
+sources and follows their static imports. The maintained files carry the
+charge once. A stale copy, differing dependency resolution, or unsupported
+package boundary leaves the check incomplete. Refresh dependencies and rerun
+Bonsai after changing the package. This covers direct Bun execution. Use
+product observations and a supporting runner for browser or device interaction.
 
 ### Reviewed Jig binding routes
 

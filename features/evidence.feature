@@ -47,6 +47,15 @@ Feature: Verify every required behavior without leaving application work running
     And response "decision.status" equals "incomplete"
     And response "maintainedText" equals "{\"revision\":2}\n"
 
+  Scenario: A local package installation must match the maintained source
+    The application imports its status rule through a copied local package's re-export.
+    A fresh installation can verify the rule. A stale copy of the implementation may
+    still return the expected status and cannot verify the maintained candidate.
+    When I invoke "check" with {"fixture": "verification", "case": "file-package"}
+    Then response "decision.status" equals "pass"
+    When I invoke "check" with {"fixture": "verification", "case": "stale-file-package"}
+    Then response "decision.status" equals "incomplete"
+
   Scenario: Required supporting verification must finish successfully
     A readiness observation passes for both the correct and the faulty doubling
     helper. The maintainer also requires a separate supporting suite that checks

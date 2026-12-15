@@ -7,6 +7,11 @@ import { projectBindingTarget } from './binding-target.ts'
 import { isMainThread, parentPort, Worker } from 'node:worker_threads'
 import type { ExecutionIdentity } from './identity.ts'
 import type { Config, ActionSelection, ActionResult, ActionRequest } from './model.ts'
+import {
+  filePackageIdentity,
+  verifyFilePackageProof,
+  type FilePackageProof,
+} from './file-package-proof.ts'
 
 const clone = structuredClone
 const stop = process.exit.bind(process)
@@ -84,8 +89,9 @@ async function loadActions(
   compiler?: ExecutionIdentity['compiler'],
   rustProgram?: RustProgram,
   requests: ActionRequest[] = [],
+  packageIdentity?: string,
 ) {
-  const target = projectBindingTarget(root, config, fingerprint)
+  const target = projectBindingTarget(root, config, fingerprint, packageIdentity)
   if (config.bindings.endsWith('.rs'))
     return (await import('./rust-process.ts')).rustActions(
       root,
@@ -113,6 +119,7 @@ if (isMainThread) {
       compiler?: ExecutionIdentity['compiler']
       rustProgram?: RustProgram
       pythonSources?: Record<string, string>
+      filePackages?: FilePackageProof
       path: string
       key: Uint8Array
     }
@@ -154,6 +161,13 @@ if (isMainThread) {
         (error) => finish({ error: String(error) }),
       )
     } else {
+      if (message.filePackages) {
+        try {
+          verifyFilePackageProof(message.root, message.filePackages)
+        } catch (error) {
+          await finish({ error: String(error) })
+        }
+      }
       runtime = new Worker(new URL('./worker.ts', import.meta.url))
       runtime.once('error', (error) => void finish({ error: String(error) }))
       runtime.once('exit', () => {
@@ -176,6 +190,7 @@ if (isMainThread) {
           root: message.root,
           config: message.config,
           fingerprint: message.fingerprint,
+          packageIdentity: filePackageIdentity(message.filePackages),
           operations: message.requests.length,
           compiler: message.compiler,
           rustProgram: message.rustProgram,
@@ -195,6 +210,7 @@ if (isMainThread) {
       root: string
       config: Config
       fingerprint: string
+      packageIdentity?: string
       operations: number
       compiler?: ExecutionIdentity['compiler']
       rustProgram?: RustProgram
@@ -218,6 +234,7 @@ if (isMainThread) {
           message.compiler,
           message.rustProgram,
           message.requests,
+          message.packageIdentity,
         )
         let next = 1
         let active = false

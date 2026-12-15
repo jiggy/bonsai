@@ -81,6 +81,7 @@ async function analyze(request: Request) {
     return {
       protocol: 2,
       source,
+      filePackages: adapter.filePackages,
       diagnostics: 'run',
       diagnosticCategories: ['config', 'options', 'syntactic', 'bind', 'global', 'semantic'],
       backend: 'tsrs',

@@ -87,6 +87,9 @@ Configured TypeScript projects share a native snapshot and one source graph.
 Keep symbol lookups in the owning compiler view and share exact maintained
 declaration identities across views. Bind the runtime directory and local
 configuration and dependency inputs to the evidence applied to that graph.
+Directory `file:` packages can share declaration identities only after Bonsai
+matches the compiler and Bun targets and verifies the installed copies against
+maintained source. Recheck that proof around application execution.
 
 A literal `export const actions = { 'external-action': namedHandler }` is both executable registration and static connection. Generic response observations are implemented by Bonsai. This avoids a handwritten feature manifest and makes every supported assertion visible to the collector.
 

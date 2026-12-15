@@ -9,6 +9,7 @@ import type { ExecutionIdentity } from './identity.ts'
 import type { RustProgram } from './rust-process.ts'
 import type { ActionRequest, ActionResult, Config } from './model.ts'
 import { configuredRuntime } from './typescript-projects.ts'
+import type { FilePackageProof } from './file-package-proof.ts'
 
 /** No verifier descriptor is open while the application's runtime can execute. */
 export async function runActionPlan(
@@ -23,6 +24,7 @@ export async function runActionPlan(
   compiler?: ExecutionIdentity['compiler'],
   rustProgram?: RustProgram,
   pythonSources?: Record<string, string>,
+  filePackages?: FilePackageProof,
 ): Promise<ActionResult[]> {
   if (timeoutMs <= 0) throw new Error('Verification feedback deadline expired')
   if (signal?.aborted) throw new Error('Verification interrupted')
@@ -84,6 +86,7 @@ export async function runActionPlan(
           compiler,
           rustProgram,
           pythonSources,
+          filePackages,
         }),
       )
       if (signal?.aborted) abort()

@@ -104,12 +104,15 @@ Implement Bonsai’s CLI and contract-rooted budget gate. See the
   [native analysis](../docs/native-prototype.md#analysis-and-verification) and
   [collector regressions](../test/tsrs-collector.test.ts).
 - Configured TypeScript projects share an inventory and native snapshot. Reject overlapping
-  owners, inconsistent dependency targets and unproved local package copies. Use the actual
-  configured Bun worker directory for verification. Bind exact config, manifest, and nested lockfile
-  bytes to the fingerprint. Bind reviewed generated declaration inputs even outside inventory.
-  Maintained declarations retain their full charge. Resolve authored ambient imports as structural
-  references and keep compiler-only inputs out of runtime ancestry.
-  See [TypeScript projects](../docs/usage.md#typescript-projects-and-tsx).
+  owners, inconsistent dependency targets and unproved local package copies. Use the configured Bun
+  worker directory. Bind config, manifest, nested lockfile, reviewed generated declaration and
+  verified installed inputs to the fingerprint. Maintained declarations retain their full charge.
+  Resolve authored ambient imports as structural references and keep compiler-only inputs out of
+  runtime ancestry. See [TypeScript projects](../docs/usage.md#typescript-projects-and-tsx).
+- `tsrs-file-packages.ts` projects matched copy declarations to maintained source.
+  `file-package-proof.ts` rechecks bytes and resolution around direct Bun execution.
+- Match the binding loader and its target as an exact implementation pair. The released alpha.4
+  pair remains valid for reviewing historical bases.
 - Group adjacent TypeScript overload signatures by their compiler symbol and executable declaration.
   Follow signature types as structural references. Keep destructured names and initialization in
   one component per variable declaration, including executable defaults and computed keys.
