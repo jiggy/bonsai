@@ -1,0 +1,59 @@
+{
+  "name": "Matched TypeScript and guidance root review",
+  "on": {
+    "push": {
+      "branches": [
+        "evidence/matched-root-typescript-d300bda"
+      ]
+    }
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "jobs": {
+    "observation": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 10,
+      "env": {
+        "BASELINE": "5a150b622c34084c5b8b37ef967beaa6548821b1",
+        "CANDIDATE": "72d5fa49537669d181ea5a83ebddc1b0b86dec73",
+        "RAYON_NUM_THREADS": "1",
+        "NO_COLOR": "1"
+      },
+      "steps": [
+        {
+          "uses": "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "with": {
+            "ref": "72d5fa49537669d181ea5a83ebddc1b0b86dec73",
+            "fetch-depth": 0,
+            "persist-credentials": false
+          }
+        },
+        {
+          "uses": "oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6",
+          "with": {
+            "bun-version": "1.4.4"
+          }
+        },
+        {
+          "name": "Qualify the pinned native TypeScript collector",
+          "run": "bun install --frozen-lockfile --ignore-scripts\nrustup toolchain install 1.86.0 --profile minimal --component rust-analyzer --component rust-src\nbun test --isolate --timeout 30000 test/tsrs-collector.test.ts"
+        },
+        {
+          "name": "Measure the exact base and candidate with one checker and policy",
+          "run": "set -euo pipefail\nout=\"$RUNNER_TEMP/matched-root\"\nmkdir -p \"$out\"\ntest \"$(git rev-parse HEAD)\" = \"$CANDIDATE\"\ngit --no-replace-objects diff --exit-code \"$BASELINE\" \"$CANDIDATE\" -- bonsai.json bun.lock\ngit show \"$BASELINE:bonsai.json\" > \"$out/reviewed-bonsai.json\"\nfor pair in \"base:$BASELINE\" \"candidate:$CANDIDATE\"; do\n  IFS=: read -r name revision <<< \"$pair\"\n  project=\"$RUNNER_TEMP/root-$name\"\n  mkdir -p \"$project\"\n  git --no-replace-objects archive \"$revision\" | tar -xf - -C \"$project\"\n  ln -s \"$PWD/node_modules\" \"$project/node_modules\"\n  git show -s --format='revision=%H%ntree=%T' \"$revision\" > \"$out/$name-tree.txt\"\n  printf 'policy=%s:bonsai.json\\npolicyBlob=%s\\n' \"$BASELINE\" \"$(git rev-parse \"$BASELINE:bonsai.json\")\" >> \"$out/$name-tree.txt\"\n  status=0\n  (cd \"$project\" && bun \"$GITHUB_WORKSPACE/src/cli.ts\" check --root \"$project\" --policy \"$out/reviewed-bonsai.json\" --no-report --json) > \"$out/$name-check.json\" 2> \"$out/$name-stderr.txt\" || status=$?\n  printf '%s\\n' \"$status\" > \"$out/$name-exit.txt\"\n  bun src/cli.ts history \"$out/$name-check.json\" --revision \"$revision\" --json > \"$out/$name-checkpoint.json\"\ndone\npython3 - \"$out\" <<'PY'\nimport hashlib, json, sys\nfrom pathlib import Path\n\nfolder = Path(sys.argv[1])\nrows = {}\nfor name in ('base', 'candidate'):\n    data = (folder / f'{name}-check.json').read_bytes()\n    report = json.loads(data)\n    snapshot, decision = (report[key] for key in ('snapshot', 'decision'))\n    checkpoint, = json.loads((folder / f'{name}-checkpoint.json').read_text())['checkpoints']\n    digest = hashlib.sha256(data).hexdigest()\n    assert checkpoint['reportDigest'] == digest\n    evidence = snapshot.get('evidence') or {}\n    ids = sorted(check['id'] for check in snapshot['contracts']['checks'])\n    receipts = sorted(check['id'] for check in evidence.get('checks', []) if check['status'] == 'passed')\n    facts = dict(line.split('=', 1) for line in (folder / f'{name}-tree.txt').read_text().splitlines())\n    rows[name] = {**facts, 'reportDigest': digest, 'observedAt': report['observedAt'],\n                  'fingerprint': snapshot['fingerprint'], 'identity': snapshot['identity'],\n                  'verification': snapshot['verification'], 'observationIds': ids,\n                  'verified': len(receipts), 'complete': evidence.get('complete', False) and receipts == ids,\n                  'unrooted': len(snapshot['unrooted']), 'feedback': report['timing']['feedback'],\n                  'rawModel': decision['retainedMeasurement']['model'],\n                  'exit': int((folder / f'{name}-exit.txt').read_text()),\n                  **{field: decision[field] for field in ('status', 'retained', 'ceiling', 'requiredReduction', 'surface', 'violations')}}\n(folder / 'comparison.json').write_text(json.dumps(rows, indent=2) + '\\n')\nfor name, row in rows.items():\n    print(json.dumps({key: value for key, value in row.items() if key != 'observationIds'}))\n    assert row['rawModel'] == 'raw-v1'\n    assert row['status'] == 'reject' and row['exit'] == 1\n    assert row['complete'] and row['verified'] == 337 and row['unrooted'] == 0\n    assert row['feedback']['elapsedMs'] <= row['feedback']['limitMs'] == 20000\n    reduction = row['retained'] - row['ceiling']\n    assert row['requiredReduction'] == reduction > 0\n    assert row['violations'] == [f'Retained size exceeds ceiling by {reduction} tokens']\nfor key in ('identity', 'verification', 'observationIds', 'surface', 'ceiling', 'policyBlob'):\n    assert rows['base'][key] == rows['candidate'][key], key\nPY\npython3 - \"$out/comparison.json\" <<'PY'\nimport json, sys\nwith open(sys.argv[1]) as file:\n    rows = json.load(file)\nfor key in ('retained', 'requiredReduction'):\n    assert rows['candidate'][key] <= rows['base'][key], key\nPY\n"
+        },
+        {
+          "name": "Retain exact reports and policy",
+          "if": "always()",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "matched-root",
+            "path": "${{ runner.temp }}/matched-root",
+            "retention-days": 30
+          }
+        }
+      ]
+    }
+  }
+}
