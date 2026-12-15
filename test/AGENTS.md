@@ -47,7 +47,8 @@ Verify Bonsai’s acceptance, source facts and CLI behavior.
 
 - `typescript-projects.test.ts` exercises the CLI, native views and application verifier,
   shared ancestry and inventory, inherited config and nested lockfile fingerprints, and
-  conflicting imports. Cover shared overload and destructured symbols across project views.
+  conflicting imports. Cover shared overload and destructured symbols across project views,
+  fingerprinted generated declarations, and structural references to charged ambient declarations.
 - [Accounting and replay regressions](retained-cost.test.ts) preserve raw and weighted measurement
   on one inventory, exact saved bytes and Git/policy provenance, both replay modes, legacy reports,
   role and copy validation, and the original verdict. Inspect nested settings in human, plain and

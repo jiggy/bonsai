@@ -754,13 +754,22 @@ The fingerprint covers local config inheritance, package manifests, and
 dependency lockfiles in configured projects, including files outside the
 retained inventory. Run any project-owned config generation first.
 
+Use the optional `typescript.generatedDeclarations` array for project-relative
+paths such as `app/generated/types`. Generate those files before running Bonsai.
+Bonsai fingerprints `.d.ts`, `.d.mts`, and `.d.cts` files at those paths,
+including outside `maintained`.
+Only those declaration files qualify as additional compiler inputs. A runtime
+import that resolves to a local declaration leaves the check incomplete.
+Authored declarations belong in `maintained`, where they still count in full.
+References to import bindings from authored ambient modules, such as
+`declare module '*?raw'`, establish structural ancestry for the declaration.
+
 Automatic JSX (`react-jsx`) can use an installed JSX runtime. Conflicting
 owners, divergent local imports, custom export conditions, and copied local
-packages without source provenance leave the check incomplete. Include
-required local source and declarations in the maintained inventory. The
-optional structural and scoped runtime-coverage checks still have their
-documented limits. Use product observations and a supporting runner for the
-actual browser or device interaction.
+packages without source provenance leave the check incomplete. The optional
+structural and scoped runtime-coverage checks still have their documented
+limits. Use product observations and a supporting runner for the actual
+browser or device interaction.
 
 ### Reviewed Jig binding routes
 

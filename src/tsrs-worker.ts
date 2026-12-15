@@ -6,7 +6,7 @@ import { measureSource, collectSourceGraph } from './source.ts'
 import { createTsrsProgram } from './tsrs-adapter.ts'
 import { Timer } from './timing.ts'
 import ts from 'typescript'
-import { withBinding } from './inventory.ts'
+import { generatedDeclarationFiles, withBinding } from './inventory.ts'
 import { isDeclarativeRegistry, registryScopeProblem } from './binding-registry.ts'
 import type { HttpRoutes } from './http-routes.ts'
 import type { TypeScriptProjects } from './typescript-projects.ts'
@@ -35,6 +35,11 @@ async function analyze(request: Request) {
     timer.start('measurement')
     const inputs = withBinding(request.files, request.bindings)
     const source = measureSource(root, inputs, request.typescript !== undefined)
+    const declarations = new Set(
+      generatedDeclarationFiles(root, request.typescript?.generatedDeclarations).map((file) =>
+        resolve(root, file),
+      ),
+    )
     const adapter = await createTsrsProgram(
       root,
       inputs,
@@ -58,6 +63,7 @@ async function analyze(request: Request) {
           adapter.program,
           request.httpRoutes,
           request.typescript !== undefined,
+          declarations,
         )
         if (inputs !== request.files) {
           const registry = adapter.program.getSourceFile(resolve(root, request.bindings))

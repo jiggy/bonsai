@@ -12,8 +12,13 @@ import { createJigRouteAdapter } from './jig-routes.ts'
 import type { JigRouteFact } from './jig-evidence.ts'
 import { plainTokens } from './source-cost.ts'
 import { checkHttpRoutes, type HttpRoutes } from './http-routes.ts'
-import { isTsxFile, isTypeScriptFile } from './typescript-files.ts'
-import { bindingIdentifiers, functionOverloads } from './typescript-syntax.ts'
+import { isTsxFile, isTypeScriptDeclaration, isTypeScriptFile } from './typescript-files.ts'
+import {
+  bindingIdentifiers,
+  functionOverloads,
+  importBindingNames,
+  isStringNamedModule,
+} from './typescript-syntax.ts'
 
 export { inventory, fingerprint } from './inventory.ts'
 
@@ -87,6 +92,7 @@ export function collectSourceGraph(
   program: ts.Program,
   httpRoutes?: HttpRoutes,
   configured = false,
+  declarationInputs?: ReadonlySet<string>,
 ): Source {
   const scriptFiles = files.filter(
     configured ? isTypeScriptFile : (file) => /\.[cm]?ts$/.test(file),
@@ -96,6 +102,7 @@ export function collectSourceGraph(
   const runtimeBearing = runtimeCoverageScope(root, files)
   const nodes = new Map<ts.Node, Component>()
   const symbols = new Map<ts.Symbol, Component>()
+  const ambientModules = new Map<ts.Node, Component>()
   const unalias = (symbol: ts.Symbol | undefined) =>
     symbol && (symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol)
   const reference = (node: ts.Node) => ({
@@ -143,7 +150,8 @@ export function collectSourceGraph(
               0,
             ) ?? 0),
         }
-        if (named.name && !ts.isIdentifier(named.name) && !pattern)
+        const ambient = isStringNamedModule(node)
+        if (named.name && !ts.isIdentifier(named.name) && !pattern && !ambient)
           source.problems.push(`Unsupported declaration: ${component.id}`)
         if (source.components.some((existing) => existing.id === component.id))
           source.problems.push(
@@ -152,7 +160,8 @@ export function collectSourceGraph(
         nodes.set(node, component)
         if (signatures) for (const signature of signatures) nodes.set(signature, component)
         source.components.push(component)
-        const names = pattern ?? (named.name ? [named.name] : [])
+        if (ambient) ambientModules.set(node, component)
+        const names = pattern ?? (named.name && !ambient ? [named.name] : [])
         const resolved = names.map((binding) => unalias(checker.getSymbolAtLocation(binding)))
         if (pattern && resolved.some((symbol) => !symbol))
           source.problems.push(`Unsupported declaration: ${component.id}`)
@@ -172,6 +181,23 @@ export function collectSourceGraph(
       }
     }
   }
+  const ambientBindings = new Map<ts.Symbol, Component[]>()
+  if (ambientModules.size)
+    for (const file of scriptFiles) {
+      const ast = program.getSourceFile(resolve(root, file))!
+      for (const statement of ast.statements) {
+        if (!ts.isImportDeclaration(statement) || !statement.importClause) continue
+        const declarations = checker.getSymbolAtLocation(statement.moduleSpecifier)?.declarations
+        const targets = declarations
+          ?.map((node) => ambientModules.get(node))
+          .filter((target): target is Component => target !== undefined)
+        if (!targets?.length) continue
+        for (const name of importBindingNames(statement.importClause)) {
+          const symbol = checker.getSymbolAtLocation(name)
+          if (symbol) ambientBindings.set(symbol, targets)
+        }
+      }
+    }
   const bindingSource = program.getSourceFile(resolve(root, bindings))
   if (bindingSource) {
     const domain = collectDomainSteps(ts, bindingSource, bindings)
@@ -216,7 +242,7 @@ export function collectSourceGraph(
   const resources = new Map<string, Component>()
   const entries = new Map<string, Component[]>()
   for (const [node, component] of nodes)
-    if (executesAtEntry(node))
+    if (!node.getSourceFile().isDeclarationFile && executesAtEntry(node))
       entries.set(component.file, [...(entries.get(component.file) ?? []), component])
   // This adapter belongs to the checker, not to arbitrary application imports.
   // The target primitive validates the selected project's inventory and identity.
@@ -273,6 +299,7 @@ export function collectSourceGraph(
   const runtimeUses = new Set<ts.Symbol>()
   const launches: { owner: Component; node: ts.Node; file: string }[] = []
   for (const [node, owner] of nodes) {
+    const declaration = node.getSourceFile().isDeclarationFile || ambientModules.has(node)
     const visit = (child: ts.Node): void => {
       if (configured && isTsxFile(owner.file)) {
         if (
@@ -296,7 +323,7 @@ export function collectSourceGraph(
             return
         }
       }
-      if (ts.isCallExpression(child) && owner.kind !== 'test') {
+      if (!declaration && ts.isCallExpression(child) && owner.kind !== 'test') {
         const selected = resource(child)
         if (selected && 'problem' in selected)
           source.problems.push(`${selected.problem} at ${owner.file}:${reference(child).line}`)
@@ -323,7 +350,7 @@ export function collectSourceGraph(
           connect(owner, target, child)
         }
       }
-      if (ts.isCallExpression(child)) {
+      if (!declaration && ts.isCallExpression(child)) {
         const launch:
           | {
               file: string
@@ -350,7 +377,11 @@ export function collectSourceGraph(
               connect(owner, nodes.get(declaration), child)
         }
       }
-      if (ts.isCallExpression(child) && child.expression.kind === ts.SyntaxKind.ImportKeyword) {
+      if (
+        !declaration &&
+        ts.isCallExpression(child) &&
+        child.expression.kind === ts.SyntaxKind.ImportKeyword
+      ) {
         const specifier = child.arguments[0]
         if (!specifier || !ts.isStringLiteralLike(specifier)) {
           if (bindingImport(child, node)) {
@@ -435,11 +466,19 @@ export function collectSourceGraph(
       if (ts.isIdentifier(child)) {
         const original = checker.getSymbolAtLocation(child)
         if (original) {
-          const runtime = runtimeReference(child)
+          const runtime = !declaration && runtimeReference(child)
           if (runtime) runtimeUses.add(original)
+          for (const target of ambientBindings.get(original) ?? [])
+            connect(owner, target, child, 'reference', false)
           const symbol = unalias(original)
           const target = symbol && symbols.get(symbol)
-          connect(owner, target, child, 'reference', runtime)
+          connect(
+            owner,
+            target,
+            child,
+            'reference',
+            runtime && target !== undefined && !isTypeScriptDeclaration(target.file),
+          )
         }
       }
       ts.forEachChild(child, visit)
@@ -482,13 +521,14 @@ export function collectSourceGraph(
     connect,
     configured,
   )
-  // Imported local modules must be inside the measured inventory.
+  // Only declared compiler inputs may supplement the measured local source.
   const included = new Set(files.map((file) => resolve(root, file)))
   for (const ast of program.getSourceFiles()) {
     if (
       !program.isSourceFileFromExternalLibrary(ast) &&
       !program.isSourceFileDefaultLibrary(ast) &&
-      !included.has(resolve(ast.fileName))
+      !included.has(resolve(ast.fileName)) &&
+      !declarationInputs?.has(resolve(ast.fileName))
     ) {
       source.problems.push(
         `Local dependency outside maintained inventory: ${relative(root, ast.fileName)}`,

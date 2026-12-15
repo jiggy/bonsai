@@ -208,6 +208,87 @@ test('inherited configs and nested lockfiles bind evidence outside retained scop
   }
 })
 
+test('generated declaration inputs bind evidence while authored ambient imports remain charged', async () => {
+  const { root, config, dispose } = typeScriptProject()
+  try {
+    const generated = 'app/generated/title.d.ts'
+    const authored = 'app/assets.d.ts'
+    writeFileSync(join(root, generated), 'export type Title = string')
+    writeFileSync(
+      join(root, authored),
+      `declare module '*?raw' { const text: string; export default text }
+declare module '*?unused' { const text: string; export default text }`,
+    )
+    const runtime = join(root, config.typescript!.runtime)
+    const project = JSON.parse(readFileSync(runtime, 'utf8'))
+    project.files.push('assets.d.ts')
+    writeFileSync(runtime, JSON.stringify(project))
+    const screen = join(root, 'app/screen.tsx')
+    const body = readFileSync(screen, 'utf8').replace(
+      'return <h1>{title}',
+      'const text: Title & typeof RawAsset = title; return <h1>{text}',
+    )
+    writeFileSync(
+      screen,
+      `import { type Title } from './generated/title'
+import type RawAsset from './manual?raw'
+${body}`,
+    )
+    config.maintained.push(authored)
+    config.typescript!.generatedDeclarations = ['app/generated']
+    const current = await snapshot(root, config, false)
+    assert.deepEqual(current.source.problems, [])
+    assert.deepEqual(current.unrooted, [`${authored}#'*?unused'`])
+    assert.equal(
+      current.source.files.some(({ file }) => file === generated),
+      false,
+    )
+    assert.equal(
+      current.source.components.some(({ file }) => file === generated),
+      false,
+    )
+    assert.ok(current.source.files.find(({ file }) => file === authored)!.tokens > 0)
+    assert.ok(
+      current.source.relationships.some(
+        ({ from, to, runtime }) =>
+          from === 'app/screen.tsx#Heading' && to === `${authored}#'*?raw'` && runtime === false,
+      ),
+    )
+
+    const files = inventory(root, config.maintained)
+    const original = fingerprint(root, files, config)
+    writeFileSync(join(root, generated), 'export type Title = string | never')
+    assert.notEqual(fingerprint(root, files, config), original)
+
+    delete config.typescript!.generatedDeclarations
+    const unlisted = await snapshot(root, config, false)
+    assert.ok(
+      unlisted.source.problems.includes(
+        `Local dependency outside maintained inventory: ${generated}`,
+      ),
+    )
+    config.typescript!.generatedDeclarations = ['app/generated']
+
+    // The same reviewed directory cannot substitute for maintaining executable source.
+    writeFileSync(
+      screen,
+      readFileSync(screen, 'utf8').replace('./generated/title', './generated/code'),
+    )
+    writeFileSync(
+      join(root, 'app/generated/code.ts'),
+      'export type Title = string; export const content = "kept"',
+    )
+    const missing = await snapshot(root, config, false)
+    assert.ok(
+      missing.source.problems.includes(
+        'Local dependency outside maintained inventory: app/generated/code.ts',
+      ),
+    )
+  } finally {
+    dispose()
+  }
+})
+
 test('a second compiler owner and a conflicting imported view block ancestry', async () => {
   const overlap = typeScriptProject(true)
   const divergence = typeScriptProject()

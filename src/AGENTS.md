@@ -106,7 +106,10 @@ Implement Bonsai’s CLI and contract-rooted budget gate. See the
 - Configured TypeScript projects share an inventory and native snapshot. Reject overlapping
   owners, inconsistent dependency targets and unproved local package copies. Use the actual
   configured Bun worker directory for verification. Bind exact config, manifest, and nested lockfile
-  bytes to the fingerprint. See [TypeScript projects](../docs/usage.md#typescript-projects-and-tsx).
+  bytes to the fingerprint. Bind reviewed generated declaration inputs even outside inventory.
+  Maintained declarations retain their full charge. Resolve authored ambient imports as structural
+  references and keep compiler-only inputs out of runtime ancestry.
+  See [TypeScript projects](../docs/usage.md#typescript-projects-and-tsx).
 - Group adjacent TypeScript overload signatures by their compiler symbol and executable declaration.
   Follow signature types as structural references. Keep destructured names and initialization in
   one component per variable declaration, including executable defaults and computed keys.
