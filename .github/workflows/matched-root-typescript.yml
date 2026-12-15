@@ -12,7 +12,7 @@
   },
   "jobs": {
     "observation": {
-      "runs-on": "ubuntu-24.04",
+      "runs-on": "ubuntu-24.04-arm",
       "timeout-minutes": 10,
       "env": {
         "BASELINE": "5a150b622c34084c5b8b37ef967beaa6548821b1",
