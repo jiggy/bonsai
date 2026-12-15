@@ -5,7 +5,7 @@ import type { Config } from './model.ts'
 import { excludedBy } from './exclusions.ts'
 import { embeddedWoff2, passiveEmbeddedFont } from './retained-font.ts'
 import { projectCompilerInputs } from './typescript-projects.ts'
-import { isTypeScriptFile } from './typescript-files.ts'
+import { isTypeScriptDeclaration, isTypeScriptFile } from './typescript-files.ts'
 
 const jsLockfiles = [
   'bun.lock',
@@ -56,6 +56,12 @@ export function inventory(root: string, paths: string[], exclude: string[] = [])
   if (realpathSync(absoluteRoot) + sep !== physicalRoot)
     throw new Error('Maintained root changed during inventory')
   return [...found].sort()
+}
+
+/** Additional declaration inputs use the same path checks as retained inventory. */
+export function generatedDeclarationFiles(root: string, paths: string[] = []): string[] {
+  if (!paths.length) return []
+  return inventory(root, paths).filter(isTypeScriptDeclaration)
 }
 
 /** The binding is an explicit verification input, even when it carries no retained cost. */
@@ -118,6 +124,13 @@ export function fingerprint(
       hash
         .update(JSON.stringify(['typescript-input', relative(physical, file), bytes.length]))
         .update(bytes)
+    for (const file of generatedDeclarationFiles(
+      physical,
+      config.typescript.generatedDeclarations,
+    )) {
+      const bytes = readFileSync(resolve(physical, file))
+      hash.update(JSON.stringify(['typescript-declaration', file, bytes.length])).update(bytes)
+    }
   }
   const model = config.policy.retainedCost?.model
   const automaticRoles = model === 'weighted-v3'

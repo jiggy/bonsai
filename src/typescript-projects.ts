@@ -3,7 +3,11 @@ import { lstatSync, readFileSync, realpathSync } from 'node:fs'
 import { basename, dirname, relative, resolve, sep } from 'node:path'
 import type ts from 'typescript'
 
-export type TypeScriptProjects = { projects: string[]; runtime: string }
+export type TypeScriptProjects = {
+  projects: string[]
+  runtime: string
+  generatedDeclarations?: string[]
+}
 const require = createRequire(import.meta.url)
 
 export function validateTypeScriptProjects(value: unknown): asserts value is TypeScriptProjects {
@@ -11,21 +15,27 @@ export function validateTypeScriptProjects(value: unknown): asserts value is Typ
     typeof path === 'string' &&
     !path.includes('\\') &&
     !path.includes(':') &&
-    path.split('/').every((part) => part !== '' && part !== '.' && part !== '..') &&
-    path.endsWith('.json')
+    !path.includes('\0') &&
+    path.split('/').every((part) => part !== '' && part !== '.' && part !== '..')
+  const configPath = (path: unknown): path is string => relativePath(path) && path.endsWith('.json')
   const config = value as Partial<TypeScriptProjects> | null
   if (
     !config ||
     !Array.isArray(config.projects) ||
     !config.projects.length ||
-    !config.projects.every(relativePath) ||
+    !config.projects.every(configPath) ||
     new Set(config.projects).size !== config.projects.length ||
-    !relativePath(config.runtime) ||
+    !configPath(config.runtime) ||
     basename(config.runtime) !== 'tsconfig.json' ||
     !config.projects.includes(config.runtime)
   )
     throw new Error(
       'TypeScript projects require unique project-relative configs and a runtime tsconfig.json from that list',
+    )
+  const generated = config.generatedDeclarations
+  if (generated !== undefined && (!Array.isArray(generated) || !generated.every(relativePath)))
+    throw new Error(
+      'TypeScript generatedDeclarations requires project-relative files or directories',
     )
 }
 

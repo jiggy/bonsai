@@ -5,6 +5,7 @@ import ts from 'typescript'
 import type { API, Program } from 'tsrs/unstable/async'
 import { SyntaxKind, type SourceFile, type StringLiteral } from 'tsrs/unstable/ast'
 import { projectCompilerInputs, type TypeScriptProjects } from './typescript-projects.ts'
+import { isTypeScriptDeclaration } from './typescript-files.ts'
 
 /** One native snapshot holds the project views used by one Bonsai inventory. */
 export async function nativeProjects(
@@ -103,12 +104,30 @@ export async function nativeProjects(
     const files: string[] = []
     const lexical = ts.createSourceFile(source.fileName, source.text, ts.ScriptTarget.Latest, true)
     const typeOnly = new Set<number>()
-    for (const statement of lexical.statements) {
-      if (ts.isImportDeclaration(statement) && statement.importClause?.isTypeOnly)
-        typeOnly.add(statement.moduleSpecifier.getStart(lexical))
-      if (ts.isExportDeclaration(statement) && statement.isTypeOnly && statement.moduleSpecifier)
-        typeOnly.add(statement.moduleSpecifier.getStart(lexical))
+    const onlyTypeSpecifiers = (bindings: ts.NamedImports | ts.NamedExports) =>
+      bindings.elements.length > 0 && bindings.elements.every((binding) => binding.isTypeOnly)
+    const markTypeImports = (node: ts.Node): void => {
+      if (ts.isImportDeclaration(node)) {
+        const clause = node.importClause
+        const bindings = clause?.namedBindings
+        if (
+          clause?.isTypeOnly ||
+          (!clause?.name && bindings && ts.isNamedImports(bindings) && onlyTypeSpecifiers(bindings))
+        )
+          typeOnly.add(node.moduleSpecifier.getStart(lexical))
+      } else if (ts.isExportDeclaration(node) && node.moduleSpecifier) {
+        const bindings = node.exportClause
+        if (
+          node.isTypeOnly ||
+          (bindings && ts.isNamedExports(bindings) && onlyTypeSpecifiers(bindings))
+        )
+          typeOnly.add(node.moduleSpecifier.getStart(lexical))
+      } else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) {
+        typeOnly.add(node.argument.literal.getStart(lexical))
+      }
+      ts.forEachChild(node, markTypeImports)
     }
+    if (!lexical.isDeclarationFile) markTypeImports(lexical)
     const literals = source.imports.filter(
       (entry): entry is StringLiteral => entry.kind === SyntaxKind.StringLiteral,
     )
@@ -123,7 +142,7 @@ export async function nativeProjects(
       const spec = specifier.text
       files.push(imported ?? '')
       // Type-only declarations retain structural ancestry but do not load a runtime module.
-      if (typeOnly.has(specifier.getStart(source))) continue
+      if (lexical.isDeclarationFile || typeOnly.has(specifier.getStart(source))) continue
       const packageName = spec
         .split('/')
         .slice(0, spec.startsWith('@') ? 2 : 1)
@@ -137,7 +156,11 @@ export async function nativeProjects(
       }
       if (!imported?.startsWith(rootPrefix) || /(?:^|[/\\])node_modules[/\\]/.test(imported))
         continue
-      requireRuntimeTarget(source.fileName, spec, imported)
+      if (isTypeScriptDeclaration(imported))
+        unsupported(
+          `Runtime import ${spec} resolves to a declaration in ${relative(root, source.fileName)}`,
+        )
+      else requireRuntimeTarget(source.fileName, spec, imported)
     }
     return JSON.stringify(files)
   }

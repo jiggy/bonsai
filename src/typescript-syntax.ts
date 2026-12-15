@@ -1,5 +1,18 @@
 import ts from 'typescript'
 
+export const isStringNamedModule = (node: ts.Node): boolean =>
+  ts.isModuleDeclaration(node) && ts.isStringLiteral(node.name)
+
+export function importBindingNames(clause: ts.ImportClause): ts.Identifier[] {
+  const bindings = clause.namedBindings
+  return [
+    ...(clause.name ? [clause.name] : []),
+    ...(bindings && ts.isNamespaceImport(bindings)
+      ? [bindings.name]
+      : (bindings?.elements.map((binding) => binding.name) ?? [])),
+  ]
+}
+
 export function bindingIdentifiers(name: ts.BindingName): ts.Identifier[] {
   if (ts.isIdentifier(name)) return [name]
   return name.elements.flatMap((element) =>
