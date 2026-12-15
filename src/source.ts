@@ -12,6 +12,7 @@ import { createJigRouteAdapter } from './jig-routes.ts'
 import type { JigRouteFact } from './jig-evidence.ts'
 import { plainTokens } from './source-cost.ts'
 import { checkHttpRoutes, type HttpRoutes } from './http-routes.ts'
+import { isTsxFile, isTypeScriptFile } from './typescript-files.ts'
 
 export { inventory, fingerprint } from './inventory.ts'
 
@@ -43,7 +44,7 @@ export function countTokens(text: string, typescript = false): number {
 }
 
 /** Whole-inventory cost is independent of the selected semantic checker. */
-export function measureSource(root: string, files: string[]): Source {
+export function measureSource(root: string, files: string[], configured = false): Source {
   const source: Source = {
     files: [],
     components: [],
@@ -57,7 +58,9 @@ export function measureSource(root: string, files: string[]): Source {
       tokens: countTokens(readFileSync(resolve(root, file), 'utf8'), /\.[cm]?ts$/.test(file)),
     })
     if (
-      (/\.[cm]?[jt]sx?$/.test(file) && !/\.[cm]?ts$/.test(file)) ||
+      (/\.[cm]?[jt]sx?$/.test(file) &&
+        !/\.[cm]?ts$/.test(file) &&
+        !(configured && isTsxFile(file))) ||
       file.endsWith('.rs') ||
       file.endsWith('.py')
     )
@@ -82,8 +85,11 @@ export function collectSourceGraph(
   source: Source,
   program: ts.Program,
   httpRoutes?: HttpRoutes,
+  configured = false,
 ): Source {
-  const scriptFiles = files.filter((file) => /\.[cm]?ts$/.test(file))
+  const scriptFiles = files.filter(
+    configured ? isTypeScriptFile : (file) => /\.[cm]?ts$/.test(file),
+  )
   source.controlDepth = { metric: 'control-depth-v1', complete: false, regions: [] }
   const checker = program.getTypeChecker()
   const runtimeBearing = runtimeCoverageScope(root, files)
@@ -97,7 +103,7 @@ export function collectSourceGraph(
   })
   for (const file of scriptFiles) {
     const ast = program.getSourceFile(resolve(root, file))!
-    source.controlDepth.regions.push(...measureControlDepth(ts, ast, file))
+    if (!isTsxFile(file)) source.controlDepth.regions.push(...measureControlDepth(ts, ast, file))
     const measured = source.files.find((entry) => entry.file === file)!
     measured.kind = fileKind(file, bindings)
     const executable = runtimeBearing(ast)
@@ -245,6 +251,28 @@ export function collectSourceGraph(
   const launches: { owner: Component; node: ts.Node; file: string }[] = []
   for (const [node, owner] of nodes) {
     const visit = (child: ts.Node): void => {
+      if (configured && isTsxFile(owner.file)) {
+        if (
+          ts.isJsxOpeningLikeElement(child) &&
+          !ts.isIdentifier(child.tagName) &&
+          !ts.isPropertyAccessExpression(child.tagName)
+        )
+          source.problems.push(`Unsupported JSX tag: ${owner.file}:${reference(child).line}`)
+        if (ts.isIdentifier(child)) {
+          const parent = child.parent
+          if (
+            ts.isJsxClosingElement(parent) ||
+            (ts.isJsxAttribute(parent) && parent.name === child)
+          )
+            return
+          if (
+            ts.isJsxOpeningLikeElement(parent) &&
+            parent.tagName === child &&
+            /^[a-z]|-/.test(child.text)
+          )
+            return
+        }
+      }
       if (ts.isCallExpression(child) && owner.kind !== 'test') {
         const selected = resource(child)
         if (selected && 'problem' in selected)
@@ -420,7 +448,17 @@ export function collectSourceGraph(
     }
   }
   if (httpRoutes) checkHttpRoutes(ts, root, httpRoutes, source, program, nodes, symbols)
-  moduleInitialization(root, source, program, nodes, entries, runtimeUses, launches, connect)
+  moduleInitialization(
+    root,
+    source,
+    program,
+    nodes,
+    entries,
+    runtimeUses,
+    launches,
+    connect,
+    configured,
+  )
   // Imported local modules must be inside the measured inventory.
   const included = new Set(files.map((file) => resolve(root, file)))
   for (const ast of program.getSourceFiles()) {

@@ -4,6 +4,17 @@ import { createHash } from 'node:crypto'
 import type { Config } from './model.ts'
 import { excludedBy } from './exclusions.ts'
 import { embeddedWoff2, passiveEmbeddedFont } from './retained-font.ts'
+import { projectCompilerInputs } from './typescript-projects.ts'
+import { isTypeScriptFile } from './typescript-files.ts'
+
+const jsLockfiles = [
+  'bun.lock',
+  'bun.lockb',
+  'package-lock.json',
+  'npm-shrinkwrap.json',
+  'yarn.lock',
+  'pnpm-lock.yaml',
+]
 
 export class InventoryError extends Error {
   constructor(path: string) {
@@ -96,6 +107,18 @@ export function fingerprint(
       throw new Error(`Binding must be a regular, non-excluded project file: ${config.bindings}`)
   }
   const hash = createHash('sha256').update('bonsai-snapshot-v2\0').update(JSON.stringify(config))
+  if (config.typescript) {
+    const physical = realpathSync(root)
+    for (const [file, bytes] of projectCompilerInputs(
+      physical,
+      config.typescript,
+      inputs.filter(isTypeScriptFile),
+      jsLockfiles,
+    ))
+      hash
+        .update(JSON.stringify(['typescript-input', relative(physical, file), bytes.length]))
+        .update(bytes)
+  }
   const model = config.policy.retainedCost?.model
   const automaticRoles = model === 'weighted-v3'
   const protectedRoles = model === 'weighted-v2' || automaticRoles
@@ -133,12 +156,7 @@ export function fingerprint(
   }
   // Dependency resolution inputs remain evidence inputs even when not retained inventory.
   for (const file of [
-    'bun.lock',
-    'bun.lockb',
-    'package-lock.json',
-    'npm-shrinkwrap.json',
-    'yarn.lock',
-    'pnpm-lock.yaml',
+    ...jsLockfiles,
     ...(config.bindings.endsWith('.py')
       ? ['uv.lock', 'poetry.lock', 'Pipfile.lock', 'pylock.toml']
       : []),

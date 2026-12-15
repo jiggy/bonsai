@@ -15,10 +15,10 @@ Code is a maintained liability. Product behavior, implementation ancestry, and v
    The reviewed weighted cost policy prices classified material separately
    from raw tokens. Exact derived Markdown copies retain their inventory and
    fingerprint while their canonical source carries the authored cost.
-   The protected model limits role declarations to exact eligible Markdown
-   paths. It can recognize a required governing document under a custom name.
-   Executable code, code-owned resources, required verification and proof
-   carry their full charge.
+   Protected roles use exact eligible paths. Weighted-v3 also recognizes
+   governing filenames and verifies declared passive WOFF2 assets. Assets
+   keep their dependency and inventory facts. Executable code, required
+   verification, proof and other code-owned resources carry their full charge.
 6. Compaction only creates capacity after an actual candidate change demonstrates lower retained cost while preserving required behavior.
 7. Keep authored inputs to executable `.feature` files, ordinary bindings and registrations, and one project policy with optional product intent. Generate the inventory, graph, evidence associations, ancestry, and decisions.
 8. Missing analysis or verification blocks acceptance. Spare size allowance never overrides failed quality requirements.
@@ -82,6 +82,11 @@ Delivery failures preserve the decision and the previous complete artifact.
 ## Initial adapter choices
 
 TypeScript was selected because the repository had no existing language stack and its compiler supplies symbol resolution. Gherkin uses the official Cucumber parser and pickle compiler; Bonsai deliberately supports a small executable grammar instead of implementing a second general test runner.
+
+Configured TypeScript projects share a native snapshot and one source graph.
+Keep symbol lookups in the owning compiler view and share exact maintained
+declaration identities across views. Bind the runtime directory and local
+configuration and dependency inputs to the evidence applied to that graph.
 
 A literal `export const actions = { 'external-action': namedHandler }` is both executable registration and static connection. Generic response observations are implemented by Bonsai. This avoids a handwritten feature manifest and makes every supported assertion visible to the collector.
 

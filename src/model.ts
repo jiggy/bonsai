@@ -75,6 +75,7 @@ export type Config = {
   maintained: string[]
   exclude?: string[]
   bindings: string
+  typescript?: import('./typescript-projects.ts').TypeScriptProjects
   httpRoutes?: HttpRoutes
   policy: Policy
   runners?: RunnerRequirement[]
