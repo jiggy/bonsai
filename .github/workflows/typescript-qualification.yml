@@ -1,0 +1,65 @@
+{
+  "name": "Framework-neutral TypeScript qualification",
+  "on": {
+    "push": {
+      "branches": [
+        "evidence/typescript-qualification-d300bda"
+      ]
+    }
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "jobs": {
+    "qualify": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 7,
+      "env": {
+        "CHECKER_SHA": "d300bda667b9e4f4cfd1eb4adb53e35d4fab8f91",
+        "QUALIFICATION_OUTPUT": "${{ runner.temp }}/typescript-qualification"
+      },
+      "steps": [
+        {
+          "uses": "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "with": {
+            "persist-credentials": false,
+            "path": "evidence"
+          }
+        },
+        {
+          "uses": "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "with": {
+            "ref": "d300bda667b9e4f4cfd1eb4adb53e35d4fab8f91",
+            "persist-credentials": false,
+            "path": "candidate"
+          }
+        },
+        {
+          "uses": "oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6",
+          "with": {
+            "bun-version": "1.4.4"
+          }
+        },
+        {
+          "name": "Install the candidate lockfile",
+          "working-directory": "candidate",
+          "run": "bun install --frozen-lockfile --ignore-scripts"
+        },
+        {
+          "name": "Run the framework-neutral contracts and controls",
+          "run": "bun evidence/.github/workflows/typescript-qualification.ts candidate \"$CHECKER_SHA\""
+        },
+        {
+          "name": "Retain fixture inputs and actual CLI reports",
+          "if": "always()",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "typescript-qualification",
+            "path": "${{ runner.temp }}/typescript-qualification",
+            "retention-days": 30
+          }
+        }
+      ]
+    }
+  }
+}
