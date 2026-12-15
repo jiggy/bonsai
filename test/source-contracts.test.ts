@@ -148,6 +148,28 @@ export function live() {
   }
 }
 
+test('an executed destructuring default retains the shared initializer and its dependencies', () => {
+  const report = sourceContract({
+    'app.ts': `import { fallback } from './default.ts'
+      const { item: value = fallback(), ...remaining } = { item: undefined, extra: 1 }
+      export function live() { return { status: value + remaining.extra } }
+`,
+    'default.ts':
+      "export function fallback() { return 'ok' }\nexport function unused() { return 'unused' }",
+    'orders.feature': behavior.replace('"ok"', '"ok1"'),
+  })
+  supportedEvidence(report)
+  assert.deepEqual(report.snapshot.unrooted, ['default.ts#unused'])
+  assert.ok(
+    report.snapshot.source.relationships.some(
+      (edge: { from: string; to: string; kind: string }) =>
+        edge.from === 'app.ts#<module-initialization>' &&
+        edge.to === 'app.ts#<binding:value,remaining>' &&
+        edge.kind === 'module-initialization',
+    ),
+  )
+})
+
 test('uppercase no-default-lib directives produce the specific native unsupported result before execution', () => {
   const report = sourceContract({
     'globals.d.ts': '/// <REFERENCE NO-DEFAULT-LIB="true"/>\n',

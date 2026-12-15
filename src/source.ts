@@ -13,6 +13,7 @@ import type { JigRouteFact } from './jig-evidence.ts'
 import { plainTokens } from './source-cost.ts'
 import { checkHttpRoutes, type HttpRoutes } from './http-routes.ts'
 import { isTsxFile, isTypeScriptFile } from './typescript-files.ts'
+import { bindingIdentifiers, functionOverloads } from './typescript-syntax.ts'
 
 export { inventory, fingerprint } from './inventory.ts'
 
@@ -109,31 +110,53 @@ export function collectSourceGraph(
     const executable = runtimeBearing(ast)
     if (executable === undefined) delete measured.executable
     else measured.executable = executable
+    const overloads = functionOverloads(ast, checker)
     for (const statement of ast.statements) {
-      if (ts.isImportDeclaration(statement) || ts.isExportDeclaration(statement)) continue
+      if (
+        ts.isImportDeclaration(statement) ||
+        ts.isExportDeclaration(statement) ||
+        overloads.grouped.has(statement)
+      )
+        continue
       const declarations = ts.isVariableStatement(statement)
         ? [...statement.declarationList.declarations]
         : [statement]
       for (const node of declarations) {
         const named = node as ts.NamedDeclaration
-        const name = named.name?.getText() ?? `<top-level:${node.getStart()}>`
+        const pattern =
+          ts.isVariableDeclaration(node) && !ts.isIdentifier(node.name)
+            ? bindingIdentifiers(node.name)
+            : undefined
+        const name = pattern
+          ? `<binding:${pattern.map((binding) => binding.text).join(',') || node.getStart()}>`
+          : (named.name?.getText() ?? `<top-level:${node.getStart()}>`)
+        const signatures = node === statement ? overloads.signatures.get(statement) : undefined
         const component: Component = {
           ...reference(node),
           id: `${file}#${name}`,
           name,
           kind: fileKind(file, bindings),
-          tokens: countTokens(node.getText(), true),
+          tokens:
+            countTokens(node.getText(), true) +
+            (signatures?.reduce(
+              (total, signature) => total + countTokens(signature.getText(), true),
+              0,
+            ) ?? 0),
         }
-        if (named.name && !ts.isIdentifier(named.name))
+        if (named.name && !ts.isIdentifier(named.name) && !pattern)
           source.problems.push(`Unsupported declaration: ${component.id}`)
         if (source.components.some((existing) => existing.id === component.id))
           source.problems.push(
             `Duplicate or overloaded component requires an adapter: ${component.id}`,
           )
         nodes.set(node, component)
+        if (signatures) for (const signature of signatures) nodes.set(signature, component)
         source.components.push(component)
-        const symbol = named.name && unalias(checker.getSymbolAtLocation(named.name))
-        if (symbol) symbols.set(symbol, component)
+        const names = pattern ?? (named.name ? [named.name] : [])
+        const resolved = names.map((binding) => unalias(checker.getSymbolAtLocation(binding)))
+        if (pattern && resolved.some((symbol) => !symbol))
+          source.problems.push(`Unsupported declaration: ${component.id}`)
+        for (const symbol of resolved) if (symbol) symbols.set(symbol, component)
         if (file === bindings && ts.isVariableDeclaration(node) && name === 'actions') {
           source.registry = component.id
           if (
@@ -376,7 +399,7 @@ export function collectSourceGraph(
               const symbol = unalias(selected)
               const target = symbol && symbols.get(symbol)
               const local = checker.getSymbolAtLocation(binding.name)
-              if (local && target) symbols.set(local, target)
+              if (local && target && !symbols.has(local)) symbols.set(local, target)
               connect(owner, target, child)
             }
           }

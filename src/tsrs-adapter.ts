@@ -21,6 +21,7 @@ import { Timer } from './timing.ts'
 import { nativeBinary } from './native-install.ts'
 import { isTypeScriptFile } from './typescript-files.ts'
 import type { TypeScriptProjects } from './typescript-projects.ts'
+import { bindingIdentifiers } from './typescript-syntax.ts'
 
 type Span = Map<string, ts.Node>
 type RemoteSpan = Map<string, NativeNode>
@@ -299,8 +300,13 @@ export async function createTsrsProgram(
             : [statement]
           for (const declaration of declarations) {
             const name = (declaration as ts.NamedDeclaration).name
-            if (name && ts.isIdentifier(name)) {
-              references.add(name.text)
+            const bindings = ts.isVariableDeclaration(declaration)
+              ? bindingIdentifiers(declaration.name)
+              : name && ts.isIdentifier(name)
+                ? [name]
+                : []
+            for (const binding of bindings) {
+              references.add(binding.text)
               if (
                 !ts.isExternalModule(ast) ||
                 (ts.canHaveModifiers(statement) &&
@@ -308,7 +314,7 @@ export async function createTsrsProgram(
                     .getModifiers(statement)
                     ?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword))
               )
-                componentNames.add(name.text)
+                componentNames.add(binding.text)
             }
           }
           if (ts.isExportDeclaration(statement) && statement.exportClause) {
@@ -754,12 +760,20 @@ export async function createTsrsProgram(
     }
     const symbolViews = new Map<string, SymbolView>()
     const viewKey = (symbol: NativeSymbol) => {
-      if (!configured || symbol.flags & SymbolFlags.Alias || symbol.declarations.length !== 1)
+      if (!configured || symbol.flags & SymbolFlags.Alias || !symbol.declarations.length)
         return keyOf(symbol)
       const declaration = symbol.declarations[0]!
-      return nativeFiles.has(canonical(declaration.path))
-        ? JSON.stringify(['declaration', handleKey(declaration), symbol.name])
-        : keyOf(symbol)
+      if (!nativeFiles.has(canonical(declaration.path))) return keyOf(symbol)
+      if (symbol.declarations.length === 1)
+        return JSON.stringify(['declaration', handleKey(declaration), symbol.name])
+      if (
+        symbol.declarations.every(
+          (member) =>
+            member.kind === SyntaxKind.FunctionDeclaration && member.path === declaration.path,
+        )
+      )
+        return JSON.stringify(['overloads', symbol.declarations.map(handleKey).sort(), symbol.name])
+      return keyOf(symbol)
     }
     const symbolView = (symbol: NativeSymbol | undefined): ts.Symbol | undefined => {
       if (!symbol) return undefined

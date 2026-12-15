@@ -273,7 +273,11 @@ export function executesAtEntry(node: ts.Node): boolean {
   }
   if (ts.isClassDeclaration(node)) return initializesClass(node)
   if (ts.isVariableStatement(node)) return node.declarationList.declarations.some(executesAtEntry)
-  if (ts.isVariableDeclaration(node)) return node.initializer ? effect(node.initializer) : false
+  if (ts.isVariableDeclaration(node))
+    return (
+      !!node.initializer &&
+      (effect(node.initializer) || (!ts.isIdentifier(node.name) && effect(node.name)))
+    )
   if (ts.isExportAssignment(node) || ts.isExpressionStatement(node)) return effect(node.expression)
   return !ts.isDeclarationStatement(node) && !ts.isEmptyStatement(node)
 }

@@ -689,7 +689,7 @@ the invocation directory.
 
 ## What the prototype establishes
 
-- Top-level functions, classes, variables, and type declarations are separate components. Importing one function does not retain every declaration in its file.
+- Top-level functions, classes, variables, and type declarations are separate components. TypeScript overload signatures share the component of their implementation. An object or array binding pattern keeps its initializer and bound names in one component. Importing one function does not retain every declaration in its file.
 - Contracted TypeScript handlers root dependencies through symbols, imports, aliases, and type references; native Python uses its bounded AST name-resolution and initialization graph.
 - A unit test can inherit ancestry from retained production subjects. It cannot root another production subject or a dead dependency cycle.
 - Tests are identified by `test/`, `tests/`, `.test.`, or `.spec.` paths. This is static subject association, **not evidence that the unit tests passed**.
