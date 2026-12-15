@@ -1,5 +1,13 @@
 # @jigging/bonsai
 
+## 0.0.0-alpha.5
+
+### Patch Changes
+
+- 16f373c: Trace top-level TypeScript overloads through their implementation and object or array destructuring through a shared initialization component.
+- b566568: Fingerprint generated TypeScript declarations at explicitly configured paths. Trace references to authored ambient modules as structural ancestry while retaining their inventory cost.
+- f05b987: Verify copied Bun `file:` dependencies that export maintained TypeScript ES modules. Trace matching installed modules back to maintained source and leave stale or differently resolved copies incomplete.
+
 ## 0.0.0-alpha.4
 
 ### Patch Changes
