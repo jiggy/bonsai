@@ -1,5 +1,15 @@
 # @jigging/bonsai
 
+## 0.0.0-alpha.4
+
+### Patch Changes
+
+- 297f458: Check TSX and TypeScript projects together under one retained inventory when their configured compiler views and the Bun runtime agree. Preserve incomplete results for conflicting project ownership, dependency resolution, and unproved local package copies.
+- 2c2596e: Add opt-in weighted-v3 accounting for recognized governing instructions and explicitly declared, verified embedded WOFF2 fonts. Preserve the earlier accounting models and require fresh role evidence when older inventories cannot support the new pricing.
+- bf4824f: Share offline report disclosure and responsive layout styles. Use the same numbered specification key for keyboard selection across viewports.
+- f68b69a: Consolidate the contributor guidance for source analysis, verification, documentation, and executable contracts. Keep behavior and verification requirements intact.
+- f68b69a: Streamline the usage guide and its bundled reference while retaining commands, supported limits, and recovery steps.
+
 ## 0.0.0-alpha.3
 
 ### Minor Changes
