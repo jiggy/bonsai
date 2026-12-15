@@ -4,6 +4,7 @@ import { availableParallelism } from 'node:os'
 import { projectBindingTarget } from './binding-target.ts'
 import { runActionPlan } from './action-process.ts'
 import { validateVerification, validEvidence } from './policy.ts'
+import { filePackageIdentity, type FilePackageProof } from './file-package-proof.ts'
 import {
   applicationIdentity,
   identityForBindings,
@@ -37,6 +38,7 @@ type Execution = {
   isolated?: boolean
   rustProgram?: RustProgram
   pythonSources?: Record<string, string>
+  filePackages?: FilePackageProof
 }
 
 /** Only this verifier process evaluates observations or constructs evidence. */
@@ -65,7 +67,9 @@ async function collectActionEvidence(
     identity ??
       (await identityForBindings(config.bindings, execution.signal, execution.timeoutMs, root)),
   )
-  const target = binding ?? projectBindingTarget(root, config, fingerprint)
+  const target =
+    binding ??
+    projectBindingTarget(root, config, fingerprint, filePackageIdentity(execution.filePackages))
   const evidence: Evidence = {
     schema: 'bonsai-evidence-v2',
     identity,
@@ -111,6 +115,7 @@ async function collectActionEvidence(
     identity.compiler,
     execution.rustProgram,
     execution.pythonSources,
+    execution.filePackages,
   )
   let next = 0
   try {
@@ -160,6 +165,7 @@ export async function runEvidence(
   identity?: ExecutionIdentity,
   pythonSources?: Record<string, string>,
   rustContext?: RustTools,
+  filePackages?: FilePackageProof,
 ): Promise<Evidence> {
   const began = performance.now()
   validateVerification(verification)
@@ -211,6 +217,7 @@ export async function runEvidence(
         identity,
         prepared?.program,
         pythonSources,
+        filePackages,
       )
     const serialBegan = performance.now()
     const { openNativeSession } = await import('./native-session.ts')
@@ -223,6 +230,7 @@ export async function runEvidence(
         isolated: false,
         rustProgram: prepared?.program,
         pythonSources,
+        filePackages,
       })
     } finally {
       await session?.close()
@@ -244,7 +252,7 @@ async function isolatedEvidence(
   identity?: ExecutionIdentity,
   rustProgram?: RustProgram,
   pythonSources?: Record<string, string>,
-  rustContext?: RustTools,
+  filePackages?: FilePackageProof,
 ): Promise<Evidence> {
   const began = performance.now()
   const cancellation = new AbortController()
@@ -297,7 +305,12 @@ async function isolatedEvidence(
   const results: Evidence[] = []
   try {
     if (signal?.aborted) abort()
-    const target = projectBindingTarget(root, config, fingerprint)
+    const target = projectBindingTarget(
+      root,
+      config,
+      fingerprint,
+      filePackageIdentity(filePackages),
+    )
     const { openNativeSession } = await import('./native-session.ts')
     const lanes = Array.from({ length: Math.min(workers, shards.length) }, async () => {
       let session: Awaited<ReturnType<typeof openNativeSession>> | undefined
@@ -328,6 +341,7 @@ async function isolatedEvidence(
               isolated: true,
               rustProgram,
               pythonSources,
+              filePackages,
             },
             target,
           )

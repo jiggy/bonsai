@@ -232,12 +232,15 @@ export async function createTsrsProgram(
           root,
           configured.projects,
           names,
+          new Set(files.map((file) => resolve(root, file))),
           configured.binding,
           configured.defaultRuntime,
         )
       : undefined
     if (configuredPrograms?.problems.length)
       return { program: undefined, problems: configuredPrograms.problems, close }
+    const packages = configuredPrograms?.filePackages
+    const ownedFile = (file: string) => canonical(packages?.copies.get(file) ?? file)
     const programs = configuredPrograms?.programs ?? [
       await api.createProgram(names, options as unknown as NativeCompilerOptions),
     ]
@@ -652,7 +655,7 @@ export async function createTsrsProgram(
         !symbol?.declarations.some(
           (declaration) =>
             declaration.kind === SyntaxKind.SourceFile &&
-            !external.has(canonical(declaration.path)),
+            !external.has(ownedFile(declaration.path)),
         )
       )
         continue
@@ -747,7 +750,7 @@ export async function createTsrsProgram(
     await resolveValues(primitives)
     const declarations = (handle: NativeSymbol['valueDeclaration']): ts.Declaration | undefined => {
       if (!handle) return undefined
-      const file = canonical(handle.path)
+      const file = ownedFile(handle.path)
       if (handle.kind === SyntaxKind.SourceFile)
         return fileMap.get(file) as unknown as ts.Declaration
       return resolvedDeclarations.get(handleKey(handle))
@@ -757,8 +760,9 @@ export async function createTsrsProgram(
       if (!configured || symbol.flags & SymbolFlags.Alias || symbol.declarations.length !== 1)
         return keyOf(symbol)
       const declaration = symbol.declarations[0]!
-      return nativeFiles.has(canonical(declaration.path))
-        ? JSON.stringify(['declaration', handleKey(declaration), symbol.name])
+      const file = ownedFile(declaration.path)
+      return nativeFiles.has(file)
+        ? JSON.stringify(['declaration', file, declaration.index, declaration.kind, symbol.name])
         : keyOf(symbol)
     }
     const symbolView = (symbol: NativeSymbol | undefined): ts.Symbol | undefined => {
@@ -845,7 +849,7 @@ export async function createTsrsProgram(
       getTypeChecker: () => semantic,
     } as unknown as ts.Program
     graphTimer.start('rules')
-    return { program, problems, close, graphTimer }
+    return { program, problems, close, graphTimer, filePackages: packages?.proof }
   } catch (error) {
     await close().catch(() => {})
     throw error

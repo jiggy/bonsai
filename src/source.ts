@@ -233,10 +233,10 @@ export function collectSourceGraph(
       !ts.isFunctionDeclaration(primitive) ||
       primitive.name?.text !== 'projectBindingTarget' ||
       primitive.getSourceFile().text !== implementations.get('binding-target.ts') ||
-      initializer.arguments.length !== 3
+      initializer.arguments.length !== 4
     )
       return false
-    return [0, 1, 2].every((parameter, index) => {
+    return [0, 1, 2, 6].every((parameter, index) => {
       const name = owner.parameters[parameter]?.name
       const value = initializer.arguments[index]!
       return (

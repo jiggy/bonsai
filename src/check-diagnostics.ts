@@ -53,6 +53,11 @@ export function checkDiagnostics(
   }
   for (const [prefix, title, fix] of [
     [
+      'Local package provenance: ',
+      "Can't verify the installed local package",
+      'Reinstall the local dependency. Check that Bun and TypeScript resolve the same files',
+    ],
+    [
       'Rust checker unsupported: ',
       "Rust checker doesn't support this source",
       `Add support for the reported source form before rerunning the check. See ${docsUrl.replace('/cli.md', '/native-prototype.md')}`,

@@ -4,7 +4,12 @@ import { resolve } from 'node:path'
 import { createRequire } from 'node:module'
 import { isDeepStrictEqual } from 'node:util'
 import { inventory, fingerprint, withBinding, type RetainedFingerprint } from './inventory.ts'
-import { validateTypeScriptProjects } from './typescript-projects.ts'
+import { configuredRuntime, validateTypeScriptProjects } from './typescript-projects.ts'
+import {
+  filePackageFingerprint,
+  filePackageIdentity,
+  recheckFilePackageProof,
+} from './file-package-proof.ts'
 import { buildSnapshot } from './retention.ts'
 import { runEvidence, verificationPlan } from './evidence.ts'
 import { validatePolicy } from './policy.ts'
@@ -126,7 +131,7 @@ export async function snapshot(
     }
     timer.start('fingerprint')
     const retainedFormats = new Map<string, RetainedFingerprint>()
-    const hash = fingerprint(root, files, config, retainedFormats)
+    const maintainedHash = fingerprint(root, files, config, retainedFormats)
     timer.start('identity')
     const python = config.bindings.endsWith('.py')
     const standaloneRust = config.bindings.endsWith('.rs')
@@ -162,6 +167,8 @@ export async function snapshot(
       ? await collectSource(...collectionInputs)
       : await collectRustSource(...collectionInputs, config.httpRoutes, config.typescript)
     const source = collected.source
+    const filePackages = 'filePackages' in collected ? collected.filePackages : undefined
+    const hash = filePackageFingerprint(maintainedHash, filePackageIdentity(filePackages))
     if ('identity' in collected) identity = collected.identity
     if (!identity && !collected.interrupted) throw new Error('Missing source analysis identity')
     if ((python || standaloneRust) && Object.hasOwn(config.policy, 'structural'))
@@ -247,6 +254,7 @@ export async function snapshot(
           result.identity,
           'pythonSources' in collected ? collected.pythonSources : undefined,
           rustContext,
+          filePackages,
         )
         if (config.runners?.length) {
           result.runnerEvidence = await runSupportingVerification(
@@ -281,10 +289,22 @@ export async function snapshot(
       const currentFormats = new Map<string, RetainedFingerprint>()
       const currentFiles = inventory(root, config.maintained, config.exclude)
       if (
-        fingerprint(root, currentFiles, config, currentFormats) !== hash ||
+        fingerprint(root, currentFiles, config, currentFormats) !== maintainedHash ||
         !isDeepStrictEqual(retainedFormats, currentFormats)
       ) {
         source.problems.push('Maintained files changed during verification')
+      }
+      if (filePackages && config.typescript) {
+        try {
+          await recheckFilePackageProof(
+            root,
+            configuredRuntime(root, config.typescript),
+            filePackages,
+            signal,
+          )
+        } catch (error) {
+          source.problems.push(`Local package verification interrupted: ${String(error)}`)
+        }
       }
       try {
         if (

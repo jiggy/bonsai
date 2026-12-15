@@ -10,11 +10,13 @@ import { withBinding } from './inventory.ts'
 import type { HttpRoutes } from './http-routes.ts'
 import { configuredRuntime, type TypeScriptProjects } from './typescript-projects.ts'
 import { defaultBunOptions } from './runtime-options.ts'
+import { validFilePackageProof, type FilePackageProof } from './file-package-proof.ts'
 
 type Collection = {
   source: Source
   analysis: NonNullable<Snapshot['analysis']>
   interrupted?: boolean
+  filePackages?: FilePackageProof
 }
 type NativeResponse = {
   protocol: 2
@@ -25,6 +27,7 @@ type NativeResponse = {
   version: string
   elapsedMs: number
   timing: Timing
+  filePackages?: FilePackageProof
 }
 
 const require = createRequire(import.meta.url)
@@ -247,6 +250,7 @@ function response(output: string, files: string[], bindings: string): NativeResp
     JSON.stringify(value.diagnosticCategories) !== JSON.stringify(categories) ||
     !validSource(value.source) ||
     !consistentSource(value.source, files, bindings) ||
+    (value.filePackages !== undefined && !validFilePackageProof(value.filePackages)) ||
     JSON.stringify(value.source.files.map((file) => file.file)) !== JSON.stringify(files) ||
     typeof value.elapsedMs !== 'number' ||
     !Number.isFinite(value.elapsedMs) ||
@@ -427,6 +431,7 @@ export async function collectRustSource(
     timer?.finishWith(timing.stages)
     return {
       source: native.source,
+      filePackages: native.filePackages,
       analysis: {
         engine: 'rust',
         backend: 'tsrs',

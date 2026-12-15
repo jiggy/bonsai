@@ -104,9 +104,11 @@ Implement Bonsai’s CLI and contract-rooted budget gate. See the
   [native analysis](../docs/native-prototype.md#analysis-and-verification) and
   [collector regressions](../test/tsrs-collector.test.ts).
 - Configured TypeScript projects share an inventory and native snapshot. Reject overlapping
-  owners, inconsistent dependency targets and unproved local package copies. Use the actual
-  configured Bun worker directory for verification. Bind exact config, manifest, and nested lockfile
-  bytes to the fingerprint. See [TypeScript projects](../docs/usage.md#typescript-projects-and-tsx).
+  owners, inconsistent dependency targets and unproved local package copies. Use the configured Bun
+  worker directory. Bind config, manifest, nested lockfile and verified installed inputs to the
+  fingerprint. `tsrs-file-packages.ts` projects matched copy declarations to maintained source.
+  `file-package-proof.ts` rechecks bytes and resolution around direct Bun execution.
+  See [TypeScript projects](../docs/usage.md#typescript-projects-and-tsx).
 - Keep `--engine rust` as a compatibility spelling. Tool selection and repairs distinguish checkout
   and package lockfiles, supported missing packages and unpublished targets. Select static musl if
   the GNU loader is absent. Only `BONSAI_NATIVE_BINARY` explicitly overrides the server. Clear

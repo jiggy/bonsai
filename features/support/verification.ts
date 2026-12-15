@@ -6,7 +6,15 @@ import { invoke, startCli } from './cli.ts'
 import { project, write } from './project.ts'
 
 type Input = {
-  case: 'required-calls' | 'crash' | 'timeout' | 'cancel' | 'source-change' | 'evidence-tamper'
+  case:
+    | 'required-calls'
+    | 'crash'
+    | 'timeout'
+    | 'cancel'
+    | 'source-change'
+    | 'evidence-tamper'
+    | 'file-package'
+    | 'stale-file-package'
 }
 type Event = { kind: 'start' | 'finish'; id: number; pid: number }
 
@@ -74,7 +82,7 @@ export function run(input: { id: number }) {
   return { ...fixture, count, capacity }
 }
 
-async function execution(kind: Exclude<Input['case'], 'source-change' | 'evidence-tamper'>) {
+async function execution(kind: 'required-calls' | 'crash' | 'timeout' | 'cancel') {
   const fixture = blockedProject(kind)
   const child = startCli(['check', '--root', fixture.root, '--json', '--no-report'])
   let stdout = ''
@@ -182,7 +190,42 @@ async function execution(kind: Exclude<Input['case'], 'source-change' | 'evidenc
   }
 }
 
+export function filePackageProject(stale: boolean) {
+  const packageFiles = {
+    'package.json': '{"name":"@fixture/status","type":"module","exports":"./index.ts"}',
+    'index.ts': 'export { status } from "./status.ts"',
+    'status.ts': 'export function status() { return "ready" }',
+  }
+  const fixture = project({
+    'package.json': '{"type":"module","dependencies":{"@fixture/status":"file:packages/status"}}',
+    'tsconfig.json':
+      '{"compilerOptions":{"module":"Preserve","moduleResolution":"Bundler","allowImportingTsExtensions":true}}',
+    'bindings.ts': 'import { read } from "./handler.ts"\nexport const actions = { read: read }',
+    'handler.ts':
+      'import { status } from "@fixture/status"\nexport function read() { return {status:status()} }',
+    'status.feature':
+      'Feature: Report readiness\nScenario: Report that the service is ready\n When I invoke "read" with {}\n Then response "status" equals "ready"\n',
+    'packages/status/package.json': packageFiles['package.json'],
+    'packages/status/index.ts': packageFiles['index.ts'],
+    'packages/status/status.ts': packageFiles['status.ts'],
+  })
+  fixture.config.typescript = { projects: ['tsconfig.json'], runtime: 'tsconfig.json' }
+  write(fixture.root, 'bonsai.json', JSON.stringify(fixture.config))
+  for (const [file, text] of Object.entries(packageFiles))
+    write(fixture.root, `node_modules/@fixture/status/${file}`, text)
+  if (stale) write(fixture.root, 'packages/status/status.ts', `${packageFiles['status.ts']}\n`)
+  return fixture
+}
+
 export async function checkVerification(input: Input) {
+  if (input.case === 'file-package' || input.case === 'stale-file-package') {
+    const fixture = filePackageProject(input.case === 'stale-file-package')
+    try {
+      return invoke(['check', '--root', fixture.root])
+    } finally {
+      fixture.dispose()
+    }
+  }
   if (input.case === 'evidence-tamper') {
     const fixture = project({
       'handler.ts':

@@ -48,6 +48,9 @@ Verify Bonsai’s acceptance, source facts and CLI behavior.
 - `typescript-projects.test.ts` exercises the CLI, native views and application verifier,
   shared ancestry and inventory, inherited config and nested lockfile fingerprints, and
   conflicting imports.
+- `file-packages.test.ts` uses a frozen local Bun install to verify source ancestry, stale transitive
+  bytes, resolver disagreement, and recovery. The [evidence feature](../features/evidence.feature)
+  covers the complete CLI gate.
 - [Accounting and replay regressions](retained-cost.test.ts) preserve raw and weighted measurement
   on one inventory, exact saved bytes and Git/policy provenance, both replay modes, legacy reports,
   role and copy validation, and the original verdict. Inspect nested settings in human, plain and

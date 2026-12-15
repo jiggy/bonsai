@@ -3,11 +3,20 @@ import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { fingerprint, inventory } from './inventory.ts'
 import type { Config } from './model.ts'
+import { filePackageFingerprint } from './file-package-proof.ts'
 
 /** Internal execution boundary: load only the measured registry of this project snapshot. */
-export function projectBindingTarget(root: string, config: Config, expectedFingerprint: string) {
+export function projectBindingTarget(
+  root: string,
+  config: Config,
+  expectedFingerprint: string,
+  packageIdentity?: string,
+) {
   const files = inventory(root, config.maintained, config.exclude)
-  if (fingerprint(root, files, config) !== expectedFingerprint)
+  if (
+    filePackageFingerprint(fingerprint(root, files, config), packageIdentity) !==
+    expectedFingerprint
+  )
     throw new Error('Maintained files changed before binding import')
   const file = realpathSync(resolve(root, config.bindings))
   return Object.freeze({

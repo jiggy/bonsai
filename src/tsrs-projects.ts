@@ -1,10 +1,11 @@
-import { spawnSync } from 'node:child_process'
 import { dirname, relative, resolve, sep } from 'node:path'
 import { readFileSync } from 'node:fs'
 import ts from 'typescript'
 import type { API, Program } from 'tsrs/unstable/async'
 import { SyntaxKind, type SourceFile, type StringLiteral } from 'tsrs/unstable/ast'
 import { projectCompilerInputs, type TypeScriptProjects } from './typescript-projects.ts'
+import { resolvedRuntimeImports } from './file-package-proof.ts'
+import { proveFilePackages, type PackageEntry, type PackageModule } from './tsrs-file-packages.ts'
 
 /** One native snapshot holds the project views used by one Bonsai inventory. */
 export async function nativeProjects(
@@ -12,6 +13,7 @@ export async function nativeProjects(
   root: string,
   config: TypeScriptProjects,
   names: string[],
+  inventory: ReadonlySet<string>,
   binding: string,
   defaultRuntime: boolean,
 ) {
@@ -67,6 +69,7 @@ export async function nativeProjects(
   if (programs.length !== configs.length) throw new Error('Missing native TypeScript project')
   const sources = await Promise.all(programs.map((program) => program.getSourceFileNames()))
   const views = names.map((name) => programs[owner.get(name)!]!)
+  const owners = new Map(names.map((name, index) => [name, views[index]!]))
   const directory = dirname(resolve(root, config.runtime))
   const runtime = configs[primary]!.options
   const runtimeJSX = (options: (typeof configs)[number]['options']) =>
@@ -76,31 +79,51 @@ export async function nativeProjects(
   const loads = new Map<string, { from: string; specifier: string; source?: string }>()
   const requireRuntimeTarget = (from: string, specifier: string, source?: string) =>
     loads.set(JSON.stringify([from, specifier, source]), { from, specifier, source })
-  const packageCache = new Map<string, Set<string>>()
-  const filePackages = (folder: string): Set<string> => {
+  const packageCache = new Map<string, Map<string, string | null>>()
+  const filePackages = (folder: string): Map<string, string | null> => {
     const cached = packageCache.get(folder)
     if (cached) return cached
-    const parent = folder === root ? new Set<string>() : filePackages(dirname(folder))
+    const parent =
+      folder === root ? new Map<string, string | null>() : filePackages(dirname(folder))
     let packages = parent
     const file = resolve(folder, 'package.json')
     if (ts.sys.fileExists(file)) {
       const manifest = JSON.parse(readFileSync(file, 'utf8'))
-      packages = new Set(parent)
+      packages = new Map(parent)
+      const local = new Map<string, string | undefined | null>()
       for (const scope of [
         'dependencies',
         'devDependencies',
         'optionalDependencies',
         'peerDependencies',
       ])
-        for (const [name, version] of Object.entries(manifest[scope] ?? {}))
-          if (typeof version === 'string' && /^(?:file|link|workspace|portal):/.test(version))
-            packages.add(name)
+        for (const [name, version] of Object.entries(manifest[scope] ?? {})) {
+          if (typeof version !== 'string') continue
+          const value =
+            version.startsWith('file:') && version.length > 5
+              ? resolve(folder, version.slice(5))
+              : /^(?:file|link|workspace|portal):/.test(version)
+                ? null
+                : undefined
+          local.set(name, local.has(name) && local.get(name) !== value ? null : value)
+        }
+      for (const [name, value] of local)
+        if (value === undefined) packages.delete(name)
+        else packages.set(name, value)
     }
     packageCache.set(folder, packages)
     return packages
   }
-  const resolutionOf = async (program: Program, source: SourceFile) => {
-    const files: string[] = []
+  const dependency = (from: string, specifier: string) => {
+    const name = specifier
+      .split('/')
+      .slice(0, specifier.startsWith('@') ? 2 : 1)
+      .join('/')
+    return filePackages(dirname(from)).get(name)
+  }
+  const entries: PackageEntry[] = []
+  const modules = new Map<Program, Map<string, Promise<PackageModule>>>()
+  const readModule = async (program: Program, source: SourceFile): Promise<PackageModule> => {
     const lexical = ts.createSourceFile(source.fileName, source.text, ts.ScriptTarget.Latest, true)
     const typeOnly = new Set<number>()
     for (const statement of lexical.statements) {
@@ -117,29 +140,27 @@ export async function nativeProjects(
         program.getResolvedModuleFromModuleSpecifier(specifier, source.fileName),
       ),
     )
-    for (const [index, specifier] of literals.entries()) {
-      const record = resolutions[index]
-      const imported = record?.resolvedFileName
-      const spec = specifier.text
-      files.push(imported ?? '')
-      // Type-only declarations retain structural ancestry but do not load a runtime module.
-      if (typeOnly.has(specifier.getStart(source))) continue
-      const packageName = spec
-        .split('/')
-        .slice(0, spec.startsWith('@') ? 2 : 1)
-        .join('/')
-      const importer = dirname(source.fileName)
-      if (filePackages(importer).has(packageName)) {
-        unsupported(
-          `Local package ${packageName} needs source provenance in ${relative(root, source.fileName)}`,
-        )
-        continue
-      }
-      if (!imported?.startsWith(rootPrefix) || /(?:^|[/\\])node_modules[/\\]/.test(imported))
-        continue
-      requireRuntimeTarget(source.fileName, spec, imported)
+    return {
+      ast: lexical,
+      imports: literals.map((specifier, index) => ({
+        specifier: specifier.text,
+        to: resolutions[index]?.resolvedFileName,
+        runtime: !typeOnly.has(specifier.getStart(source)),
+      })),
     }
-    return JSON.stringify(files)
+  }
+  const module = (program: Program, name: string) => {
+    const cache = modules.get(program) ?? new Map<string, Promise<PackageModule>>()
+    if (!modules.has(program)) modules.set(program, cache)
+    const result =
+      cache.get(name) ??
+      (async () => {
+        const source = await program.getSourceFile(name)
+        if (!source) throw new Error(`Missing configured TypeScript source: ${name}`)
+        return readModule(program, source)
+      })()
+    cache.set(name, result)
+    return result
   }
   // An imported source may appear in several native views. Its ancestry can be shared only
   // if those views agree on its dependencies and on the runtime used for its JSX.
@@ -147,13 +168,12 @@ export async function nativeProjects(
     const namesInView = sources[index]!.filter((name) => measured.has(name))
     await Promise.all(
       namesInView.map(async (name) => {
-        const source = await program.getSourceFile(name)
-        if (!source) throw new Error(`Missing configured TypeScript source: ${name}`)
+        const { ast, imports } = await module(program, name)
         if (
           name.endsWith('.tsx') &&
           (runtime.jsx !== ts.JsxEmit.ReactJSX ||
             runtimeJSX(configs[index]!.options) !== runtimeJSX(runtime) ||
-            /@jsx(?:Factory|Frag|ImportSource|Runtime)?\b/.test(source.text))
+            /@jsx(?:Factory|Frag|ImportSource|Runtime)?\b/.test(ast.text))
         )
           unsupported(
             `JSX runtime disagrees with ${relative(root, directory)} in ${relative(root, name)}`,
@@ -161,7 +181,19 @@ export async function nativeProjects(
         if (name.endsWith('.tsx'))
           for (const suffix of ['jsx-runtime', 'jsx-dev-runtime'])
             requireRuntimeTarget(name, `${runtime.jsxImportSource ?? 'react'}/${suffix}`)
-        const resolved = await resolutionOf(program, source)
+        for (const { specifier, to, runtime } of imports) {
+          // Type-only declarations retain structural ancestry without loading a runtime module.
+          if (!runtime) continue
+          const local = dependency(name, specifier)
+          if (local) entries.push({ from: name, specifier, to, directory: local, program })
+          else if (local === null)
+            unsupported(
+              `Local package ${specifier} needs source provenance in ${relative(root, name)}`,
+            )
+          else if (to?.startsWith(rootPrefix) && !/(?:^|[/\\])node_modules[/\\]/.test(to))
+            requireRuntimeTarget(name, specifier, to)
+        }
+        const resolved = JSON.stringify(imports.map(({ to }) => to ?? ''))
         if (resolutions.has(name) && resolutions.get(name) !== resolved)
           unsupported(
             `TypeScript projects resolve different dependencies in ${relative(root, name)}`,
@@ -170,40 +202,29 @@ export async function nativeProjects(
       }),
     )
   }
+  let filePackagesResult: Awaited<ReturnType<typeof proveFilePackages>> | undefined
+  if (!problems.length && entries.length) {
+    try {
+      filePackagesResult = await proveFilePackages(
+        root,
+        directory,
+        inventory,
+        owners,
+        entries,
+        module,
+        runtime.jsxImportSource ?? 'react',
+        dependency,
+      )
+    } catch (error) {
+      problems.push(
+        `Local package provenance: ${error instanceof Error ? error.message : String(error)}`,
+      )
+    }
+  }
   if (!problems.length && loads.size) {
     const requests = [...loads.values()]
-    // Load no application code. Ask a fresh Bun process in the verifier's directory
-    // to resolve the statically identified imports with the same startup context.
-    const lookup = spawnSync(
-      process.execPath,
-      [
-        '--eval',
-        `
-      import { realpathSync } from 'node:fs'
-      import { dirname } from 'node:path'
-      const requests = await Bun.stdin.json()
-      const targets = requests.map(({ from, specifier }) => {
-        try { return realpathSync(Bun.resolveSync(specifier, dirname(from))) }
-        catch { return null }
-      })
-      console.log(JSON.stringify(targets))
-    `,
-      ],
-      {
-        cwd: directory,
-        input: JSON.stringify(requests),
-        encoding: 'utf8',
-      },
-    )
-    let targets: unknown
-    if (lookup.status === 0) {
-      try {
-        targets = JSON.parse(lookup.stdout)
-      } catch {}
-    }
-    if (!Array.isArray(targets) || targets.length !== requests.length)
-      unsupported('Bun could not establish the configured runtime import targets')
-    else
+    try {
+      const targets = resolvedRuntimeImports(directory, requests)
       requests.forEach(({ from, specifier, source }, index) => {
         const actual = targets[index]
         if (source !== undefined) {
@@ -220,6 +241,15 @@ export async function nativeProjects(
           )
         }
       })
+    } catch (error) {
+      unsupported(String(error))
+    }
   }
-  return { programs, sources, views, problems: [...new Set(problems)] }
+  return {
+    programs,
+    sources,
+    views,
+    filePackages: filePackagesResult,
+    problems: [...new Set(problems)],
+  }
 }
